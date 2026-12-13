@@ -61,6 +61,8 @@ python3 tools/build.py                                     # regenerate search-e
 python3 tools/qa.py                                        # test every game on a phone-sized browser
 ```
 
+What was checked so far, and why each source was accepted or rejected, is recorded in [docs/SOURCES.md](docs/SOURCES.md).
+
 Each game folder needs `index.html` plus a small `gamehub.json` (see the top of `tools/ingest.py`). The tool **rejects** anything with a missing/unsuitable license, games that load code from other websites, Flash/ROM/executable files, and duplicates. Rejected games are listed with the reason, so nothing sneaks in.
 
 ## 5. Moving to your real domain

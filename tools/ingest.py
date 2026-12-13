@@ -54,8 +54,35 @@ COPYLEFT = {"gpl-2.0", "gpl-3.0", "lgpl-2.1", "lgpl-3.0", "agpl-3.0", "mpl-2.0",
 REJECT_HINTS = ("noncommercial", "non-commercial", "-nc", "-nd", "all rights reserved", "proprietary", "unknown", "none", "")
 
 ALLOWED_CDN = ("cdnjs.cloudflare.com", "cdn.jsdelivr.net", "unpkg.com", "fonts.googleapis.com", "fonts.gstatic.com")
-REMOTE_RE = re.compile(r'(?:src|href)\s*=\s*["\'](https?:)?//([^/"\']+)', re.I)
+# Things that LOAD something from another site (scripts, images, stylesheets, fetches).
+# Plain clickable links (<a href>) are fine: they load nothing.
+REMOTE_RE = re.compile(
+    r'(?:\bsrc\s*=\s*["\']|<link\b[^>]*\bhref\s*=\s*["\']|\.src\s*=\s*["\']|\bfetch\(\s*["\']|\.open\(\s*["\'][A-Za-z]+["\']\s*,\s*["\']|\bimport\(\s*["\']|@import\s+(?:url\()?["\']?)'
+    r'(https?:)?//([^/"\')\s]+)', re.I)
 IFRAME_RE = re.compile(r'<iframe[^>]+src\s*=\s*["\'](?:https?:)?//', re.I)
+# Third-party trackers / ad scripts a game must NOT bring along (our privacy policy only covers our own ad setup).
+TRACKER_RE = re.compile(r'google-analytics\.com|googletagmanager\.com|gtag\(|_gaq|facebook\.net|connect\.facebook|mc\.yandex|hotjar|mixpanel|segment\.io|doubleclick\.net|googlesyndication\.com|adsbygoogle|crazygames\.com/sdk|gamedistribution\.com|gamemonetize', re.I)
+
+# Injected into every imported game's index.html (right after <head>).
+# 1) Games that use localStorage would crash inside our sandbox; this gives them an in-memory fallback.
+# 2) Tells the GamingHub app the game is ready (hides the loading screen, lets QA verify it).
+SHIM_HEAD = ('<script data-gh="shim">try{window.localStorage.getItem("x")}catch(e){var _m={};'
+             'var _s={getItem:function(k){return _m.hasOwnProperty(k)?_m[k]:null},setItem:function(k,v){_m[k]=String(v)},'
+             'removeItem:function(k){delete _m[k]},clear:function(){_m={}},key:function(i){return Object.keys(_m)[i]||null},get length(){return Object.keys(_m).length}};'
+             'try{Object.defineProperty(window,"localStorage",{value:_s,configurable:true});Object.defineProperty(window,"sessionStorage",{value:_s,configurable:true})}catch(e2){}}</script>')
+SHIM_TAIL = '<script data-gh="ready" src="../_shared/gh.js"></script><script data-gh="ready">addEventListener("load",function(){setTimeout(function(){GH.ready()},400)})</script>'
+
+
+def adapt_html(index: Path):
+    t = index.read_text("utf-8", "ignore")
+    if 'data-gh="shim"' in t:
+        return
+    if re.search(r"<head[^>]*>", t, re.I):
+        t = re.sub(r"(<head[^>]*>)", lambda m: m.group(1) + SHIM_HEAD, t, count=1, flags=re.I)
+    else:
+        t = SHIM_HEAD + t
+    t = t.replace("</body>", SHIM_TAIL + "</body>", 1) if "</body>" in t.lower() else t + SHIM_TAIL
+    index.write_text(t, "utf-8")
 
 
 def slug(s):
@@ -87,6 +114,9 @@ def check(folder: Path, meta: dict, allow_copyleft: bool):
                 continue
             if IFRAME_RE.search(txt):
                 why.append(f"{f.relative_to(folder)} embeds another website in an iframe")
+                break
+            if TRACKER_RE.search(txt):
+                why.append(f"{f.relative_to(folder)} contains analytics/ad/tracking code — remove it first")
                 break
             bad = [m.group(2) for m in REMOTE_RE.finditer(txt) if not m.group(2).endswith(ALLOWED_CDN)]
             if bad:
@@ -137,6 +167,7 @@ def main():
         if a.apply:
             dest = GAMES_DIR / gid
             shutil.copytree(folder, dest, ignore=shutil.ignore_patterns("gamehub.json", ".git", ".DS_Store"))
+            adapt_html(dest / "index.html")
             db["games"].append({
                 "id": gid, "title": meta["title"], "category": meta["category"], "desc": meta["desc"],
                 "thumb": meta.get("thumb") or {"emoji": "🎮", "c1": "#3b2f8f", "c2": "#0e7490"},

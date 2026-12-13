@@ -188,6 +188,53 @@
       "author": "GamingHub",
       "license": "Original work © GamingHub (all rights reserved)",
       "source": ""
+    },
+    {
+      "id": "astray",
+      "title": "Astray",
+      "category": "puzzle",
+      "desc": "Roll a ball through a 3D maze before time runs out. Every run builds a brand new labyrinth. Use the arrow keys.",
+      "thumb": {
+        "img": "thumbs/astray.jpg",
+        "emoji": "🔮",
+        "c1": "#1e3a8a",
+        "c2": "#0e7490"
+      },
+      "tags": [
+        "maze",
+        "3d",
+        "ball",
+        "physics",
+        "webgl"
+      ],
+      "author": "Rye Terrell (wwwtyro)",
+      "license": "Unlicense",
+      "source": "https://github.com/wwwtyro/Astray",
+      "attribution": "Astray by Rye Terrell, released into the public domain (Unlicense). Built with three.js and Box2dWeb."
+    },
+    {
+      "id": "hexgl",
+      "title": "HexGL",
+      "category": "action",
+      "desc": "A futuristic anti-gravity racer in full 3D. Boost, drift and weave through a cloud-top city and beat your best lap. Keyboard or touch.",
+      "thumb": {
+        "img": "thumbs/hexgl.jpg",
+        "emoji": "🏎️",
+        "c1": "#1e3a8a",
+        "c2": "#0e7490"
+      },
+      "tags": [
+        "racing",
+        "3d",
+        "webgl",
+        "futuristic",
+        "driving"
+      ],
+      "author": "Thibaut Despoulain (BKcore)",
+      "license": "MIT",
+      "source": "https://github.com/BKcore/HexGL",
+      "attribution": "HexGL © 2015 Thibaut Despoulain, MIT License. Sounds: boost by IFartInUrGeneralDirection (CC BY 3.0), wind by kangaroovindaloo (CC BY 3.0, edited by Licson), destroyed by beman87 (CC BY 3.0, edited by Licson), crash by qubodup (public domain), music by mu6k (public domain, edited by Licson). Full texts in the game folder (LICENSE, audio/LICENSE).",
+      "orientation": "landscape"
     }
   ]
 }

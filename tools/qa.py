@@ -19,10 +19,12 @@ ALLOWED = {"mit", "apache-2.0", "bsd-2-clause", "bsd-3-clause", "isc", "unlicens
 
 
 def serve():
-    h = functools.partial(http.server.SimpleHTTPRequestHandler, directory=str(ROOT))
-    h.log_message = lambda *a, **k: None
     class Q(http.server.SimpleHTTPRequestHandler):
         def log_message(self, *a, **k): pass
+        def end_headers(self):
+            # GitHub Pages sends this header too; sandboxed games need it to load their own files.
+            self.send_header("Access-Control-Allow-Origin", "*")
+            super().end_headers()
     srv = socketserver.TCPServer(("127.0.0.1", 0), functools.partial(Q, directory=str(ROOT)))
     threading.Thread(target=srv.serve_forever, daemon=True).start()
     return srv, srv.server_address[1]
@@ -37,7 +39,9 @@ def main():
     problems, ok_count = [], 0
 
     with sync_playwright() as p:
-        flags = ["--no-sandbox", "--disable-background-networking", "--disable-sync", "--no-first-run"]
+        # swiftshader = software WebGL, so 3D games can be tested on machines without a graphics card
+        flags = ["--no-sandbox", "--disable-background-networking", "--disable-sync", "--no-first-run",
+                 "--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"]
         try:
             browser = p.chromium.launch(executable_path="/usr/bin/google-chrome", args=flags)
         except Exception:
