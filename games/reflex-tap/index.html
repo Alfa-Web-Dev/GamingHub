@@ -1,0 +1,31 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<title>Reflex Tap</title><link rel="stylesheet" href="../_shared/base.css">
+<style>
+#pad{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;text-align:center;
+  background:#252b57;transition:background .1s;padding:20px}
+#pad.wait{background:#7f1d1d}#pad.go{background:#15803d}
+#big{font-size:min(14vw,64px);font-weight:900}#sm{color:#d6dbff;font-size:18px}
+#hist{position:fixed;left:0;right:0;bottom:18px;text-align:center;color:#d6dbff;font-weight:700}
+</style></head>
+<body><div id="pad" role="button" tabindex="0"><div id="big">Tap to start</div><div id="sm">Wait for green, then tap as fast as you can</div></div>
+<div id="hist"></div>
+<script src="../_shared/gh.js"></script>
+<script>
+(function(){
+  var pad=document.getElementById("pad"),big=document.getElementById("big"),sm=document.getElementById("sm"),hist=document.getElementById("hist");
+  var state="idle",t0,to,times=[],best=null;
+  function arm(){state="wait";pad.className="wait";big.textContent="Wait…";sm.textContent="Don't tap yet";
+    to=setTimeout(function(){state="go";pad.className="go";big.textContent="TAP!";sm.textContent="";t0=performance.now();},1000+Math.random()*3000);}
+  function tap(){
+    if(state==="idle"||state==="result"){arm();return;}
+    if(state==="wait"){clearTimeout(to);state="result";pad.className="";big.textContent="Too soon!";sm.textContent="Tap to try again";return;}
+    if(state==="go"){var ms=Math.round(performance.now()-t0);times.push(ms);state="result";pad.className="";
+      big.textContent=ms+" ms";var sc=Math.max(0,1000-ms);if(best===null||sc>best){best=sc;}GH.score(sc);
+      sm.textContent="Score "+sc+" · tap to go again";var avg=Math.round(times.reduce(function(a,b){return a+b;},0)/times.length);
+      hist.textContent="Rounds "+times.length+" · average "+avg+" ms · best "+Math.min.apply(null,times)+" ms";}
+  }
+  pad.addEventListener("pointerdown",function(e){e.preventDefault();tap();});
+  addEventListener("keydown",function(e){if(e.key===" "||e.key==="Enter"){e.preventDefault();tap();}});
+  GH.ready();
+})();
+</script></body></html>

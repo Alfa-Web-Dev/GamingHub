@@ -1,0 +1,40 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<title>Memory Match</title><link rel="stylesheet" href="../_shared/base.css">
+<style>
+#board{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;width:min(92vw,62vh,460px);aspect-ratio:1}
+.cd{position:relative;border:0;border-radius:14px;background:#252b57;font-size:min(10vw,48px);perspective:600px;padding:0;color:inherit}
+.cd i{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-style:normal;border-radius:14px;
+  backface-visibility:hidden;transition:transform .3s}
+.cd .f{background:linear-gradient(135deg,#7c5cff,#4f46e5);transform:rotateY(0)}
+.cd .b{background:#eef0ff;transform:rotateY(180deg)}
+.cd.up .f{transform:rotateY(180deg)}.cd.up .b{transform:rotateY(0)}
+.cd.ok .b{background:#bbf7d0}
+</style></head>
+<body><div class="wrap"><div class="hud"><span>Moves <b id="m">0</b></span><span>Pairs <b id="p">0/8</b></span></div><div id="board"></div>
+<button class="btn" id="re">New game</button></div>
+<div class="overlay" id="ov"><h2>You did it! 🎉</h2><p id="op"></p><button class="btn" id="go">Play again</button></div>
+<script src="../_shared/gh.js"></script>
+<script>
+(function(){
+  var E=["🐶","🐱","🦊","🐼","🐸","🦄","🐙","🦋"],bd=document.getElementById("board"),first=null,lock=false,moves=0,pairs=0;
+  function shuffle(a){for(var i=a.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1)),t=a[i];a[i]=a[j];a[j]=t;}return a;}
+  function init(){
+    moves=0;pairs=0;first=null;lock=false;document.getElementById("m").textContent=0;document.getElementById("p").textContent="0/8";
+    document.getElementById("ov").classList.remove("on");bd.innerHTML="";
+    shuffle(E.concat(E)).forEach(function(e){
+      var b=document.createElement("button");b.className="cd";b.setAttribute("aria-label","card");b.dataset.e=e;
+      b.innerHTML='<i class="f">?</i><i class="b">'+e+'</i>';b.onclick=function(){flip(b);};bd.appendChild(b);});
+  }
+  function flip(b){
+    if(lock||b.classList.contains("up"))return;b.classList.add("up");
+    if(!first){first=b;return;}
+    moves++;document.getElementById("m").textContent=moves;
+    if(first.dataset.e===b.dataset.e){first.classList.add("ok");b.classList.add("ok");first=null;pairs++;
+      document.getElementById("p").textContent=pairs+"/8";if(pairs===8)win();}
+    else{lock=true;var a=first;first=null;setTimeout(function(){a.classList.remove("up");b.classList.remove("up");lock=false;},750);}
+  }
+  function win(){var sc=Math.max(10,200-moves*8);GH.score(sc);
+    document.getElementById("op").textContent=moves+" moves · score "+sc;setTimeout(function(){document.getElementById("ov").classList.add("on");},500);}
+  document.getElementById("re").onclick=init;document.getElementById("go").onclick=init;init();GH.ready();
+})();
+</script></body></html>

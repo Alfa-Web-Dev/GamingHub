@@ -1,0 +1,56 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<title>Minefield</title><link rel="stylesheet" href="../_shared/base.css">
+<style>
+#g{display:grid;grid-template-columns:repeat(9,1fr);gap:3px;width:min(94vw,58vh,460px);aspect-ratio:1}
+.c{border:0;border-radius:6px;background:#2d3566;font-weight:900;font-size:min(5vw,22px);padding:0;color:#fff;display:flex;align-items:center;justify-content:center}
+.c.o{background:#161b3d}.c.m{background:#ef4444}
+.n1{color:#60a5fa}.n2{color:#4ade80}.n3{color:#f87171}.n4{color:#a78bfa}.n5{color:#fb923c}.n6{color:#22d3ee}.n7,.n8{color:#fff}
+.modes{display:flex;gap:8px}.modes .btn{background:#252b57}.modes .btn.on{background:#7c5cff}
+</style></head>
+<body><div class="wrap"><div class="hud"><span>Mines <b id="mc">10</b></span><span>Time <b id="t">0</b></span></div><div id="g"></div>
+<div class="modes"><button class="btn on" id="mDig">⛏ Dig</button><button class="btn" id="mFlag">🚩 Flag</button><button class="btn" id="re">↻</button></div>
+<div style="color:#9aa2d0;font-size:13px">Long-press a tile to flag it</div></div>
+<div class="overlay" id="ov"><h2 id="ot"></h2><p id="op"></p><button class="btn" id="go">Play again</button></div>
+<script src="../_shared/gh.js"></script>
+<script>
+(function(){
+  var N=9,M=10,cells,over,started,flags,secs,timer,flagMode=false,opened;
+  var g=document.getElementById("g");
+  function init(){
+    cells=[];over=false;started=false;flags=0;secs=0;opened=0;clearInterval(timer);
+    document.getElementById("t").textContent=0;document.getElementById("mc").textContent=M;document.getElementById("ov").classList.remove("on");
+    g.innerHTML="";
+    for(var i=0;i<N*N;i++){(function(i){
+      var b=document.createElement("button");b.className="c";b.setAttribute("aria-label","tile");
+      var lp;b.addEventListener("pointerdown",function(){lp=setTimeout(function(){lp=null;flag(i);},420);});
+      b.addEventListener("pointerup",function(){if(lp){clearTimeout(lp);lp=null;flagMode?flag(i):dig(i);}});
+      b.addEventListener("pointerleave",function(){clearTimeout(lp);lp=null;});
+      b.addEventListener("contextmenu",function(e){e.preventDefault();});
+      g.appendChild(b);cells.push({el:b,mine:false,n:0,open:false,flag:false});})(i);}
+  }
+  function nb(i){var r=[],x=i%N,y=Math.floor(i/N);for(var dy=-1;dy<=1;dy++)for(var dx=-1;dx<=1;dx++){if(!dx&&!dy)continue;
+    var a=x+dx,b=y+dy;if(a>=0&&b>=0&&a<N&&b<N)r.push(b*N+a);}return r;}
+  function seed(safe){var ban={};ban[safe]=1;nb(safe).forEach(function(k){ban[k]=1;});var p=0;
+    while(p<M){var k=Math.floor(Math.random()*N*N);if(ban[k]||cells[k].mine)continue;cells[k].mine=true;p++;}
+    cells.forEach(function(c,i){c.n=nb(i).filter(function(k){return cells[k].mine;}).length;});}
+  function dig(i){
+    if(over)return;var c=cells[i];if(c.flag||c.open)return;
+    if(!started){started=true;seed(i);timer=setInterval(function(){secs++;document.getElementById("t").textContent=secs;},1000);}
+    if(c.mine){c.el.className="c m";c.el.textContent="💣";return end(false);}
+    var q=[i];while(q.length){var k=q.pop(),d=cells[k];if(d.open||d.flag)continue;d.open=true;opened++;d.el.className="c o"+(d.n?" n"+d.n:"");d.el.textContent=d.n||"";
+      if(!d.n)nb(k).forEach(function(z){if(!cells[z].open)q.push(z);});}
+    if(opened===N*N-M)end(true);
+  }
+  function flag(i){if(over||!started&&false)return;var c=cells[i];if(c.open)return;c.flag=!c.flag;flags+=c.flag?1:-1;
+    c.el.textContent=c.flag?"🚩":"";document.getElementById("mc").textContent=M-flags;}
+  function end(win){over=true;clearInterval(timer);
+    if(!win)cells.forEach(function(c){if(c.mine&&!c.flag){c.el.className="c m";c.el.textContent="💣";}});
+    var sc=win?Math.max(10,1000-secs*5):0;if(win)GH.score(sc);
+    document.getElementById("ot").textContent=win?"Cleared! 🎉":"Boom! 💥";
+    document.getElementById("op").textContent=win?("Time "+secs+"s · score "+sc):"Try again";
+    setTimeout(function(){document.getElementById("ov").classList.add("on");},700);}
+  function mode(f){flagMode=f;document.getElementById("mDig").classList.toggle("on",!f);document.getElementById("mFlag").classList.toggle("on",f);}
+  document.getElementById("mDig").onclick=function(){mode(false);};document.getElementById("mFlag").onclick=function(){mode(true);};
+  document.getElementById("re").onclick=init;document.getElementById("go").onclick=init;init();GH.ready();
+})();
+</script></body></html>

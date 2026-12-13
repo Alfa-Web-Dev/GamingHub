@@ -1,0 +1,193 @@
+{
+  "site": {
+    "name": "GamingHub",
+    "base_url": "https://alfa-web-dev.github.io/GamingHub",
+    "contact_email": ""
+  },
+  "categories": [
+    {
+      "id": "arcade",
+      "name": "Arcade",
+      "icon": "🕹️"
+    },
+    {
+      "id": "puzzle",
+      "name": "Puzzle",
+      "icon": "🧩"
+    },
+    {
+      "id": "action",
+      "name": "Action",
+      "icon": "💥"
+    },
+    {
+      "id": "board",
+      "name": "Board & Classic",
+      "icon": "♟️"
+    },
+    {
+      "id": "casual",
+      "name": "Casual",
+      "icon": "🎈"
+    }
+  ],
+  "games": [
+    {
+      "id": "neon-snake",
+      "title": "Neon Snake",
+      "category": "arcade",
+      "desc": "Guide a glowing snake, eat to grow, and don't hit yourself. Gets faster as you go.",
+      "thumb": {
+        "emoji": "🐍",
+        "c1": "#0e7490",
+        "c2": "#4c1d95"
+      },
+      "tags": [
+        "snake",
+        "classic",
+        "swipe"
+      ],
+      "author": "GamingHub",
+      "license": "Original work © GamingHub (all rights reserved)",
+      "source": "",
+      "orientation": "portrait"
+    },
+    {
+      "id": "brick-smash",
+      "title": "Brick Smash",
+      "category": "arcade",
+      "desc": "Bounce the ball, smash every brick, and survive with three lives. Each level adds more rows.",
+      "thumb": {
+        "emoji": "🧱",
+        "c1": "#b45309",
+        "c2": "#7c2d12"
+      },
+      "tags": [
+        "breakout",
+        "paddle",
+        "bricks"
+      ],
+      "author": "GamingHub",
+      "license": "Original work © GamingHub (all rights reserved)",
+      "source": "",
+      "orientation": "portrait"
+    },
+    {
+      "id": "space-dodger",
+      "title": "Space Dodger",
+      "category": "action",
+      "desc": "Steer your ship through an asteroid field. How long can you survive?",
+      "thumb": {
+        "emoji": "🚀",
+        "c1": "#1e3a8a",
+        "c2": "#581c87"
+      },
+      "tags": [
+        "space",
+        "survival",
+        "asteroids"
+      ],
+      "author": "GamingHub",
+      "license": "Original work © GamingHub (all rights reserved)",
+      "source": "",
+      "orientation": "portrait"
+    },
+    {
+      "id": "tile-merge",
+      "title": "Tile Merge",
+      "category": "puzzle",
+      "desc": "Slide the tiles, merge matching numbers, and build the biggest tile you can.",
+      "thumb": {
+        "emoji": "🔢",
+        "c1": "#065f46",
+        "c2": "#1e40af"
+      },
+      "tags": [
+        "numbers",
+        "merge",
+        "swipe",
+        "2048"
+      ],
+      "author": "GamingHub",
+      "license": "Original work © GamingHub (all rights reserved)",
+      "source": ""
+    },
+    {
+      "id": "memory-match",
+      "title": "Memory Match",
+      "category": "puzzle",
+      "desc": "Flip the cards and find all eight pairs in as few moves as possible.",
+      "thumb": {
+        "emoji": "🃏",
+        "c1": "#6d28d9",
+        "c2": "#be185d"
+      },
+      "tags": [
+        "cards",
+        "memory",
+        "pairs"
+      ],
+      "author": "GamingHub",
+      "license": "Original work © GamingHub (all rights reserved)",
+      "source": ""
+    },
+    {
+      "id": "minefield",
+      "title": "Minefield",
+      "category": "puzzle",
+      "desc": "Clear the grid without hitting a mine. Use the numbers to work out where they hide.",
+      "thumb": {
+        "emoji": "💣",
+        "c1": "#374151",
+        "c2": "#7f1d1d"
+      },
+      "tags": [
+        "minesweeper",
+        "logic",
+        "flags"
+      ],
+      "author": "GamingHub",
+      "license": "Original work © GamingHub (all rights reserved)",
+      "source": ""
+    },
+    {
+      "id": "tic-tac-toe",
+      "title": "Tic Tac Toe",
+      "category": "board",
+      "desc": "The classic game against a clever computer opponent. Can you beat it?",
+      "thumb": {
+        "emoji": "❌",
+        "c1": "#0f766e",
+        "c2": "#9d174d"
+      },
+      "tags": [
+        "classic",
+        "noughts",
+        "crosses",
+        "ai"
+      ],
+      "author": "GamingHub",
+      "license": "Original work © GamingHub (all rights reserved)",
+      "source": ""
+    },
+    {
+      "id": "reflex-tap",
+      "title": "Reflex Tap",
+      "category": "casual",
+      "desc": "Wait for green, then tap. How fast are your reflexes?",
+      "thumb": {
+        "emoji": "⚡",
+        "c1": "#15803d",
+        "c2": "#a16207"
+      },
+      "tags": [
+        "reaction",
+        "speed",
+        "test"
+      ],
+      "author": "GamingHub",
+      "license": "Original work © GamingHub (all rights reserved)",
+      "source": ""
+    }
+  ]
+}

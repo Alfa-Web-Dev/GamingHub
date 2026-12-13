@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>GamingHub — Free Games in Your Browser</title>
+<meta name="description" content="Play free games instantly in your browser. No downloads, no sign-up.">
+<meta name="theme-color" content="#0f1222">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+<div id="splash" aria-hidden="true"><div class="splash-logo">🎮</div><div class="splash-name">GamingHub</div></div>
+
+<header id="topbar">
+  <a class="brand" href="#/" aria-label="GamingHub home"><span class="brand-ic">🎮</span><span class="brand-tx">GamingHub</span></a>
+  <label class="search"><span class="sr">Search games</span>
+    <input id="q" type="search" placeholder="Search games…" autocomplete="off" enterkeyhint="search">
+  </label>
+  <button id="installBtn" class="pill" hidden>Install app</button>
+</header>
+
+<main id="view" tabindex="-1"></main>
+
+<nav id="tabs" aria-label="Main">
+  <a href="#/" data-tab="home"><i>🏠</i><span>Home</span></a>
+  <a href="#/categories" data-tab="categories"><i>🧩</i><span>Categories</span></a>
+  <a href="#/favorites" data-tab="favorites"><i>❤️</i><span>Favorites</span></a>
+  <a href="#/recent" data-tab="recent"><i>🕘</i><span>Recent</span></a>
+</nav>
+
+<script src="js/ads.config.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>

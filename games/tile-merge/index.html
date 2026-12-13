@@ -1,0 +1,50 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<title>Tile Merge</title><link rel="stylesheet" href="../_shared/base.css">
+<style>
+#g{display:grid;grid-template-columns:repeat(4,1fr);gap:9px;width:min(92vw,62vh,440px);aspect-ratio:1;padding:9px;background:#1b2147;border-radius:16px}
+.t{border-radius:10px;display:flex;align-items:center;justify-content:center;font-weight:900;font-size:min(8vw,34px);background:#272e5e;color:#fff;transition:background .12s}
+.v2{background:#3b82f6}.v4{background:#06b6d4}.v8{background:#10b981}.v16{background:#84cc16;color:#102}.v32{background:#eab308;color:#102}
+.v64{background:#f97316}.v128{background:#ef4444;font-size:min(7vw,28px)}.v256{background:#ec4899;font-size:min(7vw,28px)}
+.v512{background:#a855f7;font-size:min(7vw,28px)}.v1024,.v2048,.vbig{background:#7c5cff;font-size:min(6vw,24px)}
+</style></head>
+<body><div class="wrap"><div class="hud"><span>Score <b id="s">0</b></span><span>Best <b id="b">0</b></span></div><div id="g"></div>
+<div style="color:#9aa2d0;font-size:13px">Swipe or use arrow keys. Match numbers to merge.</div><button class="btn" id="re">New game</button></div>
+<div class="overlay" id="ov"><h2>No moves left</h2><p id="op"></p><button class="btn" id="go">Try again</button></div>
+<script src="../_shared/gh.js"></script>
+<script>
+(function(){
+  var B,score=0,best=0,gEl=document.getElementById("g");
+  function empty(){var r=[];for(var y=0;y<4;y++){r.push([0,0,0,0]);}return r;}
+  function spawn(){var e=[];for(var y=0;y<4;y++)for(var x=0;x<4;x++)if(!B[y][x])e.push([y,x]);
+    if(!e.length)return;var c=e[Math.floor(Math.random()*e.length)];B[c[0]][c[1]]=Math.random()<.9?2:4;}
+  function init(){B=empty();score=0;spawn();spawn();document.getElementById("ov").classList.remove("on");render();}
+  function render(){
+    gEl.innerHTML="";B.forEach(function(r){r.forEach(function(v){var d=document.createElement("div");
+      d.className="t"+(v?" v"+(v>2048?"big":v):"");d.textContent=v||"";gEl.appendChild(d);});});
+    document.getElementById("s").textContent=score;if(score>best){best=score;document.getElementById("b").textContent=best;}
+  }
+  function slide(row){var a=row.filter(Boolean),out=[],gain=0;
+    for(var i=0;i<a.length;i++){if(a[i]===a[i+1]){out.push(a[i]*2);gain+=a[i]*2;i++;}else out.push(a[i]);}
+    while(out.length<4)out.push(0);return{row:out,gain:gain};}
+  function move(d){ // 0 left,1 right,2 up,3 down
+    var moved=false,gained=0,nb=empty();
+    for(var i=0;i<4;i++){
+      var line=[];for(var j=0;j<4;j++)line.push(d<2?B[i][j]:B[j][i]);
+      if(d===1||d===3)line.reverse();
+      var s=slide(line);gained+=s.gain;if(d===1||d===3)s.row.reverse();
+      for(var k=0;k<4;k++){var v=s.row[k];if(d<2)nb[i][k]=v;else nb[k][i]=v;if(v!==line[(d===1||d===3)?3-k:k])moved=true;}
+    }
+    if(!moved)return;B=nb;score+=gained;spawn();render();GH.score(score);if(stuck())over();
+  }
+  function stuck(){for(var y=0;y<4;y++)for(var x=0;x<4;x++){if(!B[y][x])return false;
+    if(x<3&&B[y][x]===B[y][x+1])return false;if(y<3&&B[y][x]===B[y+1][x])return false;}return true;}
+  function over(){document.getElementById("op").textContent="Score "+score;setTimeout(function(){document.getElementById("ov").classList.add("on");},300);}
+  addEventListener("keydown",function(e){var m={ArrowLeft:0,ArrowRight:1,ArrowUp:2,ArrowDown:3,a:0,d:1,w:2,s:3}[e.key];
+    if(m!==undefined){move(m);e.preventDefault();}});
+  var t0;addEventListener("touchstart",function(e){t0={x:e.touches[0].clientX,y:e.touches[0].clientY};},{passive:true});
+  addEventListener("touchend",function(e){if(!t0)return;var t=e.changedTouches[0],dx=t.clientX-t0.x,dy=t.clientY-t0.y;t0=null;
+    if(Math.max(Math.abs(dx),Math.abs(dy))<24)return;
+    if(Math.abs(dx)>Math.abs(dy))move(dx>0?1:0);else move(dy>0?3:2);},{passive:true});
+  document.getElementById("re").onclick=init;document.getElementById("go").onclick=init;init();GH.ready();
+})();
+</script></body></html>

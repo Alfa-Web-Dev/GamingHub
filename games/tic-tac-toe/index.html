@@ -1,0 +1,38 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<title>Tic Tac Toe</title><link rel="stylesheet" href="../_shared/base.css">
+<style>
+#g{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;width:min(86vw,54vh,380px);aspect-ratio:1}
+.c{border:0;border-radius:16px;background:#252b57;font-size:min(18vw,80px);font-weight:900;padding:0;display:flex;align-items:center;justify-content:center}
+.c.x{color:#22d3ee}.c.o{color:#ff4d8d}.c.w{background:#3a3380}
+.sub{color:#9aa2d0;min-height:22px}
+</style></head>
+<body><div class="wrap"><div class="hud"><span>Wins <b id="w">0</b></span><span>Draws <b id="d">0</b></span><span>Losses <b id="l">0</b></span></div>
+<div id="g"></div><div class="sub" id="m">Your move — you are X</div><button class="btn" id="re">New round</button></div>
+<script src="../_shared/gh.js"></script>
+<script>
+(function(){
+  var L=[[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]],B,done,w=0,d=0,l=0,g=document.getElementById("g");
+  function win(b){for(var i=0;i<8;i++){var a=L[i];if(b[a[0]]&&b[a[0]]===b[a[1]]&&b[a[1]]===b[a[2]])return{p:b[a[0]],line:a};}return null;}
+  function minimax(b,p){var r=win(b);if(r)return r.p==="O"?{s:1}:{s:-1};if(b.every(Boolean))return{s:0};
+    var best=null;for(var i=0;i<9;i++){if(b[i])continue;b[i]=p;var s=minimax(b,p==="O"?"X":"O").s;b[i]=null;
+      if(!best||(p==="O"?s>best.s:s<best.s))best={s:s,i:i};}return best;}
+  function init(){B=Array(9).fill(null);done=false;g.innerHTML="";document.getElementById("m").textContent="Your move — you are X";
+    for(var i=0;i<9;i++)(function(i){var b=document.createElement("button");b.className="c";b.setAttribute("aria-label","cell "+(i+1));
+      b.onclick=function(){play(i);};g.appendChild(b);})(i);}
+  function paint(){B.forEach(function(v,i){var e=g.children[i];e.textContent=v||"";e.className="c"+(v?" "+v.toLowerCase():"");});
+    var r=win(B);if(r)r.line.forEach(function(i){g.children[i].classList.add("w");});}
+  function finish(){var r=win(B),m=document.getElementById("m");done=true;
+    if(r&&r.p==="X"){w++;m.textContent="You win! 🎉";}else if(r){l++;m.textContent="I win this one 😄";}else{d++;m.textContent="It's a draw";}
+    document.getElementById("w").textContent=w;document.getElementById("d").textContent=d;document.getElementById("l").textContent=l;GH.score(w);}
+  function play(i){
+    if(done||B[i])return;B[i]="X";paint();if(win(B)||B.every(Boolean))return finish();
+    document.getElementById("m").textContent="Thinking…";
+    setTimeout(function(){
+      var e=[];B.forEach(function(v,k){if(!v)e.push(k);});
+      var mv=(Math.random()<.22)?e[Math.floor(Math.random()*e.length)]:minimax(B.slice(),"O").i; // beatable on purpose
+      B[mv]="O";paint();if(win(B)||B.every(Boolean))return finish();
+      document.getElementById("m").textContent="Your move — you are X";},350);
+  }
+  document.getElementById("re").onclick=init;init();GH.ready();
+})();
+</script></body></html>

@@ -1,0 +1,40 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<title>Space Dodger</title><link rel="stylesheet" href="../_shared/base.css">
+<style>canvas{position:fixed;inset:0;width:100%;height:100%;background:radial-gradient(ellipse at 50% 100%,#1b1f4d,#070a18)}
+.hud{position:fixed;top:10px;left:0;right:0;justify-content:center;z-index:2;pointer-events:none}</style></head>
+<body><div class="hud"><span>Score <b id="s">0</b></span><span>Best <b id="b">0</b></span></div><canvas id="c"></canvas>
+<div class="overlay on" id="ov"><h2 id="ot">Space Dodger</h2><p id="op">Drag to steer. Avoid the asteroids.</p><button class="btn" id="go">Launch</button></div>
+<script src="../_shared/gh.js"></script>
+<script>
+(function(){
+  var cv=document.getElementById("c"),W=300,H=500,ctx,ship,rocks,stars=[],score,best=0,run=false,spawnT,speed,last=0,keys={};
+  GH.fit(cv,function(w,h){W=w;H=h;ctx=cv.getContext("2d");stars=[];for(var i=0;i<60;i++)stars.push({x:Math.random()*W,y:Math.random()*H,s:Math.random()*2+.5});if(ship)ship.y=H-70;});
+  function start(){ship={x:W/2,y:H-70,r:14};rocks=[];score=0;speed=2.2;spawnT=0;run=true;last=performance.now();
+    document.getElementById("ov").classList.remove("on");document.getElementById("s").textContent=0;}
+  function end(){run=false;if(score>best){best=score;document.getElementById("b").textContent=best;}GH.score(score);
+    document.getElementById("ot").textContent="Crashed!";document.getElementById("op").textContent="Score "+score;
+    document.getElementById("go").textContent="Fly again";document.getElementById("ov").classList.add("on");}
+  function pointer(e){if(!ship)return;var r=cv.getBoundingClientRect();ship.x=Math.max(ship.r,Math.min(W-ship.r,e.clientX-r.left));}
+  cv.addEventListener("pointermove",pointer);cv.addEventListener("pointerdown",pointer);
+  addEventListener("keydown",function(e){keys[e.key]=1;});addEventListener("keyup",function(e){keys[e.key]=0;});
+  function tick(now){
+    var dt=Math.min(2,(now-last)/16.7);last=now;
+    if(ctx){ctx.clearRect(0,0,W,H);ctx.fillStyle="#fff";
+      stars.forEach(function(s){s.y+=s.s*.6*dt*(run?speed/2:1);if(s.y>H){s.y=0;s.x=Math.random()*W;}ctx.globalAlpha=.4+s.s/4;ctx.fillRect(s.x,s.y,s.s,s.s);});ctx.globalAlpha=1;
+      if(run){
+        if(keys.ArrowLeft||keys.a)ship.x=Math.max(ship.r,ship.x-6*dt);if(keys.ArrowRight||keys.d)ship.x=Math.min(W-ship.r,ship.x+6*dt);
+        spawnT-=dt;if(spawnT<=0){spawnT=Math.max(10,34-score/12);var r=12+Math.random()*20;rocks.push({x:r+Math.random()*(W-2*r),y:-r,r:r,v:speed+Math.random()*1.5,a:Math.random()*6});}
+        score+=dt*.17;var sc=Math.floor(score);document.getElementById("s").textContent=sc;speed=2.2+sc/60;
+        rocks.forEach(function(k){k.y+=k.v*dt;k.a+=.02*dt;});rocks=rocks.filter(function(k){return k.y<H+40;});
+        for(var i=0;i<rocks.length;i++){var k=rocks[i];if(Math.hypot(k.x-ship.x,k.y-ship.y)<k.r+ship.r-4){score=sc;end();break;}}
+        rocks.forEach(function(k){ctx.save();ctx.translate(k.x,k.y);ctx.rotate(k.a);ctx.fillStyle="#7c5cff";ctx.strokeStyle="#c4b5fd";ctx.lineWidth=2;
+          ctx.beginPath();for(var j=0;j<8;j++){var an=j/8*6.283,rr=k.r*(j%2?.82:1);ctx.lineTo(Math.cos(an)*rr,Math.sin(an)*rr);}ctx.closePath();ctx.fill();ctx.stroke();ctx.restore();});
+        ctx.save();ctx.translate(ship.x,ship.y);ctx.fillStyle="#22d3ee";ctx.shadowColor="#22d3ee";ctx.shadowBlur=14;
+        ctx.beginPath();ctx.moveTo(0,-16);ctx.lineTo(13,14);ctx.lineTo(0,8);ctx.lineTo(-13,14);ctx.closePath();ctx.fill();ctx.restore();
+      }}
+    requestAnimationFrame(tick);
+  }
+  requestAnimationFrame(tick);
+  document.getElementById("go").onclick=start;GH.ready();
+})();
+</script></body></html>
