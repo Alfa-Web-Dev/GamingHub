@@ -142,3 +142,18 @@ export function makeBurst(scene, max = 120) {
     }
   };
 }
+
+/* Looping engine hum. e = engineSound(); e.set(0..1); e.stop(). Needs a prior user tap (unlockAudio). */
+export function engineSound() {
+  unlockAudio();
+  if (!ac) return { set() {}, stop() {} };
+  const o = ac.createOscillator(), o2 = ac.createOscillator(), f = ac.createBiquadFilter(), g = ac.createGain();
+  o.type = "sawtooth"; o2.type = "square"; f.type = "lowpass"; f.frequency.value = 500; g.gain.value = 0;
+  o.connect(f); o2.connect(f); f.connect(g).connect(ac.destination); o.start(); o2.start();
+  const onVis = () => { try { document.hidden ? ac.suspend() : ac.resume(); } catch (e) { /* ignore */ } };
+  document.addEventListener("visibilitychange", onVis);
+  return {
+    set(v) { const t = ac.currentTime; o.frequency.setTargetAtTime(48 + v * 150, t, .08); o2.frequency.setTargetAtTime(24 + v * 75, t, .08); f.frequency.setTargetAtTime(350 + v * 900, t, .1); g.gain.setTargetAtTime(.035 + v * .03, t, .1); },
+    stop() { try { g.gain.setTargetAtTime(0, ac.currentTime, .05); setTimeout(() => { o.stop(); o2.stop(); }, 300); } catch (e) { /* ignore */ } document.removeEventListener("visibilitychange", onVis); }
+  };
+}

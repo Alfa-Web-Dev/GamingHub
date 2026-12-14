@@ -16,6 +16,11 @@
    "icon": "🧩"
   },
   {
+   "id": "racing",
+   "name": "Racing",
+   "icon": "🏎️"
+  },
+  {
    "id": "action",
    "name": "Action",
    "icon": "💥"
@@ -215,7 +220,7 @@
   {
    "id": "hexgl",
    "title": "HexGL",
-   "category": "action",
+   "category": "racing",
    "desc": "A futuristic anti-gravity racer in full 3D. Boost, drift and weave through a cloud-top city and beat your best lap. Keyboard or touch.",
    "thumb": {
     "img": "thumbs/hexgl.jpg",
@@ -307,6 +312,30 @@
    "source": "",
    "attribution": "3D engine: three.js (MIT, © three.js authors), bundled in vendor/three.",
    "orientation": "portrait"
+  },
+  {
+   "id": "highway-rush",
+   "title": "Highway Rush 3D",
+   "category": "racing",
+   "desc": "Weave a low-poly sports car through busy traffic. Chain near-misses, boost with nitro and drive the oncoming lanes for double points.",
+   "tags": [
+    "racing",
+    "3d",
+    "traffic",
+    "driving",
+    "webgl"
+   ],
+   "thumb": {
+    "emoji": "🚗",
+    "c1": "#9a3412",
+    "c2": "#7c2d12",
+    "img": "thumbs/highway-rush.jpg"
+   },
+   "author": "GamingHub",
+   "license": "Original work © GamingHub (all rights reserved)",
+   "source": "",
+   "attribution": "3D engine: three.js (MIT, © three.js authors), bundled in vendor/three.",
+   "orientation": "landscape"
   }
  ]
 }
