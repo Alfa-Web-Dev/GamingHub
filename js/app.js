@@ -245,6 +245,9 @@
     const onMsg = (ev) => {
       if (ev.source !== frame.contentWindow || !ev.data || typeof ev.data !== "object") return;
       if (ev.data.type === "gh-ready") done();
+      // games can keep one small save slot (opaque sandbox has no storage of its own)
+      if (ev.data.type === "gh-load") { try { frame.contentWindow.postMessage({ type: "gh-loaded", data: store.get("save:" + id, null) }, "*"); } catch (e) { /* ignore */ } }
+      if (ev.data.type === "gh-save") { try { if (JSON.stringify(ev.data.data).length < 450000) store.set("save:" + id, ev.data.data); } catch (e) { /* ignore */ } }
       if (ev.data.type === "gh-score") {
         if (saveScore(id, ev.data.value)) $("#pScore").textContent = "Best ★ " + ev.data.value;
       }

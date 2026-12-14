@@ -34,9 +34,39 @@
    "id": "casual",
    "name": "Casual",
    "icon": "🎈"
+  },
+  {
+   "id": "sandbox",
+   "name": "Sandbox",
+   "icon": "🧱"
   }
  ],
  "games": [
+  {
+   "id": "voxel-valley",
+   "title": "Voxel Valley 3D",
+   "category": "sandbox",
+   "desc": "Explore an endless block world with hills, lakes, forests and snowy peaks. Mine, build, swim, fly and watch day turn to night. Your world is saved automatically.",
+   "tags": [
+    "sandbox",
+    "3d",
+    "voxel",
+    "building",
+    "exploration",
+    "webgl"
+   ],
+   "thumb": {
+    "emoji": "🧱",
+    "c1": "#166534",
+    "c2": "#0369a1",
+    "img": "thumbs/voxel-valley.jpg"
+   },
+   "author": "GamingHub",
+   "license": "Original work © GamingHub (all rights reserved)",
+   "source": "",
+   "attribution": "3D engine: three.js (MIT, © three.js authors), bundled in vendor/three.",
+   "orientation": "any"
+  },
   {
    "id": "neon-snake",
    "title": "Neon Snake",
