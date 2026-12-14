@@ -1,0 +1,313 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<title>Last Outpost</title><link rel="stylesheet" href="../_shared/base.css">
+<style>
+:root{--u:clamp(58px,min(17vw,21vh),104px)}
+#cross{position:fixed;left:50%;top:50%;width:0;height:0;z-index:3;pointer-events:none;--s:8px}
+#cross i{position:absolute;background:#fff;box-shadow:0 0 2px #000}
+#cross i:nth-child(1){width:2px;height:9px;left:-1px;top:calc(var(--s)*-1 - 9px)}#cross i:nth-child(2){width:2px;height:9px;left:-1px;top:var(--s)}
+#cross i:nth-child(3){height:2px;width:9px;top:-1px;left:calc(var(--s)*-1 - 9px)}#cross i:nth-child(4){height:2px;width:9px;top:-1px;left:var(--s)}
+#hitm{position:fixed;left:50%;top:50%;width:26px;height:26px;margin:-13px 0 0 -13px;z-index:3;pointer-events:none;opacity:0;transition:opacity .12s}
+#hitm:before,#hitm:after{content:"";position:absolute;left:12px;top:-2px;width:3px;height:30px;background:#fff;transform:rotate(45deg)}#hitm:after{transform:rotate(-45deg)}
+#hitm.hs:before,#hitm.hs:after{background:#ef4444}#hitm.on{opacity:1;transition:none}
+#hurt{position:fixed;inset:0;z-index:2;pointer-events:none;opacity:0;background:radial-gradient(circle at 50% 50%,transparent 45%,rgba(200,0,0,.75) 100%)}
+#stat{position:fixed;left:12px;top:56px;z-index:3;pointer-events:none;font-weight:900;text-shadow:0 2px 6px #000;font-size:15px}
+#hp{width:clamp(110px,34vw,170px);height:10px;border-radius:6px;background:rgba(0,0,0,.55);margin-top:5px;overflow:hidden;border:1px solid rgba(255,255,255,.35)}
+#hp i{display:block;height:100%;width:100%;background:linear-gradient(90deg,#ef4444,#f97316);transition:width .15s}
+#score{position:fixed;left:0;right:0;top:56px;text-align:center;z-index:3;pointer-events:none;font-weight:900;font-size:22px;text-shadow:0 2px 6px #000}
+#ammo{position:fixed;right:12px;top:56px;z-index:3;pointer-events:none;text-align:right;font-weight:900;text-shadow:0 2px 6px #000}
+#ammo b{font-size:26px}#ammo small{display:block;font-size:11px;letter-spacing:1px;opacity:.85}
+#banner{position:fixed;left:0;right:0;top:26%;text-align:center;z-index:3;pointer-events:none;font-weight:900;font-size:clamp(26px,8vw,46px);letter-spacing:2px;text-shadow:0 3px 12px #000;opacity:0;transition:opacity .4s}
+#banner small{display:block;font-size:.4em;letter-spacing:1px;color:#fde047}
+#banner.on{opacity:1}
+#msg{position:fixed;left:0;right:0;bottom:30%;text-align:center;z-index:3;pointer-events:none;font-weight:800;color:#fde047;text-shadow:0 2px 6px #000;opacity:0;transition:opacity .3s}
+#msg.on{opacity:1}
+#stick{position:fixed;left:calc(18px + env(safe-area-inset-left,0px));bottom:calc(22px + env(safe-area-inset-bottom,0px));width:calc(var(--u)*1.55);height:calc(var(--u)*1.55);border-radius:50%;background:rgba(255,255,255,.1);border:3px solid rgba(255,255,255,.4);z-index:4;touch-action:none}
+#knob{position:absolute;left:50%;top:50%;width:46%;height:46%;margin:-23% 0 0 -23%;border-radius:50%;background:rgba(255,255,255,.5)}
+.tb{position:fixed;z-index:4;border-radius:50%;border:3px solid rgba(255,255,255,.6);background:rgba(0,0,0,.42);color:#fff;font-weight:900;touch-action:none;display:flex;align-items:center;justify-content:center;padding:0;font-size:calc(var(--u)*.2)}
+.tb.on{background:rgba(255,255,255,.35)}.tb.act{background:rgba(34,197,94,.6)}
+#fire{right:calc(16px + env(safe-area-inset-right,0px));bottom:calc(22px + env(safe-area-inset-bottom,0px));width:calc(var(--u)*1.25);height:calc(var(--u)*1.25);border-color:#fb7185;background:rgba(220,38,38,.45);font-size:calc(var(--u)*.26)}
+#reload{right:calc(30px + var(--u)*1.25 + env(safe-area-inset-right,0px));bottom:calc(30px + env(safe-area-inset-bottom,0px));width:calc(var(--u)*.78);height:calc(var(--u)*.78)}
+#swap{right:calc(24px + var(--u)*.9 + env(safe-area-inset-right,0px));bottom:calc(36px + var(--u)*.95 + env(safe-area-inset-bottom,0px));width:calc(var(--u)*.7);height:calc(var(--u)*.7)}
+#flash,#af{right:12px;width:44px;height:44px;font-size:11px}#flash{top:110px}#af{top:162px}
+body.desk .tb,body.desk #stick{display:none}
+.btn{background:linear-gradient(135deg,#dc2626,#f97316);box-shadow:0 6px 24px rgba(220,38,38,.45)}
+.overlay{background:rgba(10,8,16,.82)}.overlay h2{font-size:38px;letter-spacing:2px;margin:0}.overlay p{max-width:340px;line-height:1.55;font-size:14px}
+.overlay b{color:#fde047}
+</style></head><body>
+<div id="hurt"></div><div id="cross"><i></i><i></i><i></i><i></i></div><div id="hitm"></div>
+<div id="stat"><span id="wv">WAVE 1</span><div id="hp"><i id="hpb"></i></div></div><div id="score">0</div>
+<div id="ammo"><b id="am">12</b><small id="wn">PISTOL</small></div>
+<div id="banner"></div><div id="msg"></div>
+<div id="stick"><div id="knob"></div></div>
+<button class="tb" id="fire">FIRE</button><button class="tb" id="reload">RELOAD</button><button class="tb" id="swap">SWAP</button>
+<button class="tb act" id="flash">TORCH</button><button class="tb act" id="af">AUTO</button>
+<div class="overlay on" id="ov"><h2 id="oh">LAST OUTPOST</h2><p id="op"></p><button class="btn" id="go">▶ Defend</button></div>
+<script src="../_shared/gh.js"></script>
+<script type="module">
+import { createStage, THREE, tone, noise, makeBurst, glowTexture } from "../_shared/gh3d.js";
+const touch = matchMedia("(pointer:coarse)").matches; document.body.classList.toggle("desk", !touch);
+const $ = (id) => document.getElementById(id);
+const cl = (v, a, b) => Math.max(a, Math.min(b, v)), rnd = (a, b) => a + Math.random() * (b - a), lerp = (a, b, t) => a + (b - a) * t;
+const S = createStage({ background: 0x232d52, fog: [0x232d52, 22, 100], fov: 74, near: .05, far: 300, maxDpr: touch ? 1.5 : 2 });
+if (S) {
+const { scene, camera } = S; scene.add(camera);
+let seed = 7; const rng = () => { seed |= 0; seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+const mc = {}; const M = (c, o = {}) => { const k = c + JSON.stringify(o); return mc[k] || (mc[k] = new THREE.MeshStandardMaterial(Object.assign({ color: c, flatShading: true, roughness: .85, metalness: .05 }, o))); };
+const glow = (c) => new THREE.MeshBasicMaterial({ color: c });
+
+/* ───────── lighting & sky ───────── */
+scene.add(new THREE.HemisphereLight(0xa6b6ff, 0x2a2a38, 1.7));
+const moonL = new THREE.DirectionalLight(0xb8c8ff, 1.15); moonL.position.set(-30, 50, 20); scene.add(moonL);
+const torch = new THREE.SpotLight(0xfff0d0, 2.6, 42, .5, .55, 1.2); torch.position.set(0, 0, 0); camera.add(torch); const tt = new THREE.Object3D(); tt.position.set(0, 0, -1); camera.add(tt); torch.target = tt;
+const flashL = new THREE.PointLight(0xffb060, 0, 14); flashL.position.set(.2, -.1, -.8); camera.add(flashL);
+const moon = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTexture("#dfe8ff"), transparent: true, depthWrite: false, fog: false })); moon.scale.setScalar(70); moon.position.set(-150, 130, -230); scene.add(moon);
+const stg = new THREE.BufferGeometry(), sp = new Float32Array(600); for (let i = 0; i < 200; i++) { const a = Math.random() * 6.28, b = Math.acos(Math.random() * .9), r = 280; sp.set([Math.sin(b) * Math.cos(a) * r, Math.cos(b) * r, Math.sin(b) * Math.sin(a) * r], i * 3); }
+stg.setAttribute("position", new THREE.BufferAttribute(sp, 3)); scene.add(new THREE.Points(stg, new THREE.PointsMaterial({ size: 2, sizeAttenuation: false, color: 0xffffff, fog: false })));
+
+/* ───────── world ───────── */
+const AR = 60, cols = [], props = [];     // cols: AABB colliders {x0,x1,z0,z1}; props: meshes that stop bullets
+const addMesh = (geo, mat, x, y, z, solid = true) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); scene.add(m); if (solid) props.push(m); return m; };
+const box = (w, h, d, c, x, y, z, solid = true, o) => addMesh(new THREE.BoxGeometry(w, h, d), M(c, o), x, y, z, solid);
+const col = (x, z, w, d) => cols.push({ x0: x - w / 2, x1: x + w / 2, z0: z - d / 2, z1: z + d / 2 });
+// ground with colour variation
+{ const g = new THREE.PlaneGeometry(300, 300, 60, 60); g.rotateX(-Math.PI / 2); const cc = [], p = g.attributes.position;
+  for (let i = 0; i < p.count; i++) { const n = rng(), d = Math.hypot(p.getX(i), p.getZ(i)); const dirt = d < 9 ? .55 : 0; cc.push(lerp(.2 + n * .07, .4, dirt), lerp(.32 + n * .09, .3, dirt), lerp(.15 + n * .05, .17, dirt)); }
+  g.setAttribute("color", new THREE.BufferAttribute(new Float32Array(cc), 3)); const m = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ vertexColors: true, flatShading: true, roughness: 1 })); scene.add(m); }
+// perimeter fence
+for (let i = 0; i < 64; i++) { const a = i / 64 * Math.PI * 2, x = Math.cos(a) * (AR + 3), z = Math.sin(a) * (AR + 3); const f = box(6.2, 2.6, .35, 0x4a3b2c, x, 1.3, z); f.rotation.y = -a + Math.PI / 2; box(.3, 3.1, .3, 0x30261c, x, 1.55, z, false); }
+const placed = [{ x: 0, z: 0, r: 11 }];
+function free(x, z, r) { for (const p of placed) if (Math.hypot(p.x - x, p.z - z) < p.r + r) return false; return true; }
+function spot(r) { for (let i = 0; i < 60; i++) { const a = rng() * 6.28, d = 14 + rng() * 40, x = Math.cos(a) * d, z = Math.sin(a) * d; if (free(x, z, r)) { placed.push({ x, z, r }); return [x, z]; } } return null; }
+const wallC = [0x8a7f6e, 0x6e7a85, 0x7d6a58, 0x5f6f64, 0x86655a], roofC = [0x5a2e2a, 0x3b4252, 0x4a3a2a, 0x2f3d33];
+function house() { const s = spot(7); if (!s) return; const [x, z] = s, w = 5 + rng() * 3.5, d = 5 + rng() * 3, h = 3;
+  box(w, h, d, wallC[Math.floor(rng() * 5)], x, h / 2, z); const r = addMesh(new THREE.ConeGeometry(Math.max(w, d) * .78, 1.9, 4), M(roofC[Math.floor(rng() * 4)]), x, h + .95, z); r.rotation.y = Math.PI / 4; r.scale.set(w / Math.max(w, d), 1, d / Math.max(w, d));
+  box(1.1, 2.0, .12, 0x2a1d14, x, 1, z + d / 2 + .02, false); [-w / 3, w / 3].forEach((o) => { addMesh(new THREE.BoxGeometry(.9, .8, .1), glow(0xffc65a), x + o, 1.8, z + d / 2 + .02, false); addMesh(new THREE.BoxGeometry(.9, .8, .1), glow(0xffc65a), x + o, 1.8, z - d / 2 - .02, false); });
+  col(x, z, w, d); }
+function crates() { const s = spot(3); if (!s) return; const [x, z] = s; box(1.6, 1.6, 1.6, 0x8a6a3a, x, .8, z); box(1.4, 1.4, 1.4, 0x7a5c32, x + 1.7, .7, z + .3); box(1.3, 1.3, 1.3, 0x9a7842, x + .5, 2.25, z + .1); col(x + .9, z + .15, 3.6, 2); }
+function barrels() { const s = spot(2.5); if (!s) return; const [x, z] = s; for (let i = 0; i < 3; i++) { const bx = x + (i % 2) * 1.1, bz = z + (i > 1 ? 1 : 0) * 1.1; addMesh(new THREE.CylinderGeometry(.45, .45, 1.2, 8), M(i === 1 ? 0xa33a2a : 0x3d5a80), bx, .6, bz); } col(x + .55, z + .55, 2.3, 2.3); }
+function wreck() { const s = spot(4); if (!s) return; const [x, z] = s, hor = rng() > .5, c = [0x7a2e2e, 0x35507a, 0x6b6b4a][Math.floor(rng() * 3)];
+  const g = new THREE.Group(); const b = new THREE.Mesh(new THREE.BoxGeometry(4.2, .9, 1.9), M(c)); b.position.y = .75; const cab = new THREE.Mesh(new THREE.BoxGeometry(2.1, .8, 1.7), M(0x1f2a38, { metalness: .4 })); cab.position.set(-.2, 1.55, 0);
+  g.add(b, cab); [-1.4, 1.4].forEach((wx) => [-.95, .95].forEach((wz) => { const w = new THREE.Mesh(new THREE.CylinderGeometry(.4, .4, .3, 8), M(0x111111)); w.rotation.x = Math.PI / 2; w.position.set(wx, .4, wz); g.add(w); }));
+  g.position.set(x, 0, z); g.rotation.y = hor ? 0 : Math.PI / 2; scene.add(g); g.children.forEach((m) => props.push(m)); col(x, z, hor ? 4.4 : 2.1, hor ? 2.1 : 4.4); }
+function container() { const s = spot(5); if (!s) return; const [x, z] = s, hor = rng() > .5; const w = hor ? 6 : 2.5, d = hor ? 2.5 : 6; box(w, 2.6, d, [0x2f6b5a, 0x8a4a2a, 0x3a4f8a][Math.floor(rng() * 3)], x, 1.3, z); col(x, z, w, d); }
+function pine() { const s = spot(2); if (!s) return; const [x, z] = s, k = .9 + rng() * .8; box(.4 * k, 2 * k, .4 * k, 0x3b2a1c, x, k, z); const a = addMesh(new THREE.ConeGeometry(1.5 * k, 2.8 * k, 6), M(0x1f3b2a), x, 3 * k, z), b = addMesh(new THREE.ConeGeometry(1.1 * k, 2.3 * k, 6), M(0x264a33), x, 4.5 * k, z); col(x, z, .7, .7); }
+function barrier() { const s = spot(2.5); if (!s) return; const [x, z] = s, hor = rng() > .5; box(hor ? 3 : .8, 1.1, hor ? .8 : 3, 0x8d8d90, x, .55, z); col(x, z, hor ? 3 : .8, hor ? .8 : 3); }
+for (let i = 0; i < 7; i++) house(); for (let i = 0; i < 6; i++) crates(); for (let i = 0; i < 6; i++) barrels(); for (let i = 0; i < 5; i++) wreck(); for (let i = 0; i < 4; i++) container(); for (let i = 0; i < 26; i++) pine(); for (let i = 0; i < 8; i++) barrier();
+for (let i = 0; i < 50; i++) { const a = rng() * 6.28, d = 8 + rng() * 55, s = .2 + rng() * .5; const r = addMesh(new THREE.IcosahedronGeometry(1, 0), M(0x55585f), Math.cos(a) * d, s * .3, Math.sin(a) * d, false); r.scale.set(s * 1.4, s * .7, s); r.rotation.y = rng() * 6; }
+// campfire in the middle of the outpost
+const camp = new THREE.Group(); for (let i = 0; i < 3; i++) { const l = new THREE.Mesh(new THREE.BoxGeometry(.2, .2, 1.3), M(0x3b2a1c)); l.rotation.y = i * 1.05; l.position.y = .12; camp.add(l); }
+const flame = new THREE.Mesh(new THREE.ConeGeometry(.42, 1.2, 5), glow(0xff8a2a)); flame.position.y = .75; camp.add(flame); const flame2 = new THREE.Mesh(new THREE.ConeGeometry(.22, .8, 5), glow(0xffd36a)); flame2.position.y = .7; camp.add(flame2);
+for (let i = 0; i < 8; i++) { const r = new THREE.Mesh(new THREE.IcosahedronGeometry(.22, 0), M(0x666a72)); r.position.set(Math.cos(i * .785) * .95, .1, Math.sin(i * .785) * .95); camp.add(r); }
+scene.add(camp); col(0, 0, 1.2, 1.2); const fl = new THREE.PointLight(0xff8a3c, 2.2, 26); fl.position.set(0, 1.4, 0); scene.add(fl);
+
+/* ───────── zombies ───────── */
+const KINDS = { walker: { hp: 60, sp: 2.1, dmg: 10, sc: 1, r: .42, skin: 0x7fa070, pts: 10 }, runner: { hp: 36, sp: 4.3, dmg: 8, sc: .93, r: .38, skin: 0xa6b06a, pts: 15 }, brute: { hp: 320, sp: 1.55, dmg: 24, sc: 1.4, r: .62, skin: 0x5f8a58, pts: 60 } };
+const SHIRTS = [0x3b4a6b, 0x5a3a3a, 0x4a4f3a, 0x2f2f3a, 0x6b5a3a, 0x3a5a5a];
+const eyeM = glow(0xff3030); const zs = []; let hitMeshes = [], hitDirty = true;
+function makeZombie(kind, x, z) {
+  const K = KINDS[kind], g = new THREE.Group(); g.rotation.order = "YXZ";
+  const skin = M(K.skin), shirt = M(kind === "brute" ? 0x4a2a2a : SHIRTS[Math.floor(Math.random() * SHIRTS.length)]), pants = M(0x2a2d36);
+  const part = (geo, mat, y, tag) => { const m = new THREE.Mesh(geo, mat); m.position.y = y; m.userData.tag = tag; return m; };
+  const legs = [-.13, .13].map((lx) => { const p = new THREE.Group(); p.position.set(lx, .78, 0); const m = part(new THREE.BoxGeometry(.2, .78, .22), pants, -.39, "body"); p.add(m); g.add(p); return { p, m }; });
+  const torso = part(new THREE.BoxGeometry(.5, .72, .28), shirt, 1.14, "body"); g.add(torso);
+  const head = part(new THREE.BoxGeometry(.3, .3, .3), skin, 1.66, "head"); g.add(head);
+  [-.075, .075].forEach((ex) => { const e = new THREE.Mesh(new THREE.BoxGeometry(.06, .05, .03), eyeM); e.position.set(ex, 1.68, -.155); g.add(e); });
+  const arms = [-.33, .33].map((ax) => { const p = new THREE.Group(); p.position.set(ax, 1.44, 0); const m = part(new THREE.BoxGeometry(.13, .62, .13), skin, -.31, "body"); p.add(m); p.rotation.x = -1.35; g.add(p); return { p, m }; });
+  g.scale.setScalar(K.sc); g.position.set(x, 0, z); scene.add(g);
+  const o = { g, kind, K, hp: K.hp * hpScale(), max: K.hp, sp: K.sp * spScale() * (kind === "walker" ? rnd(.85, 1.15) : 1), r: K.r, legs, arms, torso, ph: Math.random() * 6, atk: 0, state: "alive", dt: 0, nextGroan: rnd(2, 8), lastHead: false };
+  [torso, head, ...legs.map((l) => l.m), ...arms.map((a) => a.m)].forEach((m) => (m.userData.z = o)); o.parts = [torso, head, ...legs.map((l) => l.m), ...arms.map((a) => a.m)];
+  zs.push(o); hitDirty = true; return o;
+}
+let wave = 0; const hpScale = () => 1 + (wave - 1) * .07, spScale = () => Math.min(1.45, 1 + (wave - 1) * .035);
+
+/* ───────── player ───────── */
+const P = { x: 0, z: 6, yaw: 0, pitch: 0, hp: 100, dead: false, bob: 0, shake: 0, recoil: 0 };
+const move = { x: 0, y: 0 }, keys = {}; let sprint = false;
+const W = {
+  pistol: { name: "PISTOL", dmg: 34, rate: .26, mag: 12, rel: 1.05, spr: .012, pel: 1, rec: .022, on: true, ammo: 12, res: Infinity },
+  rifle: { name: "RIFLE", dmg: 24, rate: .1, mag: 30, rel: 1.7, spr: .022, pel: 1, rec: .016, on: false, ammo: 30, res: 120 },
+  shotgun: { name: "SHOTGUN", dmg: 15, rate: .8, mag: 6, rel: 2.1, spr: .075, pel: 8, rec: .06, on: false, ammo: 6, res: 30 }
+};
+const WL = ["pistol", "rifle", "shotgun"]; let cur = "pistol", cd = 0, reloading = 0, firing = false, autoF = touch, torchOn = true, kills = 0, score = 0, best = 0, heads = 0;
+// first-person weapon models
+const vm = new THREE.Group(); camera.add(vm); vm.position.set(.22, -.24, -.5); vm.scale.setScalar(.85);
+const gm = {};
+function gun(name, parts) { const g = new THREE.Group(); parts.forEach(([w, h, d, c, x, y, z]) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), M(c, { metalness: .3, roughness: .6 })); m.position.set(x, y, z); g.add(m); }); const mf = new THREE.Mesh(new THREE.ConeGeometry(.07, .22, 5), glow(0xffd070)); mf.rotation.x = -Math.PI / 2; mf.visible = false; g.add(mf); g.userData.mf = mf; g.visible = false; vm.add(g); gm[name] = g; return g; }
+gun("pistol", [[.07, .09, .3, 0x4a505c, 0, 0, 0], [.06, .15, .08, 0x30333a, 0, -.11, .1], [.05, .04, .06, 0x888a90, 0, .05, -.02]]).userData.mf.position.set(0, .02, -.26);
+gun("rifle", [[.07, .1, .62, 0x4d535f, 0, 0, 0], [.06, .12, .24, 0x5a4026, 0, -.02, .38], [.05, .17, .08, 0x1b1d22, 0, -.13, -.02], [.035, .035, .34, 0x1b1d22, 0, .02, -.46], [.04, .04, .1, 0x888a90, 0, .08, -.05]]).userData.mf.position.set(0, .02, -.7);
+gun("shotgun", [[.08, .09, .7, 0x6a5240, 0, 0, .05], [.05, .05, .55, 0x3a3d44, 0, .03, -.45], [.09, .07, .22, 0x6a4a2a, 0, -.04, -.22], [.06, .13, .22, 0x5a4026, 0, -.03, .45]]).userData.mf.position.set(0, .03, -.8);
+const gunMuzzle = () => gm[cur].userData.mf;
+function showGun() { for (const k in gm) gm[k].visible = k === cur; updAmmo(); }
+function updAmmo() { const w = W[cur]; $("am").textContent = w.ammo + " / " + (w.res === Infinity ? "∞" : w.res); $("wn").textContent = w.name + (reloading ? " · RELOADING" : ""); }
+function say(t, ms = 1400) { const m = $("msg"); m.textContent = t; m.classList.add("on"); clearTimeout(say.t); say.t = setTimeout(() => m.classList.remove("on"), ms); }
+function banner(t, s) { const b = $("banner"); b.innerHTML = t + (s ? "<small>" + s + "</small>" : ""); b.classList.add("on"); clearTimeout(banner.t); banner.t = setTimeout(() => b.classList.remove("on"), 2600); }
+function switchTo(n) { if (!W[n].on || n === cur) return; cur = n; reloading = 0; cd = .25; showGun(); tone(380, .05, "square", .04); }
+function reload() { const w = W[cur]; if (reloading || w.ammo >= w.mag || w.res <= 0) return; reloading = w.rel; updAmmo(); tone(220, .08, "square", .05); setTimeout(() => tone(300, .06, "square", .05), w.rel * 700); }
+
+/* ───────── shooting ───────── */
+const ray = new THREE.Raycaster(); ray.far = 90; const burstBlood = makeBurst(scene, 200), burstSpark = makeBurst(scene, 100);
+const v3 = new THREE.Vector3(), dirV = new THREE.Vector3(), upV = new THREE.Vector3(0, 1, 0);
+function cast(dir) {
+  if (hitDirty) { hitMeshes = []; zs.forEach((z) => { if (z.state === "alive") hitMeshes.push(...z.parts); }); hitDirty = false; }
+  const o = camera.position; ray.set(o, dir);
+  const hz = ray.intersectObjects(hitMeshes, false)[0], hp = ray.intersectObjects(props, false)[0];
+  if (hz && (!hp || hz.distance < hp.distance)) return { z: hz.object.userData.z, head: hz.object.userData.tag === "head", dist: hz.distance, point: hz.point };
+  if (hp) return { prop: true, dist: hp.distance, point: hp.point }; return null;
+}
+function fire() {
+  const w = W[cur]; if (cd > 0 || reloading || P.dead) return; if (w.ammo <= 0) { if (w.res > 0) reload(); else { tone(120, .05, "square", .04); cd = .3; say("Out of ammo!"); } return; }
+  w.ammo--; cd = w.rate; updAmmo(); camera.getWorldDirection(dirV); const base = dirV.clone(); let hitAny = false, hs = false;
+  for (let i = 0; i < w.pel; i++) {
+    const sp = w.spr * (1 + (move.x || move.y || keys.w || keys.s || keys.a || keys.d ? .8 : 0)); dirV.copy(base); dirV.x += (Math.random() - .5) * 2 * sp; dirV.y += (Math.random() - .5) * 2 * sp; dirV.z += (Math.random() - .5) * 2 * sp; dirV.normalize();
+    const h = cast(dirV); if (!h) continue;
+    if (h.z) { const fall = w.pel > 1 ? cl(1.15 - h.dist / 28, .25, 1) : 1, dmg = w.dmg * (h.head ? 2.6 : 1) * fall; damage(h.z, dmg, h.head, h.point, dirV); hitAny = true; hs = hs || h.head; }
+    else burstSpark.emit(h.point, 0xcfd2d8, 3, 3);
+  }
+  if (hitAny) { const m = $("hitm"); m.className = "on" + (hs ? " hs" : ""); requestAnimationFrame(() => requestAnimationFrame(() => (m.className = hs ? "hs" : ""))); tone(hs ? 900 : 600, .05, "square", .04); }
+  P.recoil += w.rec; P.pitch += w.rec * .6; vm.position.z += .07; gunMuzzle().visible = true; flashL.intensity = 2.5; setTimeout(() => { gunMuzzle().visible = false; flashL.intensity = 0; }, 45);
+  noise(cur === "shotgun" ? .22 : .12, cur === "shotgun" ? .5 : .3, cur === "pistol" ? 500 : 250, 5500); tone(cur === "shotgun" ? 70 : 110, .1, "square", .08, -50);
+  if (w.ammo <= 0 && w.res > 0) setTimeout(reload, 220);
+}
+function damage(z, d, head, pt, dir) {
+  if (z.state !== "alive") return; z.hp -= d; z.lastHead = head; burstBlood.emit(pt, 0xb01818, head ? 14 : 8, 4);
+  const k = z.kind === "brute" ? .02 : .08; z.g.position.x += dir.x * k * 3; z.g.position.z += dir.z * k * 3; z.stagger = .12;
+  if (z.hp <= 0) kill(z, head);
+}
+const pickups = [];
+function kill(z, head) {
+  z.state = "dead"; z.dt = 0; hitDirty = true; kills++; if (head) heads++; score += z.K.pts + (head ? 15 : 0); $("score").textContent = score; burstBlood.emit(z.g.position.clone().setY(1.2), 0x8a1010, 20, 6); tone(90, .25, "sawtooth", .06, -40);
+  const r = Math.random(); if (r < .13) dropPick(z.g.position.x, z.g.position.z, "hp"); else if (r < .36 && (W.rifle.on || W.shotgun.on)) dropPick(z.g.position.x, z.g.position.z, "ammo"); else if (z.kind === "brute") dropPick(z.g.position.x, z.g.position.z, "hp");
+}
+function dropPick(x, z, type) {
+  const g = new THREE.Group(); const b = new THREE.Mesh(new THREE.BoxGeometry(.5, .35, .35), M(type === "hp" ? 0xf2f2f2 : 0x4a5a2a, { emissive: type === "hp" ? 0x444444 : 0x1a2208 })); g.add(b);
+  if (type === "hp") { const c1 = new THREE.Mesh(new THREE.BoxGeometry(.3, .08, .37), glow(0xe11d48)), c2 = new THREE.Mesh(new THREE.BoxGeometry(.08, .37, .3), glow(0xe11d48)); c1.position.y = .0; c2.position.y = 0; g.add(c1, c2); }
+  else { const s = new THREE.Mesh(new THREE.BoxGeometry(.52, .08, .37), glow(0xfacc15)); g.add(s); }
+  g.position.set(x, .6, z); scene.add(g); const l = new THREE.PointLight(type === "hp" ? 0xff5070 : 0xffe070, .8, 6); g.add(l); pickups.push({ g, type, t: 0 });
+}
+function hurt(d) {
+  if (P.dead) return; P.hp -= d; P.shake = .35; $("hurt").style.opacity = 1; setTimeout(() => ($("hurt").style.opacity = 0), 120); $("hpb").style.width = Math.max(0, P.hp) + "%"; tone(70, .2, "sawtooth", .1, -20); noise(.12, .2, 80, 600);
+  if (P.hp <= 0) gameOver();
+}
+
+/* ───────── waves ───────── */
+let st = "menu", toSpawn = 0, spawned = 0, spawnT = 0, inter = 0, over = 0;
+const alive = () => zs.reduce((n, z) => n + (z.state === "alive" ? 1 : 0), 0);
+function startWave() {
+  wave++; toSpawn = Math.min(70, 6 + 4 * (wave - 1)); spawned = 0; spawnT = 1;
+  if (wave === 2 && !W.rifle.on) { W.rifle.on = true; say("RIFLE unlocked (2)", 2500); }
+  if (wave === 4 && !W.shotgun.on) { W.shotgun.on = true; say("SHOTGUN unlocked (3)", 2500); }
+  banner("WAVE " + wave, toSpawn + " infected approaching"); tone(120, .6, "sawtooth", .07, 40); updWave();
+}
+function updWave() { $("wv").textContent = "WAVE " + wave + " · " + (toSpawn - spawned + alive()) + " left"; }
+function spawnOne() {
+  const r = Math.random(), pr = Math.min(.45, (wave - 1) * .09), pb = wave >= 3 ? Math.min(.16, (wave - 2) * .04) : 0, kind = r < pb ? "brute" : r < pb + pr ? "runner" : "walker";
+  for (let i = 0; i < 12; i++) { const a = Math.random() * 6.28, d = AR - 3 - Math.random() * 6, x = Math.cos(a) * d, z = Math.sin(a) * d; if (Math.hypot(x - P.x, z - P.z) < 32) continue; if (blocked(x, z, .6)) continue; makeZombie(kind, x, z); spawned++; return; }
+  const a = Math.random() * 6.28; makeZombie(kind, Math.cos(a) * 50, Math.sin(a) * 50); spawned++;
+}
+function blocked(x, z, r) { for (const c of cols) if (x > c.x0 - r && x < c.x1 + r && z > c.z0 - r && z < c.z1 + r) return true; return false; }
+function push(o, r) { // circle vs boxes
+  for (const c of cols) { const nx = cl(o.x, c.x0, c.x1), nz = cl(o.z, c.z0, c.z1); let dx = o.x - nx, dz = o.z - nz; const d2 = dx * dx + dz * dz;
+    if (d2 < r * r) { if (d2 > 1e-6) { const d = Math.sqrt(d2); o.x = nx + dx / d * r; o.z = nz + dz / d * r; } else { const l = o.x - c.x0, rr = c.x1 - o.x, t = o.z - c.z0, b = c.z1 - o.z, m = Math.min(l, rr, t, b); if (m === l) o.x = c.x0 - r; else if (m === rr) o.x = c.x1 + r; else if (m === t) o.z = c.z0 - r; else o.z = c.z1 + r; } } }
+  const d = Math.hypot(o.x, o.z); if (d > AR - 1) { o.x *= (AR - 1) / d; o.z *= (AR - 1) / d; }
+}
+
+/* ───────── input ───────── */
+const cv = S.renderer.domElement; let locked = false, lookId = null, lx = 0, ly = 0;
+const look = (dx, dy, s) => { P.yaw -= dx * s; P.pitch = cl(P.pitch - dy * s, -1.45, 1.45); };
+cv.addEventListener("pointerdown", (e) => { if (st !== "play") return; e.preventDefault();
+  if (e.pointerType === "mouse") { if (!locked) { try { cv.requestPointerLock(); } catch (er) { /* ignore */ } return; } if (e.button === 0) firing = true; }
+  else if (lookId === null) { lookId = e.pointerId; lx = e.clientX; ly = e.clientY; try { cv.setPointerCapture(e.pointerId); } catch (er) { /* ignore */ } } });
+cv.addEventListener("pointermove", (e) => { if (st !== "play") return; if (locked) { look(e.movementX, e.movementY, .0022); return; } if (e.pointerId !== lookId) return; look(e.clientX - lx, e.clientY - ly, .0052); lx = e.clientX; ly = e.clientY; });
+const upL = (e) => { if (e.pointerId === lookId) lookId = null; if (e.pointerType === "mouse" && e.button === 0) firing = false; };
+cv.addEventListener("pointerup", upL); cv.addEventListener("pointercancel", upL); cv.addEventListener("contextmenu", (e) => e.preventDefault());
+document.addEventListener("pointerlockchange", () => { locked = document.pointerLockElement === cv; if (!locked && st === "play" && !touch) { st = "pause"; firing = false; $("oh").textContent = "PAUSED"; $("op").textContent = "Click Resume to keep defending."; $("go").textContent = "▶ Resume"; $("ov").classList.add("on"); } });
+addEventListener("keydown", (e) => { const k = e.key.toLowerCase(); keys[k] = 1; if ([" ", "arrowup", "arrowdown", "arrowleft", "arrowright"].includes(k)) e.preventDefault(); if (st !== "play") return;
+  if (k === "r") reload(); if (k === "1") switchTo("pistol"); if (k === "2") switchTo("rifle"); if (k === "3") switchTo("shotgun"); if (k === "f") toggleTorch(); if (k === "q") cycle(); });
+addEventListener("keyup", (e) => { keys[e.key.toLowerCase()] = 0; }); addEventListener("blur", () => { for (const k in keys) keys[k] = 0; firing = false; });
+const stick = $("stick"), knob = $("knob"); let sId = null;
+function sMove(e) { const r = stick.getBoundingClientRect(), R = r.width / 2; let dx = e.clientX - (r.left + R), dy = e.clientY - (r.top + R); const l = Math.hypot(dx, dy); if (l > R) { dx *= R / l; dy *= R / l; } knob.style.transform = `translate(${dx}px,${dy}px)`; const m = Math.hypot(dx, dy) / R; if (m < .15) move.x = move.y = 0; else { move.x = dx / R * 1.1; move.y = -dy / R * 1.1; } sprint = m > .93; }
+stick.addEventListener("pointerdown", (e) => { e.preventDefault(); sId = e.pointerId; try { stick.setPointerCapture(e.pointerId); } catch (er) { /* ignore */ } sMove(e); });
+stick.addEventListener("pointermove", (e) => { if (e.pointerId === sId) sMove(e); });
+const sUp = (e) => { if (e.pointerId === sId) { sId = null; move.x = move.y = 0; sprint = false; knob.style.transform = ""; } }; stick.addEventListener("pointerup", sUp); stick.addEventListener("pointercancel", sUp);
+function hold(el, on, off) { el.addEventListener("pointerdown", (e) => { e.preventDefault(); try { el.setPointerCapture(e.pointerId); } catch (er) { /* ignore */ } el.classList.add("on"); on(); }); const u = () => { el.classList.remove("on"); off && off(); }; el.addEventListener("pointerup", u); el.addEventListener("pointercancel", u); }
+hold($("fire"), () => (firing = true), () => (firing = false)); hold($("reload"), reload); hold($("swap"), () => cycle());
+function cycle() { const on = WL.filter((n) => W[n].on); switchTo(on[(on.indexOf(cur) + 1) % on.length]); }
+function toggleTorch() { torchOn = !torchOn; torch.intensity = torchOn ? 2.6 : 0; $("flash").classList.toggle("act", torchOn); }
+hold($("flash"), toggleTorch); hold($("af"), () => { autoF = !autoF; $("af").classList.toggle("act", autoF); say("Auto-fire " + (autoF ? "ON" : "OFF"), 900); });
+$("af").classList.toggle("act", autoF);
+
+/* ───────── flow ───────── */
+function reset() {
+  zs.forEach((z) => scene.remove(z.g)); zs.length = 0; pickups.forEach((p) => scene.remove(p.g)); pickups.length = 0; hitDirty = true;
+  P.x = 0; P.z = 6; P.yaw = 0; P.pitch = 0; P.hp = 100; P.dead = false; P.shake = 0; P.recoil = 0; kills = 0; heads = 0; score = 0; wave = 0; over = 0; inter = 2.2;
+  for (const k in W) { const w = W[k]; w.on = k === "pistol"; w.ammo = w.mag; } W.rifle.res = 120; W.shotgun.res = 30; cur = "pistol"; cd = 0; reloading = 0; showGun();
+  $("hpb").style.width = "100%"; $("score").textContent = 0; $("wv").textContent = "WAVE 1"; camera.rotation.z = 0; toSpawn = spawned = 0;
+}
+function start() { reset(); st = "play"; $("ov").classList.remove("on"); if (!touch) try { cv.requestPointerLock(); } catch (e) { /* ignore */ } banner("SURVIVE", "Hold the outpost until dawn"); }
+function gameOver() {
+  P.dead = true; st = "over"; over = 0; firing = false; GH.score(score); best = Math.max(best, score); if (document.pointerLockElement) document.exitPointerLock();
+  setTimeout(() => { $("oh").textContent = "OVERRUN"; $("op").innerHTML = `Reached <b>wave ${wave}</b> · ${kills} kills · ${heads} headshots<br>Score <b>${score}</b> · Best ${best}`; $("go").textContent = "↻ Try again"; $("ov").classList.add("on"); }, 1400);
+}
+$("go").addEventListener("click", () => { if (st === "pause") { st = "play"; $("ov").classList.remove("on"); try { cv.requestPointerLock(); } catch (e) { /* ignore */ } } else start(); });
+$("op").innerHTML = touch ? "Left stick: move (push far to sprint)<br>Drag the screen: aim · <b>FIRE</b> hold · <b>AUTO</b> shoots when your crosshair is on a zombie<br>Zombies drop <b>health</b> and <b>ammo</b>. New weapons unlock on waves 2 and 4." : "<b>WASD</b> move · <b>Shift</b> sprint · <b>Mouse</b> aim · <b>Left-click</b> fire<br><b>R</b> reload · <b>1-3 / Q</b> weapons · <b>F</b> torch<br>Zombies drop health and ammo. New weapons unlock on waves 2 and 4.";
+showGun();
+
+/* ───────── main loop ───────── */
+let probeT = 0, aimed = false, groanT = 4, walkT = 0;
+S.onFrame((dt, now) => {
+  burstBlood.update(dt); burstSpark.update(dt);
+  flame.scale.set(1 + Math.sin(now * 14) * .08, 1 + Math.sin(now * 11) * .15, 1); fl.intensity = 2 + Math.sin(now * 9) * .35 + Math.random() * .3;
+  const playing = st === "play";
+  if (playing) {
+    cd = Math.max(0, cd - dt); if (reloading > 0) { reloading -= dt; if (reloading <= 0) { reloading = 0; const w = W[cur], need = w.mag - w.ammo, take = Math.min(need, w.res); w.ammo += take; if (w.res !== Infinity) w.res -= take; updAmmo(); } }
+    // movement
+    const fx = -Math.sin(P.yaw), fz = -Math.cos(P.yaw), rx = Math.cos(P.yaw), rz = -Math.sin(P.yaw);
+    let mx = move.x + (keys.d ? 1 : 0) - (keys.a ? 1 : 0), my = move.y + (keys.w ? 1 : 0) - (keys.s ? 1 : 0); const ml = Math.hypot(mx, my); if (ml > 1) { mx /= ml; my /= ml; }
+    const spd = (keys.shift || sprint ? 6.2 : 4.2) * (reloading ? .85 : 1); P.x += (rx * mx + fx * my) * spd * dt; P.z += (rz * mx + fz * my) * spd * dt; push(P, .42);
+    if (ml > .1) walkT += dt * spd * 1.7; P.bob = lerp(P.bob, ml > .1 ? 1 : 0, Math.min(1, dt * 8));
+    // firing (held, or auto-fire when the crosshair is on a zombie)
+    probeT -= dt; if (autoF && probeT <= 0) { probeT = .07; camera.getWorldDirection(dirV); const h = cast(dirV); aimed = !!(h && h.z && h.dist < 45); }
+    if (firing || (autoF && aimed)) fire();
+    P.recoil = Math.max(0, P.recoil - dt * .25); P.shake = Math.max(0, P.shake - dt * 1.2);
+    // waves
+    if (inter > 0) { inter -= dt; if (inter <= 0) startWave(); }
+    else {
+      spawnT -= dt; if (spawned < toSpawn && alive() < 10 + wave && spawnT <= 0) { spawnOne(); spawnT = Math.max(.35, 1.2 - wave * .06); updWave(); }
+      if (spawned >= toSpawn && alive() === 0) { inter = 5.5; score += wave * 50; $("score").textContent = score; P.hp = Math.min(100, P.hp + 20); $("hpb").style.width = P.hp + "%"; for (const k of ["rifle", "shotgun"]) if (W[k].on) W[k].res += k === "rifle" ? 60 : 12; updAmmo(); banner("WAVE " + wave + " CLEARED", "+" + wave * 50 + " bonus · ammo & health restored"); tone(520, .25, "triangle", .07, 300); }
+    }
+    groanT -= dt; if (groanT <= 0 && alive()) { groanT = rnd(1.5, 4); let nd = 99; zs.forEach((z) => { if (z.state === "alive") nd = Math.min(nd, Math.hypot(z.g.position.x - P.x, z.g.position.z - P.z)); }); if (nd < 40) tone(rnd(55, 95), .6, "sawtooth", .035 * (1 - nd / 40), -25); }
+    // pickups
+    for (let i = pickups.length - 1; i >= 0; i--) { const p = pickups[i]; p.t += dt; p.g.rotation.y += dt * 2; p.g.position.y = .6 + Math.sin(p.t * 3) * .1; p.g.visible = p.t < 20 || Math.floor(p.t * 6) % 2 === 0;
+      if (Math.hypot(p.g.position.x - P.x, p.g.position.z - P.z) < 1.4) { if (p.type === "hp") { if (P.hp >= 100) continue; P.hp = Math.min(100, P.hp + 25); $("hpb").style.width = P.hp + "%"; say("+25 health"); } else { W.rifle.res += W.rifle.on ? 30 : 0; W.shotgun.res += W.shotgun.on ? 6 : 0; updAmmo(); say("Ammo collected"); } tone(700, .1, "triangle", .06, 300); scene.remove(p.g); pickups.splice(i, 1); }
+      else if (p.t > 25) { scene.remove(p.g); pickups.splice(i, 1); } }
+  }
+  // zombies (keep animating after death too)
+  for (let i = zs.length - 1; i >= 0; i--) { const z = zs[i], g = z.g;
+    if (z.state === "dead") { z.dt += dt; g.rotation.x = Math.min(1.45, z.dt * 4.5); if (z.dt > 2.4) g.position.y -= dt * .6; if (z.dt > 4.2) { scene.remove(g); zs.splice(i, 1); } continue; }
+    if (z.stagger > 0) z.stagger -= dt;
+    const dx = P.x - g.position.x, dz = P.z - g.position.z, d = Math.hypot(dx, dz) || 1;
+    if (!P.dead && playing || st === "over") {
+      const reach = z.r + .5 + .15; let mv = z.stagger > 0 ? 0 : z.sp;
+      if (d < reach && !P.dead) { mv = 0; z.atk += dt; if (z.atk > .45 && !z.hit) { z.hit = true; hurt(z.K.dmg); } if (z.atk > 1.05) { z.atk = 0; z.hit = false; } } else { z.atk = 0; z.hit = false; }
+      if (st === "over") mv = 0;
+      const o = { x: g.position.x + dx / d * mv * dt, z: g.position.z + dz / d * mv * dt };
+      for (const n of zs) { if (n === z || n.state !== "alive") continue; const ex = o.x - n.g.position.x, ez = o.z - n.g.position.z, ed = Math.hypot(ex, ez), mr = z.r + n.r; if (ed < mr && ed > 1e-4) { o.x += ex / ed * (mr - ed) * .5; o.z += ez / ed * (mr - ed) * .5; } }
+      const pd = Math.hypot(o.x - P.x, o.z - P.z); if (pd < z.r + .4 && pd > 1e-4) { o.x = P.x + (o.x - P.x) / pd * (z.r + .4); o.z = P.z + (o.z - P.z) / pd * (z.r + .4); }
+      push(o, z.r); g.position.x = o.x; g.position.z = o.z;
+      const tgt = Math.atan2(-dx, -dz); let df = tgt - g.rotation.y; df = Math.atan2(Math.sin(df), Math.cos(df)); g.rotation.y += df * Math.min(1, dt * 8);
+      z.ph += dt * (mv ? z.sp * 3.4 : 1); const sw = mv ? .75 : .05; z.legs[0].p.rotation.x = Math.sin(z.ph) * sw; z.legs[1].p.rotation.x = -Math.sin(z.ph) * sw;
+      const swing = z.atk > 0 ? Math.sin(Math.min(1, z.atk / .8) * Math.PI) * .9 : 0; z.arms.forEach((a, k) => (a.p.rotation.x = -1.35 + Math.sin(z.ph * .5 + k) * .1 + swing)); z.torso.rotation.z = Math.sin(z.ph * .5) * .06;
+    }
+  }
+  // camera & viewmodel
+  const bobY = Math.sin(walkT * 2) * .035 * P.bob, bobX = Math.cos(walkT) * .03 * P.bob;
+  if (!P.dead) { camera.position.set(P.x + bobX * Math.cos(P.yaw), 1.65 + bobY, P.z - bobX * Math.sin(P.yaw)); camera.rotation.set(P.pitch + (P.shake ? rnd(-1, 1) * P.shake * .03 : 0), P.yaw + (P.shake ? rnd(-1, 1) * P.shake * .03 : 0), 0, "YXZ"); }
+  else { over += dt; camera.position.y = lerp(camera.position.y, .45, Math.min(1, dt * 3)); camera.rotation.z = lerp(camera.rotation.z, .9, Math.min(1, dt * 3)); }
+  vm.position.x = lerp(vm.position.x, .22 + bobX * .6, .2); vm.position.y = lerp(vm.position.y, -.24 + bobY * .8 - (reloading ? Math.sin(Math.min(1, 1 - reloading / W[cur].rel) * Math.PI) * .22 : 0), .2); vm.position.z = lerp(vm.position.z, -.5, Math.min(1, dt * 14));
+  vm.rotation.x = lerp(vm.rotation.x, reloading ? -.5 * Math.sin(Math.min(1, 1 - reloading / W[cur].rel) * Math.PI) : 0, .2);
+  $("cross").style.setProperty("--s", (6 + W[cur].spr * 260 + (move.x || move.y || keys.w || keys.s ? 6 : 0) + P.recoil * 220) + "px"); $("cross").style.opacity = P.dead ? 0 : aimed && autoF ? 1 : .85;
+});
+window.__lo = { kill, cast, P, zs, W, get st() { return st; }, get wave() { return wave; }, get score() { return score; }, makeZombie, startWave: () => startWave() };
+GH.ready();
+}
+</script></body></html>

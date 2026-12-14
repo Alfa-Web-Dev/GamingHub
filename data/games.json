@@ -44,7 +44,7 @@
  "games": [
   {
    "id": "voxel-valley",
-   "title": "Voxel Valley 3D",
+   "title": "Voxel Valley",
    "category": "sandbox",
    "desc": "Explore an endless block world with hills, lakes, forests and snowy peaks. Mine, build, swim, fly and watch day turn to night. Your world is saved automatically.",
    "tags": [
@@ -60,6 +60,31 @@
     "c1": "#166534",
     "c2": "#0369a1",
     "img": "thumbs/voxel-valley.jpg"
+   },
+   "author": "GamingHub",
+   "license": "Original work © GamingHub (all rights reserved)",
+   "source": "",
+   "attribution": "3D engine: three.js (MIT, © three.js authors), bundled in vendor/three.",
+   "orientation": "any"
+  },
+  {
+   "id": "last-outpost",
+   "title": "Last Outpost",
+   "category": "action",
+   "desc": "Hold a campfire outpost against waves of low-poly zombies. Aim for headshots, scavenge health and ammo, and unlock a rifle and shotgun as the nights get darker.",
+   "tags": [
+    "shooter",
+    "zombie",
+    "survival",
+    "3d",
+    "fps",
+    "webgl"
+   ],
+   "thumb": {
+    "emoji": "🧟",
+    "c1": "#1e1b4b",
+    "c2": "#7f1d1d",
+    "img": "thumbs/last-outpost.jpg"
    },
    "author": "GamingHub",
    "license": "Original work © GamingHub (all rights reserved)",
@@ -273,7 +298,7 @@
   },
   {
    "id": "neon-runner",
-   "title": "Neon Runner 3D",
+   "title": "Neon Runner",
    "category": "arcade",
    "desc": "Sprint down a glowing neon highway. Swipe to switch lanes, jump over barriers and grab coins.",
    "tags": [
@@ -297,7 +322,7 @@
   },
   {
    "id": "sky-rings",
-   "title": "Sky Rings 3D",
+   "title": "Sky Rings",
    "category": "action",
    "desc": "Pilot a little plane through glowing rings over mountains and clouds. Miss three and you land.",
    "tags": [
@@ -321,7 +346,7 @@
   },
   {
    "id": "tower-stack",
-   "title": "Tower Stack 3D",
+   "title": "Tower Stack",
    "category": "casual",
    "desc": "Time your tap to stack sliding blocks into the tallest tower. Perfect drops keep it wide.",
    "tags": [
@@ -345,7 +370,7 @@
   },
   {
    "id": "highway-rush",
-   "title": "Highway Rush 3D",
+   "title": "Highway Rush",
    "category": "racing",
    "desc": "Weave a low-poly sports car through busy traffic. Chain near-misses, boost with nitro and drive the oncoming lanes for double points.",
    "tags": [

@@ -49,7 +49,7 @@ skyfall, PaletteRider, castle-valley, viber3d, three-voxel-destruction, threejs-
 
 ## Original games by GamingHub (owned by the site owner)
 
-Neon Runner 3D, Sky Rings 3D and Tower Stack 3D (plus the earlier 2D games) are written from scratch for this project; code and art are original and belong to the site owner. They use only:
+Neon Runner, Sky Rings, Tower Stack, Highway Rush, Voxel Valley and Last Outpost (plus the earlier 2D games) are written from scratch for this project; code and art are original and belong to the site owner. They use only:
 
 - **three.js r184** — MIT License, © three.js authors, vendored in `vendor/three/` (license text kept in `vendor/three/LICENSE`).
 - Sounds are generated live with the Web Audio API (no audio files). Thumbnails are screenshots of the games themselves.

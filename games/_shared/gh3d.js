@@ -157,3 +157,15 @@ export function engineSound() {
     stop() { try { g.gain.setTargetAtTime(0, ac.currentTime, .05); setTimeout(() => { o.stop(); o2.stop(); }, 300); } catch (e) { /* ignore */ } document.removeEventListener("visibilitychange", onVis); }
   };
 }
+
+/* Short noise burst (gunshots, impacts). hp = highpass Hz, lp = lowpass Hz. */
+export function noise(dur = .1, vol = .2, hp = 200, lp = 6000) {
+  if (!ac) return;
+  try {
+    const n = Math.floor(ac.sampleRate * dur), b = ac.createBuffer(1, n, ac.sampleRate), d = b.getChannelData(0);
+    for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / n, 2.2);
+    const s = ac.createBufferSource(), f1 = ac.createBiquadFilter(), f2 = ac.createBiquadFilter(), g = ac.createGain();
+    f1.type = "highpass"; f1.frequency.value = hp; f2.type = "lowpass"; f2.frequency.value = lp; g.gain.value = vol;
+    s.buffer = b; s.connect(f1); f1.connect(f2); f2.connect(g); g.connect(ac.destination); s.start();
+  } catch (e) { /* ignore */ }
+}
