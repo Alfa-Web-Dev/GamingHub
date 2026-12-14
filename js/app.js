@@ -207,8 +207,23 @@
     } catch (e) { view.innerHTML = `<div class="empty">Could not load this page. Check your connection.</div>`; }
   }
 
-  // ───────── player ─────────
-  let playerCleanup = null;
+  // ───────── player (full screen, no bar: the phone's Back button leaves the game) ─────────
+  let playerCleanup = null, fsOn = false, fsByApp = false;
+  async function goFull(g) {
+    try {
+      if (document.fullscreenElement) return;
+      const el = document.documentElement, req = el.requestFullscreen || el.webkitRequestFullscreen; if (!req) return;
+      await req.call(el, { navigationUI: "hide" });
+      const o = g && g.orientation;
+      if ((o === "portrait" || o === "landscape") && screen.orientation && screen.orientation.lock) { try { await screen.orientation.lock(o); } catch (e) { /* not supported */ } }
+    } catch (e) { /* iOS Safari has no fullscreen: use "Add to Home Screen" */ }
+  }
+  // Back button in fullscreen first closes fullscreen; treat that as "leave the game"
+  document.addEventListener("fullscreenchange", () => {
+    if (document.fullscreenElement) { fsOn = true; return; }
+    const wasOn = fsOn, byApp = fsByApp; fsOn = false; fsByApp = false;
+    if (wasOn && !byApp && document.body.classList.contains("playing")) { if (history.length > 1) history.back(); else location.hash = "#/"; }
+  });
   function pagePlay(id) {
     const g = byId[id];
     if (!g) return pageNotFound();
@@ -217,17 +232,9 @@
     document.body.classList.add("playing");
     const best = scores()[id];
     view.innerHTML = `<div class="player">
-      <div class="pbar">
-        <button class="ib" id="pBack" aria-label="Back">←</button>
-        <div class="ttl">${esc(g.title)}</div>
-        <div class="sc" id="pScore">${best != null ? "Best ★ " + esc(best) : ""}</div>
-        <button class="ib" id="pFav" aria-label="Favorite">${isFav(id) ? "❤️" : "🤍"}</button>
-        <button class="ib" id="pRestart" aria-label="Restart">↻</button>
-        <button class="ib" id="pFull" aria-label="Fullscreen">⛶</button>
-      </div>
       <div class="stage" id="stage">
         <div class="loading" id="pLoad"><div class="spin"></div><div>Loading ${esc(g.title)}…</div></div>
-      </div></div>`;
+      </div><div class="hint" id="pHint">Press your phone’s Back button to exit</div></div>`;
     const load = $("#pLoad"), stage = $("#stage");
     const done = () => load.classList.add("hide");
     // Build the iframe in code with src set BEFORE it is added, so the browser's
@@ -248,27 +255,16 @@
       // games can keep one small save slot (opaque sandbox has no storage of its own)
       if (ev.data.type === "gh-load") { try { frame.contentWindow.postMessage({ type: "gh-loaded", data: store.get("save:" + id, null) }, "*"); } catch (e) { /* ignore */ } }
       if (ev.data.type === "gh-save") { try { if (JSON.stringify(ev.data.data).length < 450000) store.set("save:" + id, ev.data.data); } catch (e) { /* ignore */ } }
-      if (ev.data.type === "gh-score") {
-        if (saveScore(id, ev.data.value)) $("#pScore").textContent = "Best ★ " + ev.data.value;
-      }
+      if (ev.data.type === "gh-score") saveScore(id, ev.data.value);
     };
     window.addEventListener("message", onMsg);
 
-    $("#pBack").onclick = () => { if (history.length > 1) history.back(); else location.hash = "#/"; };
-    $("#pFav").onclick = (e) => { e.currentTarget.textContent = toggleFav(id) ? "❤️" : "🤍"; };
-    $("#pRestart").onclick = () => { load.classList.remove("hide"); frame.src = frame.src; };
-    $("#pFull").onclick = async () => {
-      try {
-        if (document.fullscreenElement) { await document.exitFullscreen(); return; }
-        const el = document.documentElement;
-        await (el.requestFullscreen ? el.requestFullscreen() : el.webkitRequestFullscreen());
-        if (g.orientation && screen.orientation && screen.orientation.lock) { try { await screen.orientation.lock(g.orientation); } catch (e) { /* not supported */ } }
-      } catch (e) { /* iOS Safari: fullscreen unsupported → use Add to Home Screen */ }
-    };
+    setTimeout(() => { const h = $("#pHint"); if (h) h.classList.add("hide"); }, 3200);
+    goFull(g); // works when the tap on the game card is still "fresh"
     playerCleanup = () => {
       clearTimeout(failTimer); window.removeEventListener("message", onMsg);
       document.body.classList.remove("playing");
-      try { if (document.fullscreenElement) document.exitFullscreen(); if (screen.orientation && screen.orientation.unlock) screen.orientation.unlock(); } catch (e) { /* ignore */ }
+      try { if (document.fullscreenElement) { fsByApp = true; document.exitFullscreen(); } if (screen.orientation && screen.orientation.unlock) screen.orientation.unlock(); } catch (e) { /* ignore */ }
     };
   }
 
@@ -290,6 +286,12 @@
     else pageNotFound();
     fillAds();
   }
+
+  // tapping a game: ask for fullscreen right inside the tap (browsers only allow it from a user gesture)
+  document.addEventListener("click", (e) => {
+    const a = e.target.closest && e.target.closest('a[href^="#/play/"]'); if (!a || e.target.closest("[data-fav]")) return;
+    goFull(byId[decodeURIComponent(a.getAttribute("href").split("/")[2] || "")]);
+  }, true);
 
   // favorite hearts on cards (event delegation)
   view.addEventListener("click", (e) => {
