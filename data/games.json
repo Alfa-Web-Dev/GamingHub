@@ -335,7 +335,7 @@
    "license": "Original work © GamingHub (all rights reserved)",
    "source": "",
    "attribution": "3D engine: three.js (MIT, © three.js authors), bundled in vendor/three.",
-   "orientation": "landscape"
+   "orientation": "any"
   }
  ]
 }

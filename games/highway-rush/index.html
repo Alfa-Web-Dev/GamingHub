@@ -8,24 +8,36 @@
 #popup.on{opacity:1;transform:scale(1)}
 #wrong{position:fixed;top:15%;left:0;right:0;text-align:center;font-weight:900;font-size:15px;letter-spacing:2px;color:#fb7185;z-index:3;pointer-events:none;opacity:0;transition:opacity .2s}
 #wrong.on{opacity:1}
-#bar{position:fixed;left:50%;bottom:calc(86px + env(safe-area-inset-bottom,0px));width:min(60vw,260px);height:10px;transform:translateX(-50%);border-radius:6px;background:rgba(0,0,0,.45);overflow:hidden;z-index:3}
-#bar i{display:block;height:100%;width:50%;background:linear-gradient(90deg,#22d3ee,#a78bfa);transition:width .1s}
-.ctl{position:fixed;bottom:calc(18px + env(safe-area-inset-bottom,0px));width:96px;height:96px;border-radius:50%;border:3px solid rgba(255,255,255,.55);z-index:4;color:#fff;font-weight:900;font-size:14px;letter-spacing:1px;background:rgba(0,0,0,.35);touch-action:none}
-#brake{left:18px}#nitro{right:18px;background:rgba(124,58,237,.55)}
-.ctl.on{background:rgba(255,255,255,.35)}
-#keys{position:fixed;bottom:8px;left:0;right:0;text-align:center;font-size:12px;color:#fff;opacity:.55;z-index:2;pointer-events:none}
+#wheel{position:fixed;left:calc(12px + env(safe-area-inset-left,0px));bottom:calc(12px + env(safe-area-inset-bottom,0px));width:calc(var(--u)*1.5);height:calc(var(--u)*1.5);z-index:4;touch-action:none;border-radius:50%}
+#wheel svg{width:100%;height:100%;filter:drop-shadow(0 4px 10px rgba(0,0,0,.6));opacity:.92}
+#pedals{position:fixed;right:calc(12px + env(safe-area-inset-right,0px));bottom:calc(12px + env(safe-area-inset-bottom,0px));display:flex;gap:12px;align-items:flex-end;z-index:4}
+.ped{width:calc(var(--u)*.78);border-radius:18px;border:3px solid rgba(255,255,255,.6);color:#fff;font-weight:900;font-size:12px;letter-spacing:1px;touch-action:none;display:flex;align-items:flex-end;justify-content:center;padding-bottom:8px;
+  background:repeating-linear-gradient(0deg,rgba(255,255,255,.14) 0 4px,transparent 4px 12px),rgba(0,0,0,.45)}
+#brake{height:calc(var(--u)*1.05);border-color:#fb7185}#gas{height:calc(var(--u)*1.45);border-color:#4ade80}
+.ped.on{background:repeating-linear-gradient(0deg,rgba(255,255,255,.3) 0 4px,transparent 4px 12px),rgba(255,255,255,.28)}
+#boost{position:fixed;right:calc(14px + env(safe-area-inset-right,0px));bottom:calc(30px + var(--u)*1.45 + env(safe-area-inset-bottom,0px));width:calc(var(--u)*.86);height:calc(var(--u)*.86);border-radius:50%;z-index:4;touch-action:none;color:#fff;font-weight:900;font-size:13px;letter-spacing:1px;
+  border:3px solid #c4b5fd;background:conic-gradient(#a78bfa calc(var(--p,50)*1%),rgba(0,0,0,.5) 0)}
+#boost span{display:flex;align-items:center;justify-content:center;width:78%;height:78%;margin:auto;border-radius:50%;background:rgba(40,20,90,.9)}
+#boost.on span{background:#7c3aed}
+#cam{position:fixed;top:58px;right:12px;width:46px;height:46px;border-radius:50%;border:2px solid rgba(255,255,255,.6);background:rgba(0,0,0,.4);font-size:21px;z-index:4;padding:0;touch-action:none}
+#cam small{position:absolute;bottom:-15px;left:-10px;right:-10px;font-size:10px;font-weight:800;text-shadow:0 1px 4px #000;color:#fff}
+#keys{position:fixed;top:72px;left:0;right:0;text-align:center;font-size:12px;color:#fff;opacity:.55;z-index:2;pointer-events:none}
 @media(pointer:coarse){#keys{display:none}}
+:root{--u:clamp(62px,min(19vw,23vh),116px)}
 .btn{background:linear-gradient(135deg,#ef4444,#f97316);box-shadow:0 6px 24px rgba(239,68,68,.45)}
 .overlay h2{font-size:36px;letter-spacing:1px}.overlay b{color:#fde047}
 .overlay p{max-width:320px;line-height:1.5}
 </style></head><body>
 <div id="hud"><div><small>SCORE</small><span id="sc">0</span></div><div id="kmh"><span id="sp">0</span> <i>km/h</i></div></div>
 <div id="popup"></div><div id="wrong">⚠ WRONG WAY · 2× POINTS</div>
-<div id="bar"><i id="nb"></i></div>
-<button class="ctl" id="brake">BRAKE</button><button class="ctl" id="nitro">NITRO</button>
-<div id="keys">← → steer · ↓ brake · Space / Shift nitro</div>
+<div id="wheel"><svg id="wsvg" viewBox="-50 -50 100 100"><circle r="40" fill="none" stroke="#1d1f27" stroke-width="12"/><circle r="40" fill="none" stroke="#6b7280" stroke-width="3.5"/>
+<path d="M-38 6 L-9 5 M38 6 L9 5 M0 9 L0 38" stroke="#1d1f27" stroke-width="9" stroke-linecap="round"/><circle r="12" fill="#2b2e3a" stroke="#9ca3af" stroke-width="2.5"/><rect x="-3.5" y="-46" width="7" height="11" rx="2" fill="#ef4444"/></svg></div>
+<button id="boost" aria-label="Boost"><span>BOOST</span></button>
+<div id="pedals"><button class="ped" id="brake" aria-label="Brake">BRAKE</button><button class="ped" id="gas" aria-label="Accelerator">GAS</button></div>
+<button id="cam" aria-label="Change camera">📷<small id="camn">Chase</small></button>
+<div id="keys">↑ gas · ↓ brake · ← → steer · Shift boost · C camera</div>
 <div class="overlay on" id="ov"><h2 id="oh">HIGHWAY RUSH</h2>
-<p id="op">Weave through traffic at full speed.<br>Drag left / right to steer · hold <b>NITRO</b> to boost.<br>Squeeze past cars for <b>near-miss</b> combos. Oncoming lanes pay double!</p>
+<p id="op">Weave through traffic at full speed.<br>Turn the <b>wheel</b>, hold <b>GAS</b> to go, <b>BRAKE</b> to stop, <b>BOOST</b> for nitro. Tap 📷 to change camera.<br>Squeeze past cars for <b>near-miss</b> combos. Oncoming lanes pay double!</p>
 <button class="btn" id="go">▶ Drive</button></div>
 <script src="../_shared/gh.js"></script>
 <script type="module">
@@ -172,12 +184,12 @@ function spawn(lane, z) {
 
 /* ───────── state ───────── */
 let st = "idle", speed = 24, px = laneX(2), pvx = 0, yaw = 0, nitro = .5, dist = 0, bonus = 0, combo = 0, comboT = 0, tElapsed = 0, spawnT = 0, best = 0, crashT = 0, crashV = null, shake = 0, nearCnt = 0;
-let steerIn = 0, braking = false, boosting = false, eng = null;
+let braking = false, boosting = false, eng = null;
 const keys = {};
 function reset() {
   traffic.forEach((o) => scene.remove(o.m)); traffic = [];
   applyTheme(THEMES[pick(["sunset", "day", "night"])]);
-  speed = 24; px = laneX(2); pvx = 0; yaw = 0; nitro = .5; dist = 0; bonus = 0; combo = 0; comboT = 0; tElapsed = 0; nearCnt = 0; shake = 0;
+  speed = 15; wheelAngle = 0; px = laneX(2); pvx = 0; yaw = 0; nitro = .5; dist = 0; bonus = 0; combo = 0; comboT = 0; tElapsed = 0; nearCnt = 0; shake = 0;
   player.rotation.set(0, 0, 0); player.position.set(px, 0, 0); player.visible = true;
   for (let i = 0; i < 40 && traffic.length < 9; i++) spawn(Math.floor(rnd(0, 4)), -rnd(45, 230));
 }
@@ -195,47 +207,58 @@ function crash(o) {
   $("go").textContent = "↻ Drive again"; setTimeout(() => $("ov").classList.add("on"), 1500);
 }
 
-/* ───────── input ───────── */
-let ptr = null;
-addEventListener("pointerdown", (e) => { if (st !== "run" || e.target.closest(".ctl")) return; ptr = { id: e.pointerId, ax: e.clientX }; });
-addEventListener("pointermove", (e) => {
-  if (!ptr || e.pointerId !== ptr.id) return; const range = Math.max(50, innerWidth * .13), dx = e.clientX - ptr.ax;
-  if (dx > range) ptr.ax = e.clientX - range; else if (dx < -range) ptr.ax = e.clientX + range; // anchor follows the finger
-  steerIn = cl((e.clientX - ptr.ax) / range, -1, 1);
+/* ───────── input: wheel, pedals, boost, camera ───────── */
+let wheelAngle = 0, wp = null, wc = null, a0 = 0, base0 = 0, gasOn = false, camView = 0;
+const wheelEl = $("wheel"), wsvg = $("wsvg"), CAMN = ["Chase", "Close", "Cockpit"];
+wheelEl.addEventListener("pointerdown", (e) => {
+  e.preventDefault(); wheelEl.setPointerCapture(e.pointerId); const r = wheelEl.getBoundingClientRect();
+  wc = { x: r.left + r.width / 2, y: r.top + r.height / 2 }; a0 = Math.atan2(e.clientY - wc.y, e.clientX - wc.x); base0 = wheelAngle; wp = e.pointerId;
 });
-const endPtr = (e) => { if (ptr && e.pointerId === ptr.id) { ptr = null; steerIn = 0; } };
-addEventListener("pointerup", endPtr); addEventListener("pointercancel", endPtr);
-function hold(el, on, off) { el.addEventListener("pointerdown", (e) => { e.stopPropagation(); el.setPointerCapture(e.pointerId); el.classList.add("on"); on(); }); const u = () => { el.classList.remove("on"); off(); }; el.addEventListener("pointerup", u); el.addEventListener("pointercancel", u); }
-hold($("brake"), () => (braking = true), () => (braking = false)); hold($("nitro"), () => (boosting = true), () => (boosting = false));
+wheelEl.addEventListener("pointermove", (e) => {
+  if (e.pointerId !== wp) return; let d = Math.atan2(e.clientY - wc.y, e.clientX - wc.x) - a0;
+  if (d > Math.PI) d -= 2 * Math.PI; if (d < -Math.PI) d += 2 * Math.PI;
+  wheelAngle = cl(base0 + d * 180 / Math.PI, -100, 100);
+});
+const wheelUp = (e) => { if (e.pointerId === wp) wp = null; };
+wheelEl.addEventListener("pointerup", wheelUp); wheelEl.addEventListener("pointercancel", wheelUp);
+function hold(el, on, off) {
+  el.addEventListener("pointerdown", (e) => { e.preventDefault(); el.setPointerCapture(e.pointerId); el.classList.add("on"); on(); });
+  const u = () => { el.classList.remove("on"); off(); }; el.addEventListener("pointerup", u); el.addEventListener("pointercancel", u);
+}
+hold($("gas"), () => (gasOn = true), () => (gasOn = false)); hold($("brake"), () => (braking = true), () => (braking = false)); hold($("boost"), () => (boosting = true), () => (boosting = false));
+function nextCam() { camView = (camView + 1) % 3; $("camn").textContent = CAMN[camView]; }
+$("cam").addEventListener("pointerdown", (e) => { e.preventDefault(); nextCam(); });
 addEventListener("keydown", (e) => {
   const k = e.key.toLowerCase(); keys[k] = 1;
   if (["arrowleft", "arrowright", "arrowup", "arrowdown", " "].includes(k)) e.preventDefault();
-  if (st !== "run" && st !== "crash" && (k === "enter" || k === " ")) start(); else if (st === "over" && (k === "enter" || k === " ")) start();
+  if (k === "c" && st === "run") nextCam();
+  if ((st === "idle" || st === "over") && (k === "enter" || k === " ")) start();
 });
 addEventListener("keyup", (e) => { keys[e.key.toLowerCase()] = 0; });
 $("go").addEventListener("click", start);
-addEventListener("blur", () => { for (const k in keys) keys[k] = 0; });
+addEventListener("blur", () => { for (const k in keys) keys[k] = 0; gasOn = braking = boosting = false; });
 
 /* ───────── main loop ───────── */
 const SPEED_CAP = 78;
-let fovBase = 62;
+let fovBase = 62, boostFxOn = false;
 S.onFrame((dt, now) => {
   burst.update(dt);
   const run = st === "run", crashing = st === "crash";
   if (run) {
     tElapsed += dt;
     const kLeft = keys.arrowleft || keys.a, kRight = keys.arrowright || keys.d;
-    const steer = cl(steerIn + (kRight ? 1 : 0) - (kLeft ? 1 : 0), -1, 1);
-    braking = braking || !!(keys.arrowdown || keys.s); const nit = boosting || keys.shift || keys.arrowup || keys.w || keys[" "];
-    const cruise = 25 + Math.min(24, tElapsed * .32);
-    let target = cruise, acc = 7;
-    if (braking) { target = 21; acc = 26; }
-    const boostOn = nit && nitro > 0 && !braking;
-    if (boostOn) { target = cruise + 24; acc = 15; nitro = Math.max(0, nitro - dt * .3); }
-    speed += cl(target - speed, -acc * dt, acc * dt);
-    braking = false;
+    if (wp === null) { if (kLeft || kRight) wheelAngle += (((kRight ? 1 : 0) - (kLeft ? 1 : 0)) * 100 - wheelAngle) * Math.min(1, dt * 7); else wheelAngle *= Math.exp(-dt * 9); }
+    const steer = cl(wheelAngle / 85, -1, 1);
+    const gas = gasOn || keys.arrowup || keys.w, brk = braking || keys.arrowdown || keys.s, bst = boosting || keys.shift || keys[" "];
+    const TOP = 50;
+    if (brk) speed = Math.max(0, speed - 32 * dt);
+    else if (gas) { if (speed < TOP) speed = Math.min(TOP, speed + (speed < 28 ? 11 : 7) * dt); else speed = Math.max(TOP, speed - 8 * dt); }
+    else speed = Math.max(0, speed - 3.2 * dt);
+    const boostOn = bst && nitro > 0 && speed > 6 && !brk;
+    if (boostOn) { speed = Math.min(TOP + 26, speed + 16 * dt); nitro = Math.max(0, nitro - dt * .3); }
+    boostFxOn = boostOn;
     // lateral motion: smooth, speed-sensitive
-    const maxV = 9.5 - speed * .035, want = steer * maxV;
+    const maxV = (9.5 - speed * .035) * cl(speed / 8, 0, 1), want = steer * maxV;
     pvx += (want - pvx) * Math.min(1, dt * 9);
     px += pvx * dt;
     const lim = HALF + .3 - player.userData.hw;
@@ -246,11 +269,14 @@ S.onFrame((dt, now) => {
     yaw += (-pvx * .035 - yaw) * Math.min(1, dt * 8);
     dist += speed * dt * (px < 0 ? 2 : 1);
     // traffic
-    spawnT -= dt * (1 + speed / 40);
-    if (spawnT <= 0) { spawn(Math.floor(rnd(0, 4)), -rnd(235, 260)); spawnT = Math.max(.28, rnd(.45, 1.1) - tElapsed * .004); }
+    spawnT -= dt * Math.max(.25, speed / 32) * (1 + tElapsed * .004);
+    if (spawnT <= 0 && traffic.length < 18) { spawn(Math.floor(rnd(0, 4)), -rnd(235, 260)); spawnT = Math.max(.3, rnd(.5, 1.1) - tElapsed * .003); }
     comboT -= dt; if (comboT <= 0) combo = 0;
     for (let i = traffic.length - 1; i >= 0; i--) {
-      const o = traffic[i]; o.prev = o.z; o.z += (speed - o.v) * dt; o.m.position.z = o.z;
+      const o = traffic[i];
+      let des = LANE_V[o.lane]; // cars behind us brake instead of ramming us when we slow down
+      if (o.lane >= 2 && o.z > 0 && o.z < o.hl + player.userData.hl + 16 && Math.abs(o.m.position.x - px) < o.hw + player.userData.hw + .6) des = Math.min(des, Math.max(0, speed - 1));
+      o.v += (des - o.v) * Math.min(1, dt * 3); o.prev = o.z; o.z += (speed - o.v) * dt; o.m.position.z = o.z;
       const dx = Math.abs(o.m.position.x - px);
       // collision (a little forgiving)
       if (dx < player.userData.hw + o.hw - .12 && Math.abs(o.z) < player.userData.hl + o.hl - .25) { crash(o); break; }
@@ -282,16 +308,19 @@ S.onFrame((dt, now) => {
   player.userData.wheels.forEach((w) => (w.rotation.x -= speed * dt * 2.6));
   // camera
   shake = Math.max(0, shake - dt * 1.4);
-  const boostFx = run && (boosting || keys.shift || keys[" "] || keys.arrowup) && nitro > 0 ? 1 : 0;
+  const boostFx = run && boostFxOn ? 1 : 0, view = run || st === "idle" ? camView : 0, cockpit = view === 2;
+  player.visible = !cockpit;
   const asp = innerWidth / innerHeight; fovBase = (asp < .8 ? 62 + (.8 - asp) * 40 : 62);
-  camera.fov += ((fovBase + (speed - 20) * .28 + boostFx * 9) - camera.fov) * Math.min(1, dt * 4); camera.updateProjectionMatrix();
-  const cx = px * .62 + (shake ? rnd(-1, 1) * shake * .5 : 0), cy = 3.3 + (shake ? rnd(-1, 1) * shake * .3 : 0);
-  camera.position.set(cx, cy + .5, 9.6 + boostFx * .8); camera.lookAt(px * .45, 1.3, -20);
+  camera.fov += ((fovBase + (cockpit ? 8 : 0) + speed * .22 + boostFx * 9) - camera.fov) * Math.min(1, dt * 4); camera.updateProjectionMatrix();
+  const sh = shake ? rnd(-1, 1) * shake * .4 : 0;
+  if (cockpit) { camera.position.set(px + sh, 1.18 + sh * .5, -.3); camera.lookAt(px - yaw * 30, 1.1, -30); }
+  else if (view === 1) { camera.position.set(px * .85 + sh, 2.1 + sh, 6.2); camera.lookAt(px * .7, 1.1, -18); }
+  else { camera.position.set(px * .62 + sh, 3.8 + sh * .6, 9.6 + boostFx * .8); camera.lookAt(px * .45, 1.3, -20); }
   // sun follows camera; headlights follow car
   sunSpr.position.set(camera.position.x - 90, 55, camera.position.z - 380);
   head.position.set(px, 1, -1); head.target.position.set(px + Math.sin(yaw) * -10, 0, -35);
   // HUD
-  $("sc").textContent = score(); $("sp").textContent = Math.round(speed * 3.6); $("nb").style.width = Math.round(nitro * 100) + "%";
+  $("sc").textContent = score(); $("sp").textContent = Math.round(speed * 3.6); $("boost").style.setProperty("--p", Math.round(nitro * 100)); wsvg.style.transform = "rotate(" + wheelAngle.toFixed(1) + "deg)";
   $("wrong").classList.toggle("on", run && px < -.3);
 });
 function o_wheels(list, dt) { for (const o of list) { const w = o.m.userData.wheels; for (let i = 0; i < w.length; i++) w[i].rotation.x -= (speed - o.v) * dt * 2.6 * -1; } }
