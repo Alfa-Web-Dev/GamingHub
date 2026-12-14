@@ -1,0 +1,138 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<title>Neon Runner 3D</title><link rel="stylesheet" href="../_shared/base.css">
+<style>
+#hud{position:fixed;top:12px;left:0;right:0;display:flex;justify-content:space-between;padding:0 16px;z-index:3;pointer-events:none;font-weight:900;font-size:20px;text-shadow:0 2px 8px #000}
+#hud b{color:#22d3ee}#hud .c b{color:#fbbf24}
+.btn{background:linear-gradient(135deg,#ec4899,#8b5cf6);box-shadow:0 6px 24px rgba(236,72,153,.45)}
+.overlay h2{font-size:34px;letter-spacing:1px;background:linear-gradient(90deg,#22d3ee,#ec4899);-webkit-background-clip:text;background-clip:text;color:transparent}
+</style></head><body>
+<div id="hud"><div>Score <b id="sc">0</b></div><div class="c">Coins <b id="co">0</b></div></div>
+<div class="overlay on" id="ov"><h2 id="oh">NEON RUNNER</h2><p id="op">Swipe left / right to change lane<br>Swipe up or tap to jump</p><button class="btn" id="go">▶ Play</button></div>
+<script src="../_shared/gh.js"></script>
+<script type="module">
+import { createStage, THREE, input, tone, makeBurst } from "../_shared/gh3d.js";
+const S = createStage({ background: 0x07031a, fog: [0x07031a, 25, 95], fov: 65 });
+if (S) {
+const { scene, camera } = S;
+scene.add(new THREE.HemisphereLight(0x88aaff, 0x220044, 1.1));
+const dl = new THREE.DirectionalLight(0xffffff, 0.9); dl.position.set(3, 8, 4); scene.add(dl);
+
+const LANE = 2.2, SEG = 12, NSEG = 10;
+const mats = {
+  floor: new THREE.MeshStandardMaterial({ color: 0x120a2e, roughness: .6, metalness: .3 }),
+  line: new THREE.MeshBasicMaterial({ color: 0x22d3ee }),
+  line2: new THREE.MeshBasicMaterial({ color: 0xec4899 }),
+  hit: new THREE.MeshStandardMaterial({ color: 0xff2d55, emissive: 0xff0030, emissiveIntensity: .8 }),
+  wall: new THREE.MeshStandardMaterial({ color: 0xa21caf, emissive: 0x7e22ce, emissiveIntensity: .7 }),
+  coin: new THREE.MeshStandardMaterial({ color: 0xfbbf24, emissive: 0xf59e0b, emissiveIntensity: .9, metalness: .6, roughness: .3 }),
+  me: new THREE.MeshStandardMaterial({ color: 0x22d3ee, emissive: 0x0891b2, emissiveIntensity: .8 })
+};
+// endless floor: segments recycled
+const segs = [];
+const segGeo = new THREE.BoxGeometry(LANE * 3 + 1, .4, SEG);
+const lineGeo = new THREE.BoxGeometry(.08, .02, SEG);
+const sideGeo = new THREE.BoxGeometry(.9, 1, .9);
+for (let i = 0; i < NSEG; i++) {
+  const g = new THREE.Group();
+  const f = new THREE.Mesh(segGeo, mats.floor); f.position.y = -.2; g.add(f);
+  for (const x of [-LANE / 2, LANE / 2]) { const l = new THREE.Mesh(lineGeo, mats.line); l.position.set(x, .02, 0); g.add(l); }
+  for (const x of [-LANE * 1.6, LANE * 1.6]) { const l = new THREE.Mesh(lineGeo, mats.line2); l.scale.x = 2; l.position.set(x, .03, 0); g.add(l); }
+  for (const side of [-1, 1]) {
+    const h = 2 + Math.random() * 9;
+    const b = new THREE.Mesh(sideGeo, new THREE.MeshStandardMaterial({ color: 0x1b1040, emissive: side < 0 ? 0x0e7490 : 0xbe185d, emissiveIntensity: .35 }));
+    b.scale.set(1.5 + Math.random() * 2, h, 1.5 + Math.random() * 2); b.position.set(side * (LANE * 1.6 + 3.5 + Math.random() * 3), h / 2, (Math.random() - .5) * SEG);
+    g.add(b);
+  }
+  g.position.z = -i * SEG; scene.add(g); segs.push(g);
+}
+// player
+const me = new THREE.Group();
+const body = new THREE.Mesh(new THREE.BoxGeometry(.9, .9, 1.2), mats.me); body.position.y = .55; me.add(body);
+const glow = new THREE.PointLight(0x22d3ee, 2, 7); glow.position.set(0, 1.2, .5); me.add(glow);
+scene.add(me);
+const burst = makeBurst(scene);
+
+let st = "idle", lane = 0, tx = 0, vy = 0, y = 0, speed = 14, dist = 0, coins = 0, obs = [], nextZ = -30, best = 0, shake = 0;
+const $ = (id) => document.getElementById(id);
+const hitGeo = new THREE.BoxGeometry(LANE * .85, .8, .8), wallGeo = new THREE.BoxGeometry(LANE * .85, 2.6, .9), coinGeo = new THREE.TorusGeometry(.35, .11, 8, 18);
+
+function spawnRow() {
+  const z = nextZ; nextZ -= 9 + Math.random() * 7 - Math.min(speed * .08, 3);
+  const free = Math.floor(Math.random() * 3) - 1; // always one lane without a wall
+  const r = Math.random();
+  for (let l = -1; l <= 1; l++) {
+    if (l === free) {
+      if (r < .65) for (let k = 0; k < 4; k++) addCoin(l, z - k * 1.6);
+      continue;
+    }
+    const tall = Math.random() < .55;
+    const m = new THREE.Mesh(tall ? wallGeo : hitGeo, tall ? mats.wall : mats.hit);
+    m.position.set(l * LANE, tall ? 1.3 : .4, z); scene.add(m); obs.push({ m, l, tall, z });
+  }
+}
+function addCoin(l, z) {
+  const m = new THREE.Mesh(coinGeo, mats.coin); m.position.set(l * LANE, 1, z); scene.add(m); obs.push({ m, l, coin: true, z });
+}
+function reset() {
+  obs.forEach((o) => scene.remove(o.m)); obs = []; nextZ = -30;
+  lane = 0; tx = 0; y = 0; vy = 0; speed = 14; dist = 0; coins = 0; shake = 0;
+  for (let i = 0; i < 8; i++) spawnRow();
+  me.position.set(0, 0, 0);
+}
+function start() { reset(); st = "run"; $("ov").classList.remove("on"); }
+function over() {
+  st = "over"; tone(160, .5, "sawtooth", .1, -110); burst.emit(me.position.clone().setY(1), 0xff2d55, 40, 9); shake = .5;
+  const s = Math.floor(dist) + coins * 10; best = Math.max(best, s); GH.score(s);
+  $("oh").textContent = "CRASHED!"; $("op").innerHTML = "Score <b>" + s + "</b> · Best " + best + "<br>Coins " + coins;
+  $("go").textContent = "↻ Play again"; setTimeout(() => $("ov").classList.add("on"), 600);
+}
+function jump() { if (st === "run" && y <= .01) { vy = 9.5; tone(520, .15, "square", .04, 300); } }
+input({
+  left() { if (st === "run" && lane > -1) { lane--; tone(330, .06, "triangle", .05); } },
+  right() { if (st === "run" && lane < 1) { lane++; tone(330, .06, "triangle", .05); } },
+  up: jump, tap: jump,
+  down() { if (st === "run" && y > .01) vy = -14; }
+}, () => st === "run");
+$("go").addEventListener("click", start);
+addEventListener("keydown", (e) => { if (st !== "run" && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); start(); } });
+
+camera.position.set(0, 4.2, 6.5); camera.lookAt(0, 1, -8);
+reset(); const mm = (a, b, t) => a + (b - a) * t;
+S.onFrame((dt, t) => {
+  burst.update(dt);
+  if (st === "run") {
+    speed = Math.min(34, speed + dt * .35);
+    dist += speed * dt * .5;
+    tx = lane * LANE; me.position.x = mm(me.position.x, tx, Math.min(1, dt * 14));
+    vy -= 28 * dt; y = Math.max(0, y + vy * dt); if (y === 0 && vy < 0) vy = 0;
+    me.position.y = y; body.rotation.z = (tx - me.position.x) * .3; body.rotation.x = -vy * .03;
+    const mv = speed * dt;
+    segs.forEach((g) => { g.position.z += mv; if (g.position.z > SEG * 1.5) g.position.z -= SEG * NSEG; });
+    for (let i = obs.length - 1; i >= 0; i--) {
+      const o = obs[i]; o.m.position.z += mv;
+      if (o.coin) { o.m.rotation.y += dt * 4; }
+      const dz = o.m.position.z;
+      if (dz > -.9 && dz < .9 && Math.abs(o.m.position.x - me.position.x) < LANE * .45) {
+        if (o.coin) {
+          if (Math.abs(y - 0) < 1.6) { coins++; tone(880 + coins % 8 * 60, .1, "sine", .06); burst.emit(o.m.position, 0xfbbf24, 8, 4); scene.remove(o.m); obs.splice(i, 1); continue; }
+        } else if (y < (o.tall ? 2.5 : .75)) { over(); break; }
+      }
+      if (dz > 8) { scene.remove(o.m); obs.splice(i, 1); }
+    }
+    nextZ += mv;
+    while (nextZ > -90) { nextZ -= 0; spawnRow(); if (obs.length > 140) break; }
+    $("sc").textContent = Math.floor(dist) + coins * 10; $("co").textContent = coins;
+  } else {
+    segs.forEach((g) => { g.position.z += 4 * dt; if (g.position.z > SEG * 1.5) g.position.z -= SEG * NSEG; });
+    obs.forEach((o) => { o.m.position.z += 4 * dt * (st === "idle" ? 1 : 0); });
+  }
+  me.children[0].visible = st !== "over";
+  shake = Math.max(0, shake - dt);
+  camera.position.x = mm(camera.position.x, me.position.x * .5, .1) + (shake ? (Math.random() - .5) * shake * .6 : 0);
+  camera.position.y = 4.2 + y * .25;
+  camera.lookAt(me.position.x * .3, 1, -8);
+  if (st === "idle") { me.position.y = Math.sin(t * 3) * .1; }
+});
+GH.ready();
+}
+</script></body></html>

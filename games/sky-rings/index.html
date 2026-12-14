@@ -1,0 +1,127 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<title>Sky Rings 3D</title><link rel="stylesheet" href="../_shared/base.css">
+<style>
+#hud{position:fixed;top:12px;left:0;right:0;display:flex;justify-content:space-between;padding:0 16px;z-index:3;pointer-events:none;font-weight:900;font-size:20px;text-shadow:0 2px 8px rgba(0,0,0,.6)}
+#hud b{color:#fde047}#lv{letter-spacing:3px}
+#combo{position:fixed;top:46%;left:0;right:0;text-align:center;font-size:30px;font-weight:900;color:#fff;opacity:0;text-shadow:0 2px 10px rgba(0,0,0,.6);pointer-events:none;z-index:3;transition:opacity .4s}
+.btn{background:linear-gradient(135deg,#f59e0b,#ef4444);box-shadow:0 6px 24px rgba(245,158,11,.45)}
+.overlay{background:rgba(10,30,60,.72)}
+.overlay h2{font-size:34px;letter-spacing:1px}
+</style></head><body>
+<div id="hud"><div>Rings <b id="sc">0</b></div><div id="lv">❤️❤️❤️</div></div>
+<div id="combo"></div>
+<div class="overlay on" id="ov"><h2 id="oh">SKY RINGS</h2><p id="op">Drag to steer (or use arrow keys / WASD)<br>Fly through the glowing rings. Missing 3 ends the flight.</p><button class="btn" id="go">▶ Take off</button></div>
+<script src="../_shared/gh.js"></script>
+<script type="module">
+import { createStage, THREE, input, tone, makeBurst } from "../_shared/gh3d.js";
+const S = createStage({ background: 0x7dd3fc, fog: [0x9bdcff, 40, 170], fov: 70 });
+if (S) {
+const { scene, camera } = S;
+scene.add(new THREE.HemisphereLight(0xffffff, 0x4b8a5a, 1.2));
+const sun = new THREE.DirectionalLight(0xfff1c4, 1.1); sun.position.set(-5, 10, 4); scene.add(sun);
+
+// ground + low-poly mountains that scroll past
+const ground = new THREE.Mesh(new THREE.PlaneGeometry(600, 600), new THREE.MeshStandardMaterial({ color: 0x3f9b5c, roughness: 1, flatShading: true }));
+ground.rotation.x = -Math.PI / 2; ground.position.y = -14; scene.add(ground);
+const mtnMat = new THREE.MeshStandardMaterial({ color: 0x6b8f71, flatShading: true, roughness: 1 });
+const snowMat = new THREE.MeshStandardMaterial({ color: 0xf1f5f9, flatShading: true });
+const mtns = [];
+function mkMtn(z) {
+  const g = new THREE.Group(), h = 14 + Math.random() * 30, r = 8 + Math.random() * 12;
+  const c = new THREE.Mesh(new THREE.ConeGeometry(r, h, 6), mtnMat); c.position.y = h / 2; g.add(c);
+  if (h > 28) { const s = new THREE.Mesh(new THREE.ConeGeometry(r * .35, h * .28, 6), snowMat); s.position.y = h * .86; g.add(s); }
+  const side = Math.random() < .5 ? -1 : 1;
+  g.position.set(side * (18 + Math.random() * 90), -14, z); scene.add(g); mtns.push(g);
+}
+for (let i = 0; i < 26; i++) mkMtn(-i * 12 + 20);
+// clouds
+const cloudMat = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: .85, fog: false });
+const clouds = [];
+for (let i = 0; i < 18; i++) {
+  const g = new THREE.Group();
+  for (let k = 0; k < 4; k++) { const s = new THREE.Mesh(new THREE.SphereGeometry(2 + Math.random() * 2, 8, 6), cloudMat); s.position.set(k * 2.5 - 4, Math.random(), Math.random() * 2); g.add(s); }
+  g.position.set((Math.random() - .5) * 120, 8 + Math.random() * 25, -Math.random() * 300); scene.add(g); clouds.push(g);
+}
+// plane
+const plane = new THREE.Group();
+const fus = new THREE.Mesh(new THREE.ConeGeometry(.35, 2.2, 8), new THREE.MeshStandardMaterial({ color: 0xf8fafc, flatShading: true }));
+fus.rotation.x = -Math.PI / 2; plane.add(fus);
+const wing = new THREE.Mesh(new THREE.BoxGeometry(3.2, .08, .9), new THREE.MeshStandardMaterial({ color: 0xef4444, flatShading: true })); wing.position.z = .25; plane.add(wing);
+const tail = new THREE.Mesh(new THREE.BoxGeometry(1.1, .08, .5), new THREE.MeshStandardMaterial({ color: 0xef4444, flatShading: true })); tail.position.z = .95; plane.add(tail);
+const fin = new THREE.Mesh(new THREE.BoxGeometry(.08, .6, .5), new THREE.MeshStandardMaterial({ color: 0xef4444, flatShading: true })); fin.position.set(0, .3, .95); plane.add(fin);
+plane.scale.setScalar(.6); scene.add(plane);
+const burst = makeBurst(scene);
+
+const RX = 9, RY = 5;
+let st = "idle", tx = 0, ty = 0, px = 0, py = 0, speed = 22, rings = 0, lives = 3, list = [], nextZ = -50, best = 0, streak = 0;
+const $ = (id) => document.getElementById(id);
+const ringGeo = new THREE.TorusGeometry(2.6, .22, 10, 36);
+function addRing() {
+  const col = new THREE.Color().setHSL((rings * .07 + list.length * .03) % 1, .9, .55);
+  const m = new THREE.Mesh(ringGeo, new THREE.MeshStandardMaterial({ color: col, emissive: col, emissiveIntensity: .8 }));
+  const last = list.length ? list[list.length - 1] : { x: 0, y: 0 };
+  const x = Math.max(-RX, Math.min(RX, last.x + (Math.random() - .5) * 11)), y = Math.max(-RY, Math.min(RY, last.y + (Math.random() - .5) * 6));
+  m.position.set(x, y, nextZ); scene.add(m); list.push({ m, x, y, done: false }); nextZ -= 32 + Math.random() * 12;
+}
+function reset() {
+  list.forEach((r) => scene.remove(r.m)); list = []; nextZ = -50;
+  tx = ty = px = py = 0; speed = 22; rings = 0; lives = 3; streak = 0;
+  for (let i = 0; i < 6; i++) addRing(); hud();
+}
+function hud() { $("sc").textContent = rings; $("lv").textContent = "❤️".repeat(lives) + "🖤".repeat(3 - lives); }
+function say(t) { const c = $("combo"); c.textContent = t; c.style.opacity = 1; clearTimeout(say.t); say.t = setTimeout(() => (c.style.opacity = 0), 600); }
+function start() { reset(); st = "fly"; $("ov").classList.remove("on"); }
+function over() {
+  st = "over"; best = Math.max(best, rings); GH.score(rings); tone(200, .6, "sawtooth", .08, -140);
+  $("oh").textContent = "LANDED!"; $("op").innerHTML = "Rings <b>" + rings + "</b> · Best " + best; $("go").textContent = "↻ Fly again";
+  setTimeout(() => $("ov").classList.add("on"), 400);
+}
+const keys = {};
+addEventListener("keydown", (e) => {
+  keys[e.key.toLowerCase()] = 1;
+  if (st !== "fly" && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); start(); }
+});
+addEventListener("keyup", (e) => { keys[e.key.toLowerCase()] = 0; });
+input({ move(nx, ny) { if (st === "fly") { tx = (nx - .5) * 2 * RX * 1.15; ty = -(ny - .5) * 2 * RY * 1.4; } } }, () => st === "fly");
+$("go").addEventListener("click", start);
+
+reset(); const cl = (v, a, b) => Math.max(a, Math.min(b, v));
+camera.position.set(0, 2.5, 9);
+S.onFrame((dt, t) => {
+  burst.update(dt);
+  const sp = st === "fly" ? speed : 8;
+  if (st === "fly") {
+    speed = Math.min(48, speed + dt * .25);
+    if (keys.arrowleft || keys.a) tx -= 14 * dt; if (keys.arrowright || keys.d) tx += 14 * dt;
+    if (keys.arrowup || keys.w) ty += 10 * dt; if (keys.arrowdown || keys.s) ty -= 10 * dt;
+    tx = cl(tx, -RX * 1.2, RX * 1.2); ty = cl(ty, -RY * 1.4, RY * 1.4);
+  } else { tx = Math.sin(t * .6) * 5; ty = Math.sin(t * .9) * 2; }
+  px += (tx - px) * Math.min(1, dt * 6); py += (ty - py) * Math.min(1, dt * 6);
+  plane.position.set(px, py, 0);
+  plane.rotation.z = -(tx - px) * .12; plane.rotation.x = (ty - py) * .05; plane.rotation.y = -(tx - px) * .03;
+  const mv = sp * dt;
+  mtns.forEach((m) => { m.position.z += mv; if (m.position.z > 30) { m.position.z -= 26 * 12; m.position.x = (Math.random() < .5 ? -1 : 1) * (18 + Math.random() * 90); } });
+  clouds.forEach((c) => { c.position.z += mv * .9; if (c.position.z > 20) { c.position.z -= 320; c.position.x = (Math.random() - .5) * 120; } });
+  if (st === "fly") {
+    for (let i = list.length - 1; i >= 0; i--) {
+      const r = list[i]; r.m.position.z += mv; r.m.rotation.z += dt * .8;
+      const z = r.m.position.z;
+      if (!r.done && z > -.4) {
+        r.done = true;
+        const d = Math.hypot(px - r.x, py - r.y);
+        if (d < 2.45) { rings++; streak++; tone(660 + Math.min(streak, 10) * 60, .18, "triangle", .07); burst.emit(r.m.position, r.m.material.color, 26, 7);
+          say(streak >= 3 ? "x" + streak + " streak!" : ""); hud(); r.m.material.emissiveIntensity = 2; }
+        else { lives--; streak = 0; tone(150, .3, "sawtooth", .08, -80); say("Missed!"); hud(); r.m.material.color.set(0x555555); r.m.material.emissive.set(0x222222); if (lives <= 0) over(); }
+      }
+      if (z > 12) { scene.remove(r.m); list.splice(i, 1); }
+    }
+    nextZ += mv;
+    while (list.length < 7) addRing();
+  }
+  camera.position.x += (px * .55 - camera.position.x) * Math.min(1, dt * 4);
+  camera.position.y += (py * .55 + 2.6 - camera.position.y) * Math.min(1, dt * 4);
+  camera.lookAt(px * .3, py * .3, -12);
+});
+GH.ready();
+}
+</script></body></html>

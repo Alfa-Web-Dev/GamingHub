@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>GamingHub — Free Games in Your Browser</title>
 <meta name="description" content="Play free games instantly in your browser. No downloads, no sign-up.">
-<meta name="theme-color" content="#0f1222">
+<meta name="theme-color" content="#0f0f10">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icons/icon-192.png">
@@ -18,20 +18,21 @@
 <div id="splash" aria-hidden="true"><div class="splash-logo">🎮</div><div class="splash-name">GamingHub</div></div>
 
 <header id="topbar">
-  <a class="brand" href="#/" aria-label="GamingHub home"><span class="brand-ic">🎮</span><span class="brand-tx">GamingHub</span></a>
-  <label class="search"><span class="sr">Search games</span>
-    <input id="q" type="search" placeholder="Search games…" autocomplete="off" enterkeyhint="search">
-  </label>
-  <button id="installBtn" class="pill" hidden>Install app</button>
+  <div class="tl"><button id="topBack" class="hb" aria-label="Back" hidden><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><a id="logo" class="hb" href="#/" aria-label="GamingHub home"><span>🎮</span></a></div>
+  <div id="topTitle">GAMES</div>
+  <div class="tr"><button id="installBtn" class="getapp" hidden>Install</button></div>
 </header>
+<div id="searchRow"><label class="search"><span class="sr">Search games</span>
+  <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg>
+  <input id="q" type="search" placeholder="Search games" autocomplete="off" enterkeyhint="search"></label></div>
 
 <main id="view" tabindex="-1"></main>
 
 <nav id="tabs" aria-label="Main">
-  <a href="#/" data-tab="home"><i>🏠</i><span>Home</span></a>
-  <a href="#/categories" data-tab="categories"><i>🧩</i><span>Categories</span></a>
-  <a href="#/favorites" data-tab="favorites"><i>❤️</i><span>Favorites</span></a>
-  <a href="#/recent" data-tab="recent"><i>🕘</i><span>Recent</span></a>
+  <a href="#/" data-tab="home"><svg viewBox="0 0 24 24"><path d="M4 11l8-7 8 7v9a1 1 0 0 1-1 1h-4v-6H9v6H5a1 1 0 0 1-1-1z"/></svg><span>Home</span></a>
+  <a href="#/categories" data-tab="categories"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="7" height="7" rx="2"/><rect x="13" y="4" width="7" height="7" rx="2"/><rect x="4" y="13" width="7" height="7" rx="2"/><rect x="13" y="13" width="7" height="7" rx="2"/></svg><span>Games</span></a>
+  <a href="#/favorites" data-tab="favorites"><svg viewBox="0 0 24 24"><path d="M12 20s-7.5-4.6-7.5-10A4.3 4.3 0 0 1 12 7.4 4.3 4.3 0 0 1 19.5 10c0 5.4-7.5 10-7.5 10z"/></svg><span>Favorites</span></a>
+  <a href="#/recent" data-tab="recent"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg><span>Recent</span></a>
 </nav>
 
 <script src="js/ads.config.js"></script>

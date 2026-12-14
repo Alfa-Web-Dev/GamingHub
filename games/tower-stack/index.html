@@ -1,0 +1,99 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<title>Tower Stack 3D</title><link rel="stylesheet" href="../_shared/base.css">
+<style>
+#sc{position:fixed;top:5vh;left:0;right:0;text-align:center;font-size:64px;font-weight:900;z-index:3;pointer-events:none;text-shadow:0 3px 12px rgba(0,0,0,.35);color:#fff}
+#msg{position:fixed;top:17vh;left:0;right:0;text-align:center;font-size:24px;font-weight:900;color:#fde047;z-index:3;pointer-events:none;opacity:0;transition:opacity .3s;text-shadow:0 2px 8px rgba(0,0,0,.5)}
+#hint{position:fixed;bottom:9vh;left:0;right:0;text-align:center;font-weight:800;color:#fff;z-index:3;pointer-events:none;text-shadow:0 2px 8px rgba(0,0,0,.5)}
+.btn{background:linear-gradient(135deg,#10b981,#3b82f6);box-shadow:0 6px 24px rgba(16,185,129,.4)}
+.overlay{background:rgba(15,23,42,.7)}.overlay h2{font-size:34px}
+</style></head><body>
+<div id="sc">0</div><div id="msg"></div><div id="hint">Tap to drop the block</div>
+<div class="overlay on" id="ov"><h2 id="oh">TOWER STACK</h2><p id="op">Tap (or press Space) to drop the sliding block.<br>Line it up perfectly to keep the tower wide!</p><button class="btn" id="go">▶ Play</button></div>
+<script src="../_shared/gh.js"></script>
+<script type="module">
+import { createStage, THREE, input, tone, makeBurst } from "../_shared/gh3d.js";
+const S = createStage({ background: 0x1e293b, fov: 45, near: .5 });
+if (S) {
+const { scene, camera, renderer } = S;
+scene.add(new THREE.HemisphereLight(0xffffff, 0x334155, 1.15));
+const sun = new THREE.DirectionalLight(0xffffff, 1.1); sun.position.set(6, 14, 8); scene.add(sun);
+const H = 1, W0 = 5;
+let st = "idle", stack = [], cur = null, dir = 0, t0 = 0, speed = 5, level = 0, best = 0, pieces = [], hue = Math.random();
+const $ = (id) => document.getElementById(id);
+const burst = makeBurst(scene);
+const bg = [[0x1e293b], [0x312e81], [0x134e4a], [0x7c2d12], [0x4c1d95]];
+const base = new THREE.Mesh(new THREE.CylinderGeometry(9, 9, .3, 40), new THREE.MeshStandardMaterial({ color: 0x0f172a })); base.position.y = -.3; scene.add(base);
+function colour(l) { return new THREE.Color().setHSL((hue + l * .025) % 1, .65, .58); }
+function block(w, d, x, z, l) {
+  const m = new THREE.Mesh(new THREE.BoxGeometry(w, H, d), new THREE.MeshStandardMaterial({ color: colour(l), roughness: .5 }));
+  m.position.set(x, l * H + H / 2, z); scene.add(m); return m;
+}
+function reset() {
+  stack.forEach((b) => scene.remove(b.m)); pieces.forEach((p) => scene.remove(p.m)); if (cur) scene.remove(cur.m);
+  stack = []; pieces = []; level = 0; hue = Math.random(); speed = 5;
+  stack.push({ m: block(W0, W0, 0, 0, 0), w: W0, d: W0, x: 0, z: 0 });
+  scene.background.setHex(bg[Math.floor(Math.random() * bg.length)][0]);
+  nextBlock(); $("sc").textContent = 0;
+}
+function nextBlock() {
+  level++; const top = stack[stack.length - 1]; dir = level % 2; t0 = 0;
+  cur = { w: top.w, d: top.d, x: top.x, z: top.z, m: null };
+  cur.m = block(cur.w, cur.d, cur.x, cur.z, level);
+  if (dir) cur.m.position.x = -8; else cur.m.position.z = -8;
+  speed = Math.min(11, 5 + level * .12);
+}
+function drop() {
+  if (st === "idle" || st === "over") { start(); return; }
+  if (st !== "play") return;
+  const top = stack[stack.length - 1], c = cur, ax = dir ? "x" : "z", sz = dir ? "w" : "d";
+  const delta = c.m.position[ax] - top[ax], over = Math.abs(delta), size = top[sz];
+  if (over >= size) { gameOver(); return; }
+  let perfect = over < .12;
+  const nsize = perfect ? size : size - over, pos = perfect ? top[ax] : top[ax] + delta / 2;
+  if (!perfect) {
+    // cut-off piece falls away: it sits on the overhanging side of the old top block
+    const sg = Math.sign(delta), cen = top[ax] + delta / 2 + sg * size / 2;
+    const piece = block(dir ? over : c.w, dir ? c.d : over, dir ? cen : c.m.position.x, dir ? c.m.position.z : cen, level);
+    pieces.push({ m: piece, v: new THREE.Vector3(0, 0, 0), s: Math.sign(delta), ax });
+    tone(240, .12, "square", .05, -80);
+  } else { tone(700 + Math.min(level, 20) * 25, .2, "triangle", .07); say("PERFECT!"); burst.emit(new THREE.Vector3(top.x, level * H, top.z), 0xfde047, 24, 6); }
+  scene.remove(c.m);
+  const nb = { w: dir ? nsize : top.w, d: dir ? top.d : nsize, x: dir ? pos : top.x, z: dir ? top.z : pos };
+  nb.m = block(nb.w, nb.d, nb.x, nb.z, level); stack.push(nb);
+  $("sc").textContent = level; tone(420 + level * 12, .08, "sine", .05);
+  nextBlock();
+}
+function say(t) { const m = $("msg"); m.textContent = t; m.style.opacity = 1; clearTimeout(say.t); say.t = setTimeout(() => (m.style.opacity = 0), 600); }
+function start() { reset(); st = "play"; $("ov").classList.remove("on"); $("hint").style.opacity = 1; }
+function gameOver() {
+  st = "over"; const s = level - 1; best = Math.max(best, s); GH.score(s);
+  pieces.push({ m: cur.m, v: new THREE.Vector3(0, 0, 0), s: 1, ax: dir ? "x" : "z" }); tone(150, .5, "sawtooth", .08, -100);
+  $("oh").textContent = "TOWER FELL!"; $("op").innerHTML = "Height <b>" + s + "</b> · Best " + best; $("go").textContent = "↻ Play again";
+  setTimeout(() => $("ov").classList.add("on"), 700);
+}
+input({ press: drop }, () => st === "play");
+$("go").addEventListener("click", start);
+addEventListener("keydown", (e) => { if ((e.key === " " || e.key === "Enter") && st !== "play") { e.preventDefault(); start(); } });
+
+reset(); st = "idle";
+let camY = 6;
+S.onFrame((dt, t) => {
+  burst.update(dt);
+  if ((st === "play" || st === "idle") && cur) {
+    t0 += dt; const range = 6.2, p = Math.sin(t0 * speed * .5 + 0) * range;
+    if (st === "play") { if (dir) cur.m.position.x = p; else cur.m.position.z = p; }
+    else { cur.m.position.x = cur.x; cur.m.position.z = cur.z; }
+  }
+  for (let i = pieces.length - 1; i >= 0; i--) {
+    const p = pieces[i]; p.v.y -= 25 * dt; p.m.position.y += p.v.y * dt; p.m.position[p.ax] += p.s * dt * 2; p.m.rotation.z += p.s * dt;
+    if (p.m.position.y < -30) { scene.remove(p.m); pieces.splice(i, 1); }
+  }
+  const target = Math.max(0, (st === "over" ? level - 1 : level)) * H;
+  camY += (target - camY) * Math.min(1, dt * 3);
+  const asp = innerWidth / innerHeight, dist = asp < 1 ? 22 / asp * .62 + 6 : 22;
+  camera.position.set(dist * .62, camY + dist * .55 + 2, dist * .62); camera.lookAt(0, camY + 1, 0);
+  base.position.y = -.3;
+});
+GH.ready();
+}
+</script></body></html>

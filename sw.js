@@ -3,7 +3,7 @@
    - data/games.json: network-first (new games appear quickly), cached fallback
    - Game files: cached the first time they are played
    Bump VERSION whenever you change shell files so users get the update. */
-const VERSION = "gh-v2";
+const VERSION = "gh-v3";
 const SHELL = ["./", "index.html", "css/app.css", "js/app.js", "js/ads.config.js", "manifest.webmanifest",
   "icons/icon.svg", "icons/icon-192.png", "icons/icon-512.png", "data/games.json",
   "pages/privacy.html", "pages/terms.html", "pages/dmca.html"];
@@ -22,7 +22,7 @@ self.addEventListener("fetch", (e) => {
     return;
   }
   e.respondWith(caches.match(req).then((hit) => hit || fetch(req).then((r) => {
-    if (r.ok && url.pathname.includes("/games/")) { const cp = r.clone(); caches.open(VERSION).then((c) => c.put(req, cp)); }
+    if (r.ok && (url.pathname.includes("/games/") || url.pathname.includes("/vendor/") || url.pathname.includes("/thumbs/"))) { const cp = r.clone(); caches.open(VERSION).then((c) => c.put(req, cp)); }
     return r;
   })));
 });

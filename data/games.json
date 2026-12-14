@@ -1,240 +1,312 @@
 {
-  "site": {
-    "name": "GamingHub",
-    "base_url": "https://alfa-web-dev.github.io/GamingHub",
-    "contact_email": ""
+ "site": {
+  "name": "GamingHub",
+  "base_url": "https://alfa-web-dev.github.io/GamingHub",
+  "contact_email": ""
+ },
+ "categories": [
+  {
+   "id": "arcade",
+   "name": "Arcade",
+   "icon": "🕹️"
   },
-  "categories": [
-    {
-      "id": "arcade",
-      "name": "Arcade",
-      "icon": "🕹️"
-    },
-    {
-      "id": "puzzle",
-      "name": "Puzzle",
-      "icon": "🧩"
-    },
-    {
-      "id": "action",
-      "name": "Action",
-      "icon": "💥"
-    },
-    {
-      "id": "board",
-      "name": "Board & Classic",
-      "icon": "♟️"
-    },
-    {
-      "id": "casual",
-      "name": "Casual",
-      "icon": "🎈"
-    }
-  ],
-  "games": [
-    {
-      "id": "neon-snake",
-      "title": "Neon Snake",
-      "category": "arcade",
-      "desc": "Guide a glowing snake, eat to grow, and don't hit yourself. Gets faster as you go.",
-      "thumb": {
-        "emoji": "🐍",
-        "c1": "#0e7490",
-        "c2": "#4c1d95"
-      },
-      "tags": [
-        "snake",
-        "classic",
-        "swipe"
-      ],
-      "author": "GamingHub",
-      "license": "Original work © GamingHub (all rights reserved)",
-      "source": "",
-      "orientation": "portrait"
-    },
-    {
-      "id": "brick-smash",
-      "title": "Brick Smash",
-      "category": "arcade",
-      "desc": "Bounce the ball, smash every brick, and survive with three lives. Each level adds more rows.",
-      "thumb": {
-        "emoji": "🧱",
-        "c1": "#b45309",
-        "c2": "#7c2d12"
-      },
-      "tags": [
-        "breakout",
-        "paddle",
-        "bricks"
-      ],
-      "author": "GamingHub",
-      "license": "Original work © GamingHub (all rights reserved)",
-      "source": "",
-      "orientation": "portrait"
-    },
-    {
-      "id": "space-dodger",
-      "title": "Space Dodger",
-      "category": "action",
-      "desc": "Steer your ship through an asteroid field. How long can you survive?",
-      "thumb": {
-        "emoji": "🚀",
-        "c1": "#1e3a8a",
-        "c2": "#581c87"
-      },
-      "tags": [
-        "space",
-        "survival",
-        "asteroids"
-      ],
-      "author": "GamingHub",
-      "license": "Original work © GamingHub (all rights reserved)",
-      "source": "",
-      "orientation": "portrait"
-    },
-    {
-      "id": "tile-merge",
-      "title": "Tile Merge",
-      "category": "puzzle",
-      "desc": "Slide the tiles, merge matching numbers, and build the biggest tile you can.",
-      "thumb": {
-        "emoji": "🔢",
-        "c1": "#065f46",
-        "c2": "#1e40af"
-      },
-      "tags": [
-        "numbers",
-        "merge",
-        "swipe",
-        "2048"
-      ],
-      "author": "GamingHub",
-      "license": "Original work © GamingHub (all rights reserved)",
-      "source": ""
-    },
-    {
-      "id": "memory-match",
-      "title": "Memory Match",
-      "category": "puzzle",
-      "desc": "Flip the cards and find all eight pairs in as few moves as possible.",
-      "thumb": {
-        "emoji": "🃏",
-        "c1": "#6d28d9",
-        "c2": "#be185d"
-      },
-      "tags": [
-        "cards",
-        "memory",
-        "pairs"
-      ],
-      "author": "GamingHub",
-      "license": "Original work © GamingHub (all rights reserved)",
-      "source": ""
-    },
-    {
-      "id": "minefield",
-      "title": "Minefield",
-      "category": "puzzle",
-      "desc": "Clear the grid without hitting a mine. Use the numbers to work out where they hide.",
-      "thumb": {
-        "emoji": "💣",
-        "c1": "#374151",
-        "c2": "#7f1d1d"
-      },
-      "tags": [
-        "minesweeper",
-        "logic",
-        "flags"
-      ],
-      "author": "GamingHub",
-      "license": "Original work © GamingHub (all rights reserved)",
-      "source": ""
-    },
-    {
-      "id": "tic-tac-toe",
-      "title": "Tic Tac Toe",
-      "category": "board",
-      "desc": "The classic game against a clever computer opponent. Can you beat it?",
-      "thumb": {
-        "emoji": "❌",
-        "c1": "#0f766e",
-        "c2": "#9d174d"
-      },
-      "tags": [
-        "classic",
-        "noughts",
-        "crosses",
-        "ai"
-      ],
-      "author": "GamingHub",
-      "license": "Original work © GamingHub (all rights reserved)",
-      "source": ""
-    },
-    {
-      "id": "reflex-tap",
-      "title": "Reflex Tap",
-      "category": "casual",
-      "desc": "Wait for green, then tap. How fast are your reflexes?",
-      "thumb": {
-        "emoji": "⚡",
-        "c1": "#15803d",
-        "c2": "#a16207"
-      },
-      "tags": [
-        "reaction",
-        "speed",
-        "test"
-      ],
-      "author": "GamingHub",
-      "license": "Original work © GamingHub (all rights reserved)",
-      "source": ""
-    },
-    {
-      "id": "astray",
-      "title": "Astray",
-      "category": "puzzle",
-      "desc": "Roll a ball through a 3D maze before time runs out. Every run builds a brand new labyrinth. Use the arrow keys.",
-      "thumb": {
-        "img": "thumbs/astray.jpg",
-        "emoji": "🔮",
-        "c1": "#1e3a8a",
-        "c2": "#0e7490"
-      },
-      "tags": [
-        "maze",
-        "3d",
-        "ball",
-        "physics",
-        "webgl"
-      ],
-      "author": "Rye Terrell (wwwtyro)",
-      "license": "Unlicense",
-      "source": "https://github.com/wwwtyro/Astray",
-      "attribution": "Astray by Rye Terrell, released into the public domain (Unlicense). Built with three.js and Box2dWeb."
-    },
-    {
-      "id": "hexgl",
-      "title": "HexGL",
-      "category": "action",
-      "desc": "A futuristic anti-gravity racer in full 3D. Boost, drift and weave through a cloud-top city and beat your best lap. Keyboard or touch.",
-      "thumb": {
-        "img": "thumbs/hexgl.jpg",
-        "emoji": "🏎️",
-        "c1": "#1e3a8a",
-        "c2": "#0e7490"
-      },
-      "tags": [
-        "racing",
-        "3d",
-        "webgl",
-        "futuristic",
-        "driving"
-      ],
-      "author": "Thibaut Despoulain (BKcore)",
-      "license": "MIT",
-      "source": "https://github.com/BKcore/HexGL",
-      "attribution": "HexGL © 2015 Thibaut Despoulain, MIT License. Sounds: boost by IFartInUrGeneralDirection (CC BY 3.0), wind by kangaroovindaloo (CC BY 3.0, edited by Licson), destroyed by beman87 (CC BY 3.0, edited by Licson), crash by qubodup (public domain), music by mu6k (public domain, edited by Licson). Full texts in the game folder (LICENSE, audio/LICENSE).",
-      "orientation": "landscape"
-    }
-  ]
+  {
+   "id": "puzzle",
+   "name": "Puzzle",
+   "icon": "🧩"
+  },
+  {
+   "id": "action",
+   "name": "Action",
+   "icon": "💥"
+  },
+  {
+   "id": "board",
+   "name": "Board & Classic",
+   "icon": "♟️"
+  },
+  {
+   "id": "casual",
+   "name": "Casual",
+   "icon": "🎈"
+  }
+ ],
+ "games": [
+  {
+   "id": "neon-snake",
+   "title": "Neon Snake",
+   "category": "arcade",
+   "desc": "Guide a glowing snake, eat to grow, and don't hit yourself. Gets faster as you go.",
+   "thumb": {
+    "emoji": "🐍",
+    "c1": "#0e7490",
+    "c2": "#4c1d95"
+   },
+   "tags": [
+    "snake",
+    "classic",
+    "swipe"
+   ],
+   "author": "GamingHub",
+   "license": "Original work © GamingHub (all rights reserved)",
+   "source": "",
+   "orientation": "portrait"
+  },
+  {
+   "id": "brick-smash",
+   "title": "Brick Smash",
+   "category": "arcade",
+   "desc": "Bounce the ball, smash every brick, and survive with three lives. Each level adds more rows.",
+   "thumb": {
+    "emoji": "🧱",
+    "c1": "#b45309",
+    "c2": "#7c2d12"
+   },
+   "tags": [
+    "breakout",
+    "paddle",
+    "bricks"
+   ],
+   "author": "GamingHub",
+   "license": "Original work © GamingHub (all rights reserved)",
+   "source": "",
+   "orientation": "portrait"
+  },
+  {
+   "id": "space-dodger",
+   "title": "Space Dodger",
+   "category": "action",
+   "desc": "Steer your ship through an asteroid field. How long can you survive?",
+   "thumb": {
+    "emoji": "🚀",
+    "c1": "#1e3a8a",
+    "c2": "#581c87"
+   },
+   "tags": [
+    "space",
+    "survival",
+    "asteroids"
+   ],
+   "author": "GamingHub",
+   "license": "Original work © GamingHub (all rights reserved)",
+   "source": "",
+   "orientation": "portrait"
+  },
+  {
+   "id": "tile-merge",
+   "title": "Tile Merge",
+   "category": "puzzle",
+   "desc": "Slide the tiles, merge matching numbers, and build the biggest tile you can.",
+   "thumb": {
+    "emoji": "🔢",
+    "c1": "#065f46",
+    "c2": "#1e40af"
+   },
+   "tags": [
+    "numbers",
+    "merge",
+    "swipe",
+    "2048"
+   ],
+   "author": "GamingHub",
+   "license": "Original work © GamingHub (all rights reserved)",
+   "source": ""
+  },
+  {
+   "id": "memory-match",
+   "title": "Memory Match",
+   "category": "puzzle",
+   "desc": "Flip the cards and find all eight pairs in as few moves as possible.",
+   "thumb": {
+    "emoji": "🃏",
+    "c1": "#6d28d9",
+    "c2": "#be185d"
+   },
+   "tags": [
+    "cards",
+    "memory",
+    "pairs"
+   ],
+   "author": "GamingHub",
+   "license": "Original work © GamingHub (all rights reserved)",
+   "source": ""
+  },
+  {
+   "id": "minefield",
+   "title": "Minefield",
+   "category": "puzzle",
+   "desc": "Clear the grid without hitting a mine. Use the numbers to work out where they hide.",
+   "thumb": {
+    "emoji": "💣",
+    "c1": "#374151",
+    "c2": "#7f1d1d"
+   },
+   "tags": [
+    "minesweeper",
+    "logic",
+    "flags"
+   ],
+   "author": "GamingHub",
+   "license": "Original work © GamingHub (all rights reserved)",
+   "source": ""
+  },
+  {
+   "id": "tic-tac-toe",
+   "title": "Tic Tac Toe",
+   "category": "board",
+   "desc": "The classic game against a clever computer opponent. Can you beat it?",
+   "thumb": {
+    "emoji": "❌",
+    "c1": "#0f766e",
+    "c2": "#9d174d"
+   },
+   "tags": [
+    "classic",
+    "noughts",
+    "crosses",
+    "ai"
+   ],
+   "author": "GamingHub",
+   "license": "Original work © GamingHub (all rights reserved)",
+   "source": ""
+  },
+  {
+   "id": "reflex-tap",
+   "title": "Reflex Tap",
+   "category": "casual",
+   "desc": "Wait for green, then tap. How fast are your reflexes?",
+   "thumb": {
+    "emoji": "⚡",
+    "c1": "#15803d",
+    "c2": "#a16207"
+   },
+   "tags": [
+    "reaction",
+    "speed",
+    "test"
+   ],
+   "author": "GamingHub",
+   "license": "Original work © GamingHub (all rights reserved)",
+   "source": ""
+  },
+  {
+   "id": "astray",
+   "title": "Astray",
+   "category": "puzzle",
+   "desc": "Roll a ball through a 3D maze before time runs out. Every run builds a brand new labyrinth. Use the arrow keys.",
+   "thumb": {
+    "img": "thumbs/astray.jpg",
+    "emoji": "🔮",
+    "c1": "#1e3a8a",
+    "c2": "#0e7490"
+   },
+   "tags": [
+    "maze",
+    "3d",
+    "ball",
+    "physics",
+    "webgl"
+   ],
+   "author": "Rye Terrell (wwwtyro)",
+   "license": "Unlicense",
+   "source": "https://github.com/wwwtyro/Astray",
+   "attribution": "Astray by Rye Terrell, released into the public domain (Unlicense). Built with three.js and Box2dWeb."
+  },
+  {
+   "id": "hexgl",
+   "title": "HexGL",
+   "category": "action",
+   "desc": "A futuristic anti-gravity racer in full 3D. Boost, drift and weave through a cloud-top city and beat your best lap. Keyboard or touch.",
+   "thumb": {
+    "img": "thumbs/hexgl.jpg",
+    "emoji": "🏎️",
+    "c1": "#1e3a8a",
+    "c2": "#0e7490"
+   },
+   "tags": [
+    "racing",
+    "3d",
+    "webgl",
+    "futuristic",
+    "driving"
+   ],
+   "author": "Thibaut Despoulain (BKcore)",
+   "license": "MIT",
+   "source": "https://github.com/BKcore/HexGL",
+   "attribution": "HexGL © 2015 Thibaut Despoulain, MIT License. Sounds: boost by IFartInUrGeneralDirection (CC BY 3.0), wind by kangaroovindaloo (CC BY 3.0, edited by Licson), destroyed by beman87 (CC BY 3.0, edited by Licson), crash by qubodup (public domain), music by mu6k (public domain, edited by Licson). Full texts in the game folder (LICENSE, audio/LICENSE).",
+   "orientation": "landscape"
+  },
+  {
+   "id": "neon-runner",
+   "title": "Neon Runner 3D",
+   "category": "arcade",
+   "desc": "Sprint down a glowing neon highway. Swipe to switch lanes, jump over barriers and grab coins.",
+   "tags": [
+    "runner",
+    "3d",
+    "endless",
+    "swipe",
+    "webgl"
+   ],
+   "thumb": {
+    "emoji": "🏃",
+    "c1": "#4c1d95",
+    "c2": "#be185d",
+    "img": "thumbs/neon-runner.jpg"
+   },
+   "author": "GamingHub",
+   "license": "Original work © GamingHub (all rights reserved)",
+   "source": "",
+   "attribution": "3D engine: three.js (MIT, © three.js authors), bundled in vendor/three.",
+   "orientation": "portrait"
+  },
+  {
+   "id": "sky-rings",
+   "title": "Sky Rings 3D",
+   "category": "action",
+   "desc": "Pilot a little plane through glowing rings over mountains and clouds. Miss three and you land.",
+   "tags": [
+    "flying",
+    "3d",
+    "rings",
+    "skill",
+    "webgl"
+   ],
+   "thumb": {
+    "emoji": "✈️",
+    "c1": "#0369a1",
+    "c2": "#0891b2",
+    "img": "thumbs/sky-rings.jpg"
+   },
+   "author": "GamingHub",
+   "license": "Original work © GamingHub (all rights reserved)",
+   "source": "",
+   "attribution": "3D engine: three.js (MIT, © three.js authors), bundled in vendor/three.",
+   "orientation": "portrait"
+  },
+  {
+   "id": "tower-stack",
+   "title": "Tower Stack 3D",
+   "category": "casual",
+   "desc": "Time your tap to stack sliding blocks into the tallest tower. Perfect drops keep it wide.",
+   "tags": [
+    "stacking",
+    "3d",
+    "timing",
+    "one-tap",
+    "webgl"
+   ],
+   "thumb": {
+    "emoji": "🏗️",
+    "c1": "#0f766e",
+    "c2": "#1d4ed8",
+    "img": "thumbs/tower-stack.jpg"
+   },
+   "author": "GamingHub",
+   "license": "Original work © GamingHub (all rights reserved)",
+   "source": "",
+   "attribution": "3D engine: three.js (MIT, © three.js authors), bundled in vendor/three.",
+   "orientation": "portrait"
+  }
+ ]
 }

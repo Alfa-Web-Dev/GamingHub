@@ -74,23 +74,46 @@
   }
 
   // ───────── UI pieces ─────────
+  const GRADS = ["#7c3aed,#c026d3", "#0891b2,#2563eb", "#ea580c,#dc2626", "#059669,#65a30d", "#db2777,#f97316", "#4f46e5,#06b6d4", "#ca8a04,#ea580c", "#0d9488,#2563eb"];
+  const grad = (i) => `--g:linear-gradient(135deg,${GRADS[i % GRADS.length].split(",").join(",")})`;
+  const catIdx = (id) => Math.max(0, DB.categories.findIndex((c) => c.id === id));
+  const is3d = (g) => (g.tags || []).includes("3d");
   function thumb(g) {
     if (g.thumb && g.thumb.img) return `<div class="thumb"><img loading="lazy" alt="" src="${esc(g.thumb.img)}"></div>`;
     const t = g.thumb || {};
     return `<div class="thumb" style="background:linear-gradient(135deg,${esc(t.c1 || "#3b2f8f")},${esc(t.c2 || "#0e7490")})">${esc(t.emoji || "🎮")}</div>`;
   }
-  function card(g) {
-    const best = scores()[g.id];
-    return `<a class="card" href="#/play/${esc(g.id)}" aria-label="Play ${esc(g.title)}">
-      ${thumb(g)}
-      ${best != null ? `<span class="best">★ ${esc(best)}</span>` : ""}
-      <button class="fav" data-fav="${esc(g.id)}" aria-label="Favorite" aria-pressed="${isFav(g.id)}">${isFav(g.id) ? "❤️" : "🤍"}</button>
-      <div class="meta"><div class="t">${esc(g.title)}</div><div class="c">${esc(catName(g.category))}</div></div>
-    </a>`;
+  // small square app-icon version of the thumbnail
+  function icon(g) {
+    if (g.thumb && g.thumb.img) return `<div class="ic"><img loading="lazy" alt="" src="${esc(g.thumb.img)}"></div>`;
+    const t = g.thumb || {};
+    return `<div class="ic" style="background:linear-gradient(135deg,${esc(t.c1 || "#3b2f8f")},${esc(t.c2 || "#0e7490")})">${esc(t.emoji || "🎮")}</div>`;
   }
-  const grid = (list) => `<div class="grid">${list.map(card).join("")}</div>`;
-  const chips = (active) => `<div class="chips"><a class="chip ${!active ? "on" : ""}" href="#/">All</a>` +
-    DB.categories.map((c) => `<a class="chip ${active === c.id ? "on" : ""}" href="#/category/${esc(c.id)}">${esc(c.icon)} ${esc(c.name)}</a>`).join("") + `</div>`;
+  // honest sub-line: category (+ 3D) and the player's own best score — never invented ratings
+  function sub(g) {
+    const best = scores()[g.id];
+    return `<div class="sub">${esc(catName(g.category))}${is3d(g) ? " · 3D" : ""}${best != null ? ` · <b>Best ${esc(best)}</b>` : ""}</div>`;
+  }
+  const heart = (g, side) => `<button class="fav" style="${side}" data-fav="${esc(g.id)}" aria-label="Favorite" aria-pressed="${isFav(g.id)}">${isFav(g.id) ? "❤️" : "🤍"}</button>`;
+  const PLAY = `<span class="play">⚡ Play</span>`;
+  // .card — used in every grid (one per game, so counts stay checkable)
+  function card(g, kind) {
+    if (kind === "big") {
+      return `<a class="card big" href="#/play/${esc(g.id)}" aria-label="Play ${esc(g.title)}">
+        ${thumb(g)}<span class="badge">⚡ INSTANT</span>${heart(g, "left:10px")}
+        <div class="row">${icon(g)}<div class="info"><div class="t">${esc(g.title)}</div>${sub(g)}</div>${PLAY}</div></a>`;
+    }
+    return `<a class="card tile" href="#/play/${esc(g.id)}" aria-label="Play ${esc(g.title)}">
+      ${thumb(g)}${heart(g, "right:8px")}
+      <div class="meta"><div class="t">${esc(g.title)}</div>${sub(g)}</div></a>`;
+  }
+  const grid = (list, kind) => `<div class="grid ${kind === "big" ? "list" : ""}">${list.map((g) => card(g, kind)).join("")}</div>`;
+  const poster = (g) => `<a class="poster" href="#/play/${esc(g.id)}" aria-label="Play ${esc(g.title)}">${thumb(g)}<span class="badge">⚡ INSTANT</span>
+    <div class="meta"><div class="t">${esc(g.title)}</div>${sub(g)}</div></a>`;
+  const pick = (g) => `<a class="pick" href="#/play/${esc(g.id)}" aria-label="Play ${esc(g.title)}">${thumb(g)}
+    <div class="meta"><div class="tt" style="min-width:0"><div class="t">${esc(g.title)}</div>${sub(g)}</div>${PLAY.replace('class="play"', 'class="play sm"')}</div></a>`;
+  const mini = (g) => `<a class="mini" href="#/play/${esc(g.id)}" aria-label="Play ${esc(g.title)}">${thumb(g)}<div class="t">${esc(g.title)}</div>${sub(g)}</a>`;
+  const sec = (title, link, subtitle) => `<div class="sec"><div><h2>${title}</h2>${subtitle ? `<small>${subtitle}</small>` : ""}</div>${link ? `<a href="${link}">See all</a>` : ""}</div>`;
   const footer = () => `<footer class="site"><span>© ${new Date().getFullYear()} GamingHub</span>
     <a href="#/page/privacy">Privacy</a><a href="#/page/terms">Terms</a><a href="#/page/dmca">Copyright / DMCA</a><a href="#/page/credits">Game credits</a></footer>`;
 
@@ -98,57 +121,63 @@
     document.querySelectorAll("#tabs a").forEach((a) => a.classList.toggle("on", a.dataset.tab === name));
   }
   function setTitle(t) { document.title = t ? t + " — GamingHub" : "GamingHub — Free Games in Your Browser"; }
+  // header: centered title, back arrow on inner pages, logo on top-level pages
+  function setHead(title, back) {
+    $("#topTitle").textContent = title;
+    $("#topBack").hidden = !back; $("#logo").hidden = !!back;
+  }
+  const dayShuffle = (arr) => { // stable for one day, so "picks" feel curated
+    const seed = Math.floor(Date.now() / 864e5); const a = arr.slice();
+    for (let i = a.length - 1; i > 0; i--) { const j = (seed * 31 + i * 17) % (i + 1); [a[i], a[j]] = [a[j], a[i]]; }
+    return a;
+  };
 
   // ───────── pages ─────────
   function pageHome() {
-    setTab("home"); setTitle("");
-    const rec = recent().map((id) => byId[id]).filter(Boolean).slice(0, 8);
-    const pick = DB.games.length ? DB.games[Math.floor(Date.now() / 864e5) % DB.games.length] : null;
-    let h = "";
-    if (pick) {
-      h += `<div class="hero"><div class="big">${esc((pick.thumb || {}).emoji || "🎮")}</div><div>
-        <h1>${esc(pick.title)}</h1><p>${esc(pick.desc)}</p><a class="btn" href="#/play/${esc(pick.id)}">▶ Play now</a></div></div>`;
-    }
-    h += chips("");
-    if (rec.length) h += `<h2>Continue playing <a href="#/recent">See all</a></h2>${grid(rec)}`;
+    setTab("home"); setTitle(""); setHead("GAMES", false);
+    const rec = recent().map((id) => byId[id]).filter(Boolean).slice(0, 10);
+    const editors = DB.games.filter(is3d).concat(DB.games.filter((g) => !is3d(g))).slice(0, 8);
+    let h = sec("Explore Categories") + `<div class="cats">` + DB.categories.map((c, i) =>
+      `<a class="cat" href="#/category/${esc(c.id)}"><i style="${grad(i)}">${esc(c.icon)}</i><span>${esc(c.name)}</span></a>`).join("") + `</div>`;
+    h += sec("Editor’s Choice", "", "Top games suggested for you") + `<div class="hs">${editors.map(poster).join("")}</div>`;
+    if (rec.length) h += sec("Continue Playing", "#/recent") + `<div class="hs">${rec.map(mini).join("")}</div>`;
     h += adSlot("home");
-    DB.categories.forEach((c) => {
-      const list = DB.games.filter((g) => g.category === c.id).slice(0, 8);
-      if (list.length) h += `<h2>${esc(c.icon)} ${esc(c.name)} <a href="#/category/${esc(c.id)}">See all</a></h2>${grid(list)}`;
-    });
-    h += `<h2>All games (${DB.games.length})</h2>${grid(DB.games)}`;
+    h += sec("Our Top Picks For You", "#/categories") + `<div class="hs">${dayShuffle(DB.games).slice(0, 8).map(pick).join("")}</div>`;
+    h += sec(`All Games (${DB.games.length})`) + grid(DB.games);
+    h += `<div class="wrap"><div class="em">🎮✨🚀</div><h3>That’s a wrap!</h3><p>New games are added regularly. Keep playing!</p><button id="toTop">Back to Top ↑</button></div>`;
     view.innerHTML = h + footer();
+    $("#toTop").onclick = () => window.scrollTo({ top: 0, behavior: "smooth" });
   }
   function pageCategories() {
-    setTab("categories"); setTitle("Categories");
-    view.innerHTML = `<h1>Categories</h1><div class="catgrid">` + DB.categories.map((c) => {
+    setTab("categories"); setTitle("Categories"); setHead("CATEGORIES", false);
+    view.innerHTML = `<div class="catpage">` + DB.categories.map((c, i) => {
       const n = DB.games.filter((g) => g.category === c.id).length;
-      return `<a class="cat" href="#/category/${esc(c.id)}"><i>${esc(c.icon)}</i><span>${esc(c.name)}<small>${n} game${n === 1 ? "" : "s"}</small></span></a>`;
+      return `<a class="catrow" href="#/category/${esc(c.id)}"><i style="${grad(i)}">${esc(c.icon)}</i><span><b>${esc(c.name)}</b><small>${n} game${n === 1 ? "" : "s"}</small></span></a>`;
     }).join("") + `</div>` + footer();
   }
   function pageCategory(id) {
     setTab("categories");
     const c = DB.categories.find((x) => x.id === id);
     if (!c) return pageNotFound();
-    setTitle(c.name);
+    setTitle(c.name); setHead(c.name, true);
     const list = DB.games.filter((g) => g.category === id);
-    view.innerHTML = chips(id) + `<h1>${esc(c.icon)} ${esc(c.name)}</h1>` + (list.length ? grid(list) : `<div class="empty">No games here yet.</div>`) + adSlot("home") + footer();
+    view.innerHTML = (list.length ? grid(list, "big") : `<div class="empty">No games here yet.</div>`) + adSlot("home") + footer();
   }
   function pageList(kind) {
     const isFavs = kind === "favorites";
-    setTab(kind); setTitle(isFavs ? "Favorites" : "Recently played");
+    setTab(kind); setTitle(isFavs ? "Favorites" : "Recently played"); setHead(isFavs ? "FAVORITES" : "RECENT", false);
     const ids = isFavs ? favs() : recent();
     const list = ids.map((id) => byId[id]).filter(Boolean);
-    view.innerHTML = `<h1>${isFavs ? "❤️ Favorites" : "🕘 Recently played"}</h1>` +
-      (list.length ? grid(list) : `<div class="empty">${isFavs ? "Tap the heart on any game to save it here." : "Games you play will show up here."}</div>`) + footer();
+    view.innerHTML = (list.length ? grid(list, "big") : `<div class="empty">${isFavs ? "Tap the heart on any game to save it here." : "Games you play will show up here."}</div>`) + footer();
   }
   function pageSearch(q) {
-    setTab("home"); setTitle("Search");
+    setTab("home"); setTitle("Search"); setHead("Search", true);
     const s = q.trim().toLowerCase();
     const list = DB.games.filter((g) => (g.title + " " + g.desc + " " + catName(g.category) + " " + (g.tags || []).join(" ")).toLowerCase().includes(s));
-    view.innerHTML = `<h1>Results for “${esc(q)}”</h1>` + (list.length ? grid(list) : `<div class="empty">No games found. Try another word.</div>`) + footer();
+    view.innerHTML = `<h1>Results for “${esc(q)}”</h1>` + (list.length ? grid(list, "big") : `<div class="empty">No games found. Try another word.</div>`) + footer();
   }
   function pageNotFound() {
+    setHead("GAMES", true);
     view.innerHTML = `<div class="empty">That page was not found. <a class="btn" href="#/">Go home</a></div>`;
   }
 
@@ -159,6 +188,7 @@
   };
   async function pageStatic(name) {
     setTab("");
+    setHead(name === "credits" ? "Game credits" : ((PAGES[name] || {}).t || "GAMES"), true);
     if (name === "credits") {
       setTitle("Game credits");
       view.innerHTML = `<div class="doc"><h1>Game credits</h1><p>Every game on GamingHub is either created by us or used under the license shown below.</p>` +
@@ -278,6 +308,9 @@
       else if (/^#\/search/.test(location.hash)) location.hash = "#/";
     }, 200);
   });
+
+  // header back arrow
+  $("#topBack").addEventListener("click", () => { if (history.length > 1) history.back(); else location.hash = "#/"; });
 
   // install button
   let deferred;

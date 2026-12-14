@@ -46,3 +46,10 @@ skyfall, PaletteRider, castle-valley, viber3d, three-voxel-destruction, threejs-
 2. `python3 tools/ingest.py <folder>` (preview) then `--apply`.
 3. Add its attribution text to `gamehub.json`; it appears on the Game credits page.
 4. `python3 tools/build.py` then `python3 tools/qa.py`.
+
+## Original games by GamingHub (owned by the site owner)
+
+Neon Runner 3D, Sky Rings 3D and Tower Stack 3D (plus the earlier 2D games) are written from scratch for this project; code and art are original and belong to the site owner. They use only:
+
+- **three.js r184** — MIT License, © three.js authors, vendored in `vendor/three/` (license text kept in `vendor/three/LICENSE`).
+- Sounds are generated live with the Web Audio API (no audio files). Thumbnails are screenshots of the games themselves.
