@@ -43,6 +43,31 @@
  ],
  "games": [
   {
+   "id": "drop-zone",
+   "title": "Drop Zone",
+   "category": "action",
+   "desc": "Solo battle royale: parachute onto an island with 23 AI rivals, loot furnished houses, a city, a factory and forests, then outlast the shrinking zone. Full third-person character, real guns and a synthesized 3D soundscape.",
+   "tags": [
+    "battle royale",
+    "shooter",
+    "tps",
+    "3d",
+    "survival",
+    "webgl"
+   ],
+   "thumb": {
+    "emoji": "🪂",
+    "c1": "#0c4a6e",
+    "c2": "#c2410c",
+    "img": "thumbs/drop-zone.jpg"
+   },
+   "author": "GamingHub",
+   "license": "Original work © GamingHub (all rights reserved)",
+   "source": "",
+   "attribution": "3D models: Quaternius Zombie Apocalypse Kit (CC0). 3D engine: three.js (MIT, © three.js authors), bundled in vendor/three.",
+   "orientation": "landscape"
+  },
+  {
    "id": "voxel-valley",
    "title": "Voxel Valley",
    "category": "sandbox",

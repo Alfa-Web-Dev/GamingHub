@@ -53,3 +53,9 @@ Neon Runner, Sky Rings, Tower Stack, Highway Rush, Voxel Valley and Last Outpost
 
 - **three.js r184** — MIT License, © three.js authors, vendored in `vendor/three/` (license text kept in `vendor/three/LICENSE`).
 - Sounds are generated live with the Web Audio API (no audio files). Thumbnails are screenshots of the games themselves.
+
+## Drop Zone (original game, added with third-party CC0 assets)
+- Game code, map layout, buildings/interiors, AI and sound engine: original work © GamingHub (all rights reserved).
+- 3D models (characters, weapons, vehicles, props): **Quaternius "Zombie Apocalypse Kit" (March 2024), CC0 1.0** – obtained from the `sigco3111/assets-3d-lowpoly` collection (zip contained Quaternius License.txt, CC0). Files used are under `games/drop-zone/assets/`.
+- three.js r184 incl. GLTFLoader, SkeletonUtils, BufferGeometryUtils (MIT) in `vendor/three/`.
+- All audio is synthesized at runtime (WebAudio); no audio files.
