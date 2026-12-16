@@ -43,6 +43,31 @@
  ],
  "games": [
   {
+   "id": "metro-sprint",
+   "title": "Metro Sprint",
+   "category": "action",
+   "desc": "Endless 3D train-track runner: dodge trains, ramp up onto moving roofs, roll under gantries, grab coins and power-ups (jetpack, magnet, sneakers, shield) while a guard chases you through morning, sunset, night and dawn cities. Shop, missions and 4 runners.",
+   "tags": [
+    "runner",
+    "endless",
+    "3d",
+    "trains",
+    "arcade",
+    "webgl"
+   ],
+   "thumb": {
+    "emoji": "🚇",
+    "c1": "#3b2a8c",
+    "c2": "#ec4899",
+    "img": "thumbs/metro-sprint.jpg"
+   },
+   "author": "GamingHub",
+   "license": "Original work © GamingHub (all rights reserved)",
+   "source": "",
+   "attribution": "3D models: Quaternius Zombie Apocalypse Kit (CC0), Kenney City Kit Starter buildings (CC0). Trains, tracks, sky and audio are original. 3D engine: three.js (MIT), bundled in vendor/three.",
+   "orientation": "any"
+  },
+  {
    "id": "drop-zone",
    "title": "Drop Zone",
    "category": "action",

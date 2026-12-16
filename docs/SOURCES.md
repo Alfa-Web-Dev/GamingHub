@@ -59,3 +59,8 @@ Neon Runner, Sky Rings, Tower Stack, Highway Rush, Voxel Valley and Last Outpost
 - 3D models (characters, weapons, vehicles, props): **Quaternius "Zombie Apocalypse Kit" (March 2024), CC0 1.0** – obtained from the `sigco3111/assets-3d-lowpoly` collection (zip contained Quaternius License.txt, CC0). Files used are under `games/drop-zone/assets/`.
 - three.js r184 incl. GLTFLoader, SkeletonUtils, BufferGeometryUtils (MIT) in `vendor/three/`.
 - All audio is synthesized at runtime (WebAudio); no audio files.
+
+## Metro Sprint
+- Characters/props: Quaternius Zombie Apocalypse Kit (CC0) — `games/metro-sprint/assets/char`, `env`.
+- Buildings: Kenney "Starter Kit City Builder" models (CC0 per its README; repo code MIT) — `games/metro-sprint/assets/city`.
+- Trains, ramps, barriers, track, skyline, sky, music and sound effects: original procedural code (©GamingHub).

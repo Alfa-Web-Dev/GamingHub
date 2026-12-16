@@ -1,0 +1,121 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no,viewport-fit=cover">
+<title>Metro Sprint</title><link rel="stylesheet" href="../_shared/base.css">
+<script type="importmap">{"imports":{"three":"../../vendor/three/three.module.js","three/addons/":"../../vendor/three/addons/"}}</script>
+<style>
+:root{--gold:#ffd23f;--pur:#7c3aed;--pink:#ec4899;--cy:#22d3ee;--ink:#0b1030;--su:env(safe-area-inset-top,0px);--sb:env(safe-area-inset-bottom,0px);--sl:env(safe-area-inset-left,0px);--sr:env(safe-area-inset-right,0px)}
+body{font-family:"Arial Rounded MT Bold","Trebuchet MS",system-ui,sans-serif;font-weight:900;color:#fff}
+.layer{position:fixed;inset:0;display:none;z-index:4}.layer.on{display:block}
+.fx{text-shadow:0 2px 0 rgba(0,0,0,.45),0 0 12px rgba(0,0,0,.35)}
+/* loading */
+#load{background:radial-gradient(circle at 50% 30%,#3b2a8c,#0b1030 70%);z-index:20;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px}
+#load.off{display:none}
+.logo{font-size:clamp(40px,11vw,78px);font-style:italic;letter-spacing:1px;line-height:.9;text-align:center;background:linear-gradient(180deg,#fff 10%,#ffd23f 55%,#ff7a1a);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 4px 0 #3b1a8c) drop-shadow(0 8px 14px rgba(0,0,0,.5))}
+.logo small{display:block;font-size:.42em;letter-spacing:.34em;margin-top:6px;background:linear-gradient(90deg,#22d3ee,#ec4899);-webkit-background-clip:text;background-clip:text;color:transparent;filter:none}
+#lbar{width:min(70vw,360px);height:12px;border-radius:9px;background:rgba(255,255,255,.14);overflow:hidden}#lbar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#22d3ee,#ec4899);transition:width .2s}
+#ltxt{font-size:13px;letter-spacing:2px;opacity:.7}
+/* buttons */
+.btn3d{appearance:none;border:0;border-radius:18px;font:inherit;color:#fff;padding:12px 22px;font-size:18px;letter-spacing:1px;background:linear-gradient(180deg,#9b6bff,#6d35e8);box-shadow:0 5px 0 #3b1a8c,0 10px 18px rgba(0,0,0,.35);text-shadow:0 2px 0 rgba(0,0,0,.35);cursor:pointer;touch-action:manipulation}
+.btn3d:active{transform:translateY(3px);box-shadow:0 2px 0 #3b1a8c,0 5px 10px rgba(0,0,0,.35)}
+.btn3d.go{background:linear-gradient(180deg,#5eea8a,#16a34a);box-shadow:0 5px 0 #0b6a2c,0 10px 18px rgba(0,0,0,.35)}.btn3d.go:active{box-shadow:0 2px 0 #0b6a2c}
+.btn3d.gold{background:linear-gradient(180deg,#ffe066,#f59e0b);box-shadow:0 5px 0 #a15c00,0 10px 18px rgba(0,0,0,.35);color:#4a2a00;text-shadow:0 1px 0 rgba(255,255,255,.5)}
+.btn3d.gold:active{box-shadow:0 2px 0 #a15c00}
+.btn3d.off{filter:grayscale(.85) brightness(.7)}
+.btn3d.dim{filter:grayscale(.9) brightness(.7);pointer-events:none}
+.btn3d.sm{padding:8px 14px;font-size:14px;border-radius:14px}
+.ibtn{appearance:none;border:0;width:46px;height:46px;border-radius:50%;font-size:20px;color:#fff;background:rgba(10,14,40,.6);border:2px solid rgba(255,255,255,.4);backdrop-filter:blur(4px);cursor:pointer;display:flex;align-items:center;justify-content:center;touch-action:manipulation}
+.pill{display:flex;align-items:center;gap:8px;background:rgba(10,14,40,.62);border:2px solid rgba(255,255,255,.3);border-radius:22px;padding:5px 14px 5px 8px;font-size:18px;backdrop-filter:blur(4px)}
+.coinic{width:26px;height:26px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff3a0,#ffc400 55%,#c77f00);box-shadow:inset 0 0 0 3px #e29a00,0 1px 0 rgba(0,0,0,.4);flex:none}
+/* menu */
+#menu{pointer-events:none}
+#menu>*{pointer-events:auto}
+#mTop{position:absolute;left:calc(12px + var(--sl));right:calc(12px + var(--sr));top:calc(10px + var(--su));display:flex;justify-content:space-between;align-items:center;gap:8px}
+#mLogo{position:absolute;left:0;right:0;top:calc(66px + var(--su));pointer-events:none}
+#mBot{position:absolute;left:0;right:0;bottom:calc(14px + var(--sb));display:flex;flex-direction:column;align-items:center;gap:10px;padding:0 14px}
+#picker{display:flex;align-items:center;gap:10px}
+#cname{min-width:150px;text-align:center;font-size:22px;font-style:italic}
+#cname small{display:block;font-size:12px;letter-spacing:2px;opacity:.85;font-style:normal;color:var(--gold)}
+.arrow{width:48px;height:48px;font-size:22px}
+#playbtn{font-size:30px;padding:14px 64px;border-radius:24px;letter-spacing:3px;animation:pulse 1.4s infinite}
+@keyframes pulse{50%{transform:scale(1.045)}}
+#nav{display:flex;gap:10px}
+#best{font-size:13px;letter-spacing:2px;opacity:.9}
+/* hud */
+#hud{pointer-events:none}
+#score{position:absolute;left:0;right:0;top:calc(8px + var(--su));text-align:center;font-size:clamp(30px,7vw,44px);font-style:italic;letter-spacing:1px}
+#score small{display:block;font-size:12px;letter-spacing:3px;opacity:.85;font-style:normal;margin-top:-4px}
+#hCoins{position:absolute;left:calc(10px + var(--sl));top:calc(10px + var(--su))}
+#hRight{position:absolute;right:calc(10px + var(--sr));top:calc(10px + var(--su));display:flex;flex-direction:column;align-items:flex-end;gap:8px}
+#bPause{pointer-events:auto}
+#mult{background:linear-gradient(90deg,#ec4899,#f59e0b);border-radius:14px;padding:3px 12px;font-size:16px;display:none}
+#pw{position:absolute;left:calc(10px + var(--sl));top:calc(60px + var(--su));display:flex;flex-direction:column;gap:7px}
+.pwi{display:flex;align-items:center;gap:8px;font-size:22px}
+.pwi i{display:block;width:88px;height:9px;border-radius:6px;background:rgba(0,0,0,.45);overflow:hidden;border:1px solid rgba(255,255,255,.3)}.pwi i b{display:block;height:100%;background:linear-gradient(90deg,#22d3ee,#a3e635)}
+#warn{position:absolute;left:0;right:0;top:34%;text-align:center;font-size:clamp(26px,7vw,40px);color:#ff5252;font-style:italic;display:none;animation:blink .35s infinite}
+@keyframes blink{50%{opacity:.25}}
+#chase{position:absolute;left:50%;bottom:calc(16px + var(--sb));transform:translateX(-50%);display:none;font-size:14px;letter-spacing:2px;background:rgba(220,38,38,.82);border-radius:12px;padding:5px 14px}
+#toast{position:absolute;left:50%;top:24%;transform:translateX(-50%) scale(.9);font-size:clamp(20px,5vw,30px);font-style:italic;text-align:center;opacity:0;transition:.25s;white-space:nowrap;color:var(--gold)}
+#toast.on{opacity:1;transform:translateX(-50%) scale(1)}
+#big{position:absolute;left:0;right:0;top:36%;text-align:center;font-size:clamp(64px,22vw,150px);font-style:italic;color:var(--gold);opacity:0;pointer-events:none}
+#big.pop{animation:pop .8s ease-out}
+@keyframes pop{0%{opacity:0;transform:scale(2)}20%{opacity:1;transform:scale(1)}80%{opacity:1}100%{opacity:0;transform:scale(.8)}}
+#tut{position:absolute;left:0;right:0;bottom:22%;text-align:center;font-size:clamp(15px,4vw,22px);display:none;line-height:1.7}
+#tut b{color:var(--gold)}
+/* panels */
+.modal{background:rgba(6,8,28,.86);z-index:8;display:none;align-items:center;justify-content:center;padding:calc(10px + var(--su)) 12px calc(10px + var(--sb))}
+.modal.on{display:flex}
+.card{width:min(560px,100%);max-height:100%;overflow:auto;background:linear-gradient(180deg,#2a2377,#171352);border:3px solid rgba(255,255,255,.25);border-radius:24px;padding:16px;box-shadow:0 20px 50px rgba(0,0,0,.6);touch-action:pan-y}
+.card h2{margin:0 0 10px;font-size:24px;font-style:italic;display:flex;justify-content:space-between;align-items:center}
+.row{display:flex;align-items:center;gap:10px;background:rgba(255,255,255,.08);border-radius:16px;padding:10px 12px;margin-bottom:9px}
+.row .t{flex:1;font-size:15px}.row .t small{display:block;font-size:12px;opacity:.75;font-weight:700;margin-top:2px}
+.bar{height:8px;background:rgba(0,0,0,.4);border-radius:5px;overflow:hidden;margin-top:6px}.bar b{display:block;height:100%;background:linear-gradient(90deg,#22d3ee,#a3e635)}
+.lv{display:flex;gap:3px;margin-top:5px}.lv u{width:16px;height:7px;border-radius:4px;background:rgba(255,255,255,.2)}.lv u.on{background:var(--gold)}
+.tabs{display:flex;gap:8px;margin-bottom:10px}.tabs button{flex:1}
+/* game over */
+#over{position:fixed;inset:0;background:radial-gradient(circle at 50% 40%,rgba(80,30,140,.55),rgba(6,8,28,.9));z-index:7;display:none;flex-direction:column;align-items:center;justify-content:center;gap:12px;text-align:center;padding:14px}
+#over.on{display:flex}
+#over h1{margin:0;font-size:clamp(34px,10vw,58px);font-style:italic;color:#ff6b6b}
+#oScore{font-size:clamp(46px,14vw,86px);font-style:italic;line-height:1;color:var(--gold)}
+#oStats{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
+#oStats .pill{font-size:16px}
+#oNew{color:#7dff9a;font-size:20px;letter-spacing:2px;display:none}
+#oMiss{font-size:14px;color:#7dff9a;min-height:18px}
+#over .btns{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
+#revive small{display:block;font-size:12px;opacity:.85}
+#pauseL{position:fixed;inset:0;background:rgba(6,8,28,.78);z-index:7;display:none;align-items:center;justify-content:center;flex-direction:column;gap:14px}#pauseL.on{display:flex}
+#pauseL h1{margin:0;font-size:46px;font-style:italic}
+@media (max-height:430px){#mLogo{top:calc(56px + var(--su));left:4%;right:auto;font-size:.62em}#mLogo .logo{text-align:left}#mBot{flex-direction:row;flex-wrap:wrap;justify-content:center}#playbtn{font-size:24px;padding:10px 40px}.card{padding:12px}}
+</style></head><body>
+<div id="load" class="layer on"><div class="logo">METRO<br>SPRINT<small>LOADING</small></div><div id="lbar"><i></i></div><div id="ltxt">BUILDING THE CITY…</div></div>
+
+<div id="menu" class="layer">
+  <div id="mTop"><div class="pill fx"><span class="coinic"></span><span id="mCoins">0</span></div><div id="best" class="fx">BEST 0</div><div style="display:flex;gap:8px"><button class="ibtn" id="bSnd">🔊</button><button class="ibtn" id="bQ">⚙</button></div></div>
+  <div id="mLogo"><div class="logo">METRO<br>SPRINT</div></div>
+  <div id="mBot">
+    <div id="picker"><button class="ibtn arrow" id="cPrev">◀</button><div id="cname" class="fx"></div><button class="ibtn arrow" id="cNext">▶</button></div>
+    <button class="btn3d go" id="playbtn">PLAY</button>
+    <div id="nav"><button class="btn3d sm" id="bShop">🛒 SHOP</button><button class="btn3d sm" id="bMiss">🎯 MISSIONS</button></div>
+  </div>
+</div>
+
+<div id="hud" class="layer">
+  <div id="hCoins" class="pill fx"><span class="coinic"></span><span id="hc">0</span></div>
+  <div id="score" class="fx"><span id="hs">0</span><small id="hd">0 M</small></div>
+  <div id="hRight"><button class="ibtn" id="bPause">❚❚</button><div id="mult" class="fx">x2</div></div>
+  <div id="pw"></div><div id="warn" class="fx">⚠ TRAIN!</div><div id="chase" class="fx">GUARD IS CHASING — DON'T STUMBLE!</div>
+  <div id="toast" class="fx"></div><div id="big" class="fx"></div>
+  <div id="tut" class="fx">SWIPE <b>◀ ▶</b> CHANGE LANE<br>SWIPE <b>▲</b> JUMP · SWIPE <b>▼</b> ROLL<br>USE <b>RAMPS</b> TO RUN ON TRAIN ROOFS</div>
+</div>
+
+<div id="over"><h1 id="oTitle">CRASHED!</h1><div id="oNew" class="fx">★ NEW BEST ★</div><div id="oScore" class="fx">0</div>
+  <div id="oStats"><div class="pill fx"><span class="coinic"></span><span id="oCoins">0</span></div><div class="pill fx">🏃 <span id="oDist">0</span> M</div><div class="pill fx">🏆 BEST <span id="oBest">0</span></div></div>
+  <div id="oMiss" class="fx"></div>
+  <div class="btns"><button class="btn3d gold" id="revive">REVIVE<small id="rcost"></small></button><button class="btn3d go" id="again">RUN AGAIN</button><button class="btn3d" id="home">HOME</button></div></div>
+
+<div id="pauseL"><h1 class="fx">PAUSED</h1><button class="btn3d go" id="resume">RESUME</button><button class="btn3d" id="pHome">QUIT RUN</button></div>
+
+<div id="shop" class="layer modal"><div class="card"><h2><span>SHOP</span><span class="pill" style="font-size:16px"><span class="coinic"></span><span id="sCoins">0</span></span></h2><div class="tabs"><button class="btn3d sm" id="tUp">UPGRADES</button><button class="btn3d sm off" id="tCh">RUNNERS</button></div><div id="sList"></div><button class="btn3d" id="sClose" style="width:100%;margin-top:6px">BACK</button></div></div>
+<div id="miss" class="layer modal"><div class="card"><h2><span>MISSIONS</span></h2><div id="mList"></div><button class="btn3d" id="mClose" style="width:100%;margin-top:6px">BACK</button></div></div>
+
+<script src="../_shared/gh.js"></script>
+<script type="module" src="game.js"></script>
+</body></html>
