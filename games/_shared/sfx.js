@@ -183,6 +183,27 @@ export const SFX = {
   click() { if (!ctx) return; const t = ctx.currentTime, h = chain(0.4, 0, 12000, 0); osc(h, t, 0.05, { type: "triangle", f: 1200, g: 0.3 }); },
   door(x, z) { if (!ctx) return; const s = spatial(x, z, 0.5, 8), t = ctx.currentTime, h = chain(s.g, s.pan, s.lp, 0.3); osc(h, t, 0.2, { type: "sawtooth", f: 140, f2: 90, g: 0.06 }); nb(h, t, 0.12, { type: "bandpass", f: 600, g: 0.4 }); },
 
+  /* ── vehicles & explosions ── */
+  engine(on) {
+    if (!ctx) return;
+    if (!SFX._eng) {
+      const o1 = ctx.createOscillator(), o2 = ctx.createOscillator(), f = ctx.createBiquadFilter(), g = ctx.createGain();
+      o1.type = "sawtooth"; o2.type = "square"; f.type = "lowpass"; f.frequency.value = 500; g.gain.value = 0;
+      const g2 = ctx.createGain(); g2.gain.value = 0.5; o1.connect(f); o2.connect(g2); g2.connect(f); f.connect(g); g.connect(master); o1.start(); o2.start();
+      const ns = ctx.createBufferSource(); ns.buffer = noiseBuf; ns.loop = true; const nf = ctx.createBiquadFilter(); nf.type = "lowpass"; nf.frequency.value = 300; const ng = ctx.createGain(); ng.gain.value = 0; ns.connect(nf); nf.connect(ng); ng.connect(master); ns.start();
+      SFX._eng = { o1, o2, f, g, ng };
+    }
+    SFX._eng.g.gain.setTargetAtTime(on ? 0.1 : 0, ctx.currentTime, 0.15); SFX._eng.ng.gain.setTargetAtTime(on ? 0.05 : 0, ctx.currentTime, 0.15);
+  },
+  engineSet(rpm, thr) {
+    const e = SFX._eng; if (!ctx || !e) return; const t = ctx.currentTime, f = 38 + rpm * 110 + thr * 14;
+    e.o1.frequency.setTargetAtTime(f, t, 0.08); e.o2.frequency.setTargetAtTime(f * 0.5, t, 0.08); e.f.frequency.setTargetAtTime(260 + rpm * 1300 + thr * 500, t, 0.1); e.g.gain.setTargetAtTime(0.07 + thr * 0.07 + rpm * 0.05, t, 0.1);
+  },
+  crash(v = 1) { if (!ctx) return; const t = ctx.currentTime, h = chain(clamp(v, 0.3, 1) * 0.9, 0, 6000, 0.4); nb(h, t, 0.25, { type: "bandpass", f: 400, q: 0.6, g: 1 }); osc(h, t, 0.2, { f: 110, f2: 40, g: 0.9 }); nb(h, t + 0.02, 0.18, { type: "highpass", f: 2500, g: 0.4 }); },
+  horn() { if (!ctx) return; const t = ctx.currentTime, h = chain(0.5, 0, 5000, 0.2); osc(h, t, 0.5, { type: "square", f: 420, g: 0.12 }); osc(h, t, 0.5, { type: "square", f: 530, g: 0.1 }); },
+  boom(x, z, own) { if (!ctx) return; const s = own ? { g: 1, pan: 0, lp: 9000, delay: 0 } : spatial(x, z, 1.6, 40); const t = ctx.currentTime + s.delay, h = chain(s.g, s.pan, s.lp, 0.8); nb(h, t, 0.9, { type: "lowpass", f: 700, g: 1, a: 0.01 }); osc(h, t, 0.9, { f: 90, f2: 25, g: 1.2 }); nb(h, t, 0.12, { type: "highpass", f: 1800, g: 0.7 }); nb(h, t + 0.15, 1.2, { type: "lowpass", f: 300, g: 0.5, a: 0.1 }); },
+  drop() { if (!ctx) return; const t = ctx.currentTime, h = chain(0.5, 0, 9000, 0.3); for (let i = 0; i < 3; i++) osc(h, t + i * 0.25, 0.35, { type: "triangle", f: 440 + i * 220, g: 0.2 }); osc(h, t + 0.8, 0.8, { type: "sine", f: 880, g: 0.15 }); },
+
   /* ── beds ── */
   fall(v) { if (ctx && fallG) fallG.gain.setTargetAtTime(clamp(v, 0, 1) * 0.5, ctx.currentTime, 0.1); },
   plane(on) { if (ctx && planeG) planeG.gain.setTargetAtTime(on ? 0.16 : 0, ctx.currentTime, on ? 0.4 : 0.8); },

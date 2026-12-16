@@ -2,13 +2,13 @@
 <title>Drop Zone</title><link rel="stylesheet" href="../_shared/base.css">
 <script type="importmap">{"imports":{"three":"../../vendor/three/three.module.js","three/addons/":"../../vendor/three/addons/"}}</script>
 <style>
-:root{--u:clamp(54px,min(15vw,20vh),96px);--ac:#ff7a1a;--ac2:#ffd23f}
+:root{--u:clamp(46px,min(12.5vw,16.5vh),80px);--ac:#ff7a1a;--ac2:#ffd23f}
 body{font-family:"Segoe UI",Roboto,system-ui,sans-serif}
 .ui{position:fixed;z-index:3;pointer-events:none;text-shadow:0 1px 4px #000,0 0 2px #000;font-weight:800}
 #hud{display:none}body.play #hud{display:block}
-#mmw{left:calc(8px + env(safe-area-inset-left,0px));top:calc(8px + env(safe-area-inset-top,0px));width:clamp(96px,26vw,140px);height:clamp(96px,26vw,140px);border-radius:50%;border:3px solid rgba(255,255,255,.75);overflow:hidden;background:#123;pointer-events:auto;box-shadow:0 2px 10px #0008}
+#mmw{left:calc(8px + env(safe-area-inset-left,0px));top:calc(8px + env(safe-area-inset-top,0px));width:clamp(76px,min(20vw,30vh),116px);height:clamp(76px,min(20vw,30vh),116px);border-radius:50%;border:3px solid rgba(255,255,255,.75);overflow:hidden;background:#123;pointer-events:auto;box-shadow:0 2px 10px #0008}
 #mm{width:100%;height:100%;display:block}
-#loc{left:calc(8px + env(safe-area-inset-left,0px));top:calc(clamp(96px,26vw,140px) + 14px + env(safe-area-inset-top,0px));font-size:11px;letter-spacing:1px;color:#ffe9a8}
+#loc{left:calc(8px + env(safe-area-inset-left,0px));top:calc(clamp(76px,min(20vw,30vh),116px) + 14px + env(safe-area-inset-top,0px));font-size:11px;letter-spacing:1px;color:#ffe9a8}
 #top{left:50%;top:calc(8px + env(safe-area-inset-top,0px));transform:translateX(-50%);display:flex;gap:6px}
 .chip{background:rgba(0,0,0,.55);border:1px solid rgba(255,255,255,.25);border-radius:8px;padding:3px 10px;font-size:14px;min-width:54px;text-align:center}
 .chip b{color:var(--ac2)}
@@ -42,8 +42,9 @@ body.play.touch .tb.show{display:flex}.tb.on{background:rgba(255,255,255,.4)}
 #bAim{right:calc(26px + var(--u)*1.3 + env(safe-area-inset-right,0px));bottom:calc(60px + env(safe-area-inset-bottom,0px));width:calc(var(--u)*.78);height:calc(var(--u)*.78)}
 #bJump{right:calc(20px + env(safe-area-inset-right,0px));bottom:calc(40px + var(--u)*1.3 + env(safe-area-inset-bottom,0px));width:calc(var(--u)*.8);height:calc(var(--u)*.8)}
 #bCrouch{right:calc(34px + var(--u)*.9 + env(safe-area-inset-right,0px));bottom:calc(60px + var(--u)*1.0 + env(safe-area-inset-bottom,0px));width:calc(var(--u)*.66);height:calc(var(--u)*.66)}
-#bReload{right:calc(100px + var(--u)*1.6 + env(safe-area-inset-right,0px));bottom:calc(30px + env(safe-area-inset-bottom,0px));width:calc(var(--u)*.7);height:calc(var(--u)*.7)}
+#bReload{right:calc(40px + var(--u)*2.2 + env(safe-area-inset-right,0px));bottom:calc(60px + var(--u)*.9 + env(safe-area-inset-bottom,0px));width:calc(var(--u)*.7);height:calc(var(--u)*.7)}
 #bPick{right:calc(20px + env(safe-area-inset-right,0px));bottom:calc(50px + var(--u)*2.15 + env(safe-area-inset-bottom,0px));width:calc(var(--u)*1.05);height:calc(var(--u)*.55);border-radius:14px;border-color:#4ade80;background:rgba(22,163,74,.6)}
+#bDrive{right:calc(30px + var(--u)*1.15 + env(safe-area-inset-right,0px));bottom:calc(50px + var(--u)*2.15 + env(safe-area-inset-bottom,0px));width:calc(var(--u)*1.0);height:calc(var(--u)*.62);border-radius:14px;border-color:#38bdf8;background:rgba(2,132,199,.6)}
 #bKit,#bBand{bottom:calc(30px + env(safe-area-inset-bottom,0px));width:calc(var(--u)*.62);height:calc(var(--u)*.62)}
 #bKit{left:calc(50% + clamp(80px,17vw,122px))}#bBand{left:calc(50% + clamp(80px,17vw,122px) + var(--u)*.7)}
 #slots{right:calc(18px + env(safe-area-inset-right,0px));top:calc(70px + env(safe-area-inset-top,0px));display:flex;flex-direction:column;gap:6px;pointer-events:auto}
@@ -83,7 +84,7 @@ body.desk #stick,body.desk .tb{display:none!important}
 <div id="hud">
  <div class="ui" id="mmw"><canvas id="mm" width="280" height="280"></canvas></div>
  <div class="ui" id="loc"></div>
- <div class="ui" id="top"><div class="chip">ALIVE <b id="alive">24</b></div><div class="chip">KILLS <b id="kills">0</b></div></div>
+ <div class="ui" id="top"><div class="chip">ALIVE <b id="alive">51</b></div><div class="chip">KILLS <b id="kills">0</b></div></div>
  <div class="ui" id="zonec"></div><div class="ui" id="feed"></div>
  <div class="ui" id="cross"><i></i><i></i><i></i><i></i></div><div class="ui" id="hitm"></div><div class="ui" id="dmgdir"></div>
  <div class="ui" id="vitals"><div id="hpnum">100</div><div class="bar"><i id="hpfill"></i></div><div class="bar" style="height:6px"><i id="arfill"></i></div></div>
@@ -95,11 +96,12 @@ body.desk #stick,body.desk .tb{display:none!important}
  <div id="stick"><div id="knob"></div></div>
  <button class="tb" id="bFire">FIRE</button><button class="tb" id="bAim">AIM</button><button class="tb" id="bJump">JUMP</button>
  <button class="tb" id="bCrouch">CROUCH</button><button class="tb" id="bReload">RELOAD</button><button class="tb" id="bPick">PICK UP</button>
+ <button class="tb" id="bDrive">DRIVE</button>
  <button class="tb" id="bKit">KIT<br><b id="nKit">0</b></button><button class="tb" id="bBand">BAND<br><b id="nBand">0</b></button>
 </div>
 <div class="ov on" id="loading"><h1>DROP ZONE</h1><div id="lbar"><i id="lfill"></i></div><div class="stats" id="ltxt">LOADING ASSETS 0%</div></div>
 <div class="ov" id="menu">
- <h1>DROP ZONE</h1><div class="sub">SOLO BATTLE ROYALE · 24 PLAYERS · 1 SURVIVOR</div>
+ <h1>DROP ZONE</h1><div class="sub">SOLO BATTLE ROYALE · 51 PLAYERS · 1 SURVIVOR</div>
  <div class="row" id="skins"></div>
  <div class="row" id="quals"></div>
  <div class="stats" id="mstats"></div>
