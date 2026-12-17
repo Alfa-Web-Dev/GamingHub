@@ -64,3 +64,8 @@ Neon Runner, Sky Rings, Tower Stack, Highway Rush, Voxel Valley and Last Outpost
 - Characters/props: Quaternius Zombie Apocalypse Kit (CC0) — `games/metro-sprint/assets/char`, `env`.
 - Buildings: Kenney "Starter Kit City Builder" models (CC0 per its README; repo code MIT) — `games/metro-sprint/assets/city`.
 - Trains, ramps, barriers, track, skyline, sky, music and sound effects: original procedural code (©GamingHub).
+
+## Relic Run
+- 3D models: **Kay Lousberg (KayKit)** — Dungeon Remastered, Medieval Hexagon Pack, Character Pack Adventures and Character Pack Skeletons, all **CC0 1.0** (GitHub: `KayKit-Game-Assets/...`). Files used (animations trimmed with `tools/glb_compact.py`) are under `games/relic-run/assets/`.
+- Path generator, corner/turn logic, obstacles, chasers, lighting, sky, UI and audio: original work © GamingHub (all rights reserved). Audio is synthesized at runtime.
+- three.js r184 incl. GLTFLoader, SkeletonUtils, BufferGeometryUtils (MIT) in `vendor/three/`.
