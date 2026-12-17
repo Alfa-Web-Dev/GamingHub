@@ -1,0 +1,394 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<script src="../_shared/gh.js"></script><script src="../_shared/kidshim.js"></script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Rhyme Rapids</title>
+
+<style>
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #155e75;
+    font-family: "Trebuchet MS","Segoe UI",system-ui,sans-serif; color: #fff; user-select: none; -webkit-user-select: none; touch-action: none; }
+  #wrap { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; }
+  canvas { display: block; }
+
+  #hud { position: fixed; top: 14px; left: 14px; right: 14px; z-index: 10; display: none; justify-content: space-between; pointer-events: none; }
+  #hud.on { display: flex; }
+  .card { background: rgba(8,51,68,0.85); border-radius: 16px; padding: 10px 18px; font-weight: 800; line-height: 1.2; box-shadow: 0 4px 14px rgba(0,0,0,0.25); }
+  .card .label { font-size: 11px; letter-spacing: 1.5px; opacity: 0.8; }
+  .card .val { font-size: 26px; } #hop-card .val { color: #ffd84d; } #lvl-card .val { color: #67e8f9; }
+  #lvl-card .lvl { font-size: 11px; opacity: 0.8; }
+
+  #prompt { position: fixed; top: 66px; left: 0; right: 0; z-index: 10; display: none; justify-content: center; pointer-events: none; }
+  #prompt.on { display: flex; }
+  #prompt .tag { background: rgba(8,51,68,0.9); border: 2px solid #67e8f9; border-radius: 18px; padding: 8px 22px; font-size: 22px; font-weight: 900; color: #fff; display: flex; align-items: center; gap: 10px; }
+  #prompt .tag .em { font-size: 30px; } #prompt .tag .w { color: #ffd84d; }
+
+  #snd-btn { position: fixed; top: 14px; left: 50%; transform: translateX(-50%); z-index: 21; display: none; height: 40px; width: 40px; border-radius: 12px; border: 2px solid rgba(255,255,255,0.3); background: rgba(8,51,68,0.8); color: #fff; font-size: 18px; cursor: pointer; }
+  #snd-btn.on { display: block; }
+  #home-btn { position: fixed; bottom: 14px; left: 50%; transform: translateX(-50%); z-index: 20; display: none; height: 38px; padding: 0 18px; border-radius: 12px; line-height: 34px; border: 2px solid rgba(255,255,255,0.3); background: rgba(8,51,68,0.8); color: #fff; font-size: 15px; font-weight: 800; cursor: pointer; }
+  #home-btn.on { display: block; }
+
+  .overlay { position: fixed; inset: 0; z-index: 30; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 24px; background: linear-gradient(160deg, rgba(8,51,68,0.96), rgba(6,36,48,0.96)); }
+  .overlay.hidden { display: none; }
+  .eyebrow { letter-spacing: 4px; font-weight: 800; color: #67e8f9; font-size: 14px; }
+  h1 { font-size: clamp(38px,8.5vw,78px); margin: 6px 0; font-weight: 900; background: linear-gradient(90deg,#67e8f9,#ffd84d,#86efac); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .blurb { max-width: 540px; font-size: 18px; line-height: 1.5; opacity: 0.92; }
+  .steps { display: flex; gap: 14px; margin: 18px 0 4px; flex-wrap: wrap; justify-content: center; }
+  .step { background: rgba(8,51,68,0.7); border-radius: 18px; padding: 12px 18px; display: flex; align-items: center; gap: 10px; font-size: 17px; font-weight: 800; }
+  .step .ic { font-size: 30px; }
+  .diffs { display: flex; gap: 12px; margin: 14px 0 4px; flex-wrap: wrap; justify-content: center; }
+  .diff { background: rgba(8,51,68,0.6); border: 2px solid rgba(255,255,255,0.18); border-radius: 16px; padding: 12px 22px; font-weight: 800; cursor: pointer; }
+  .diff .sub { font-size: 11px; opacity: 0.7; font-weight: 600; }
+  .diff.sel { border-color: #67e8f9; box-shadow: 0 0 16px rgba(103,232,249,0.6); }
+  button.big { margin-top: 16px; padding: 15px 44px; border: none; border-radius: 999px; background: linear-gradient(180deg,#5eead4,#0d9488); color: #04302b; font-size: 23px; font-weight: 900; letter-spacing: 1px; cursor: pointer; box-shadow: 0 6px 0 #115e59; }
+  button.big:active { transform: translateY(4px); box-shadow: 0 2px 0 #115e59; }
+  button.big.alt { background: linear-gradient(180deg,#9fb6c8,#6f8aa0); box-shadow: 0 6px 0 #4a6072; margin-top: 12px; color:#fff; }
+  #win-big { font-size: 56px; font-weight: 900; color: #ffd84d; margin: 4px 0; } #win-msg { font-size: 20px; font-weight: 800; }
+
+  #toast { position: fixed; left: 0; right: 0; top: 22%; z-index: 25; display: flex; justify-content: center; opacity: 0; transition: opacity 0.35s; pointer-events: none; }
+  #toast.show { opacity: 1; } #toast .pill { background: linear-gradient(180deg,#cffafe,#5eead4); color: #04302b; font-weight: 900; font-size: 22px; padding: 12px 24px; border-radius: 999px; display: flex; align-items: center; gap: 10px; box-shadow: 0 8px 22px rgba(0,0,0,0.4); }
+  #toast .pill .ic { font-size: 30px; }
+</style>
+
+
+<noscript><style>
+  #title .diffs, #start-btn { display: none; }
+</style></noscript>
+<style>
+  /* Keep Start in place with or without the navigation script. */
+  #title.overlay { justify-content: safe center; overflow-y: auto; touch-action: pan-y; }
+  #title > * { flex-shrink: 0; }
+  .start-row { display: contents; }
+  .start-row > #start-btn { flex-shrink: 0; min-height: 44px; }
+  #title .diff { color: inherit; font-family: inherit; font-size: inherit; }
+  #title .diff .sub { display: block; }
+  #title .diff:focus-visible { outline: 3px solid currentColor; outline-offset: 3px; }
+  @media (max-height: 760px) {
+    #title { padding: 10px 12px; }
+    #title h1 { font-size: 30px; margin: 4px 0; }
+    #title .blurb { font-size: 16px; line-height: 1.3; margin: 4px 0; }
+    #title .steps { order: 1; gap: 6px; margin: 12px 0 4px; }
+    #title .step { padding: 5px 8px; font-size: 15px; }
+    #title .diffs { margin: 6px 0; gap: 6px; }
+    #title .diff { min-height: 44px; padding: 6px 10px; }
+  }
+  @media (max-height: 450px) {
+    #title .eyebrow { display: none; }
+    #title h1 { font-size: 26px; }
+    #title #start-btn { padding-block: 8px; margin-top: 6px; }
+  }
+</style>
+
+
+</head>
+<body>
+<div id="wrap"><canvas id="c"></canvas></div>
+
+<div id="hud">
+  <div class="card" id="hop-card"><div class="label">★ HOPS</div><div class="val"><span id="hud-hop">0</span>/<span id="hud-goal">6</span></div></div>
+  <div class="card" id="lvl-card"><div class="label">LIVES</div><div class="val" id="hud-lives">∞</div><div class="lvl" id="hud-lvl">level 1</div></div>
+</div>
+<div id="prompt"><div class="tag"><span>rhymes with</span><span class="em" id="p-em">🐱</span><span class="w" id="p-word">cat</span></div></div>
+<button id="snd-btn">🔊</button>
+<button id="home-btn">🏠 MENU</button>
+<div id="toast"><div class="pill"><span class="ic">🐸</span><span id="toast-text">Find the rhymes!</span></div></div>
+
+<div class="overlay" id="title">
+  <div class="eyebrow">THE RHYMING RIVER</div>
+  <h1>RHYME RAPIDS</h1>
+  <p class="blurb">Read the word on screen. Tap the log with a word that rhymes. Little Hops includes picture clues for some words.</p>
+  <div class="steps">
+    <div class="step"><span class="ic">👀</span><span>read the word</span></div>
+    <div class="step"><span class="ic">🪵</span><span>hop the rhyming log</span></div>
+    <div class="step"><span class="ic">🌿</span><span>cross the river</span></div>
+  </div>
+  <div class="diffs" role="group" aria-label="Choose a difficulty">
+    <button type="button" class="diff sel" data-mode="gentle" aria-pressed="true">LITTLE HOPS<span class="sub">some picture clues</span></button>
+    <button type="button" class="diff" data-mode="brave" aria-pressed="false">BIG HOPS<span class="sub">starts faster, without pictures</span></button>
+  </div>
+  <noscript><p class="blurb">Turn on JavaScript and reload to pick the rhyming word.</p></noscript>
+  <div class="start-row">
+    <button class="big" id="start-btn">▶ START</button>
+  </div>
+
+  
+</div>
+
+<div class="overlay hidden" id="win">
+  <div class="eyebrow" id="win-title">CROSSED!</div>
+  <div id="win-big">🌿</div>
+  <div id="win-msg"></div>
+  <div id="win-best" style="font-size:18px;font-weight:800;margin:6px 0 2px;opacity:0.9;"></div>
+  <button class="big" id="again-btn">PLAY AGAIN</button>
+  <button class="big alt" id="win-home-btn">🏠 MENU</button>
+</div>
+
+<script>
+// =====================================================================
+// Rhyme Rapids (single file, no deps): a log-hop river that teaches
+// rhyming. A target word is shown (with a picture in gentle mode); a
+// row of drifting logs carries words, at least one rhymes. Tap a
+// rhyming log to hop onto it and advance; reach the far bank. Rhyme is
+// decided by hand-curated sound families (never spelling), so it is
+// exactly verifiable. Adaptive `level` + speech. window._rr.
+// =====================================================================
+(function () {
+  const canvas = document.getElementById('c'); const ctx = canvas.getContext('2d');
+  const PW = 480, PH = 700;
+
+  // Rhyme families: words that rhyme by SOUND. family key is arbitrary.
+  // Each word keeps an emoji ONLY when the emoji LITERALLY depicts that word.
+  // Concept/abstract emojis (elephant for "big", trophy for "win", etc.) are
+  // dropped to '' so the picture never cues a non-rhyming word; the printed
+  // word is always shown and is the authoritative rhyme cue.
+  const FAMILIES = {
+    at:  [['cat','🐱'],['hat','🎩'],['bat','🦇'],['rat','🐀'],['mat','']],
+    an:  [['can','🥫'],['man','👨'],['pan','🍳'],['fan','🪭'],['van','🚐']],
+    og:  [['dog','🐶'],['log','🪵'],['frog','🐸'],['hog','🐗']],
+    ig:  [['pig','🐷'],['dig','⛏️'],['wig','']],
+    un:  [['sun','☀️'],['run',''],['bun',''],['fun','']],
+    op:  [['mop','🧹'],['pop','🎈'],['top',''],['hop','']],
+    ake: [['cake','🎂'],['lake','🏞️'],['snake','🐍'],['rake','']],
+    ar:  [['car','🚗'],['star','⭐'],['jar','🫙']],
+    in:  [['pin','📌'],['fin','🐠'],['bin','🗑️'],['win','']],
+    all: [['ball','⚽'],['wall','🧱'],['tall',''],['fall','']],
+    ing: [['ring','💍'],['king','🤴'],['wing','🪽'],['sing','']],
+    ock: [['sock','🧦'],['rock','🪨'],['lock','🔒'],['clock','🕐']],
+    ee:  [['bee','🐝'],['tree','🌳'],['key','🔑']],
+    ed:  [['bed','🛏️'],['red','🔴'],['sled','🛷']],
+  };
+  const FAM_KEYS = Object.keys(FAMILIES);
+  const famOf = {}; for (const k of FAM_KEYS) for (const [w] of FAMILIES[k]) famOf[w] = k;
+
+  const LADDER = [
+    { showEmoji: true,  N: 3, drift: 16, goal: 6 }, // 0
+    { showEmoji: true,  N: 3, drift: 26, goal: 6 }, // 1
+    { showEmoji: true,  N: 4, drift: 30, goal: 7 }, // 2
+    { showEmoji: false, N: 4, drift: 34, goal: 7 }, // 3
+    { showEmoji: false, N: 4, drift: 44, goal: 8 }, // 4
+    { showEmoji: false, N: 5, drift: 54, goal: 8 }, // 5
+  ];
+  const MODES = {
+    gentle: { startLevel: 0, minLevel: 0, maxLevel: 2, lives: Infinity },
+    brave:  { startLevel: 3, minLevel: 2, maxLevel: 5, lives: 3 },
+  };
+  const UP_STREAK = 3;
+
+  let _seed = 7; function srand(){ _seed=(_seed*1664525+1013904223)>>>0; return _seed/4294967296; } function seed(s){ _seed=(s>>>0)||1; }
+  const pick = arr => arr[(srand()*arr.length)|0];
+
+  let chosenMode = 'gentle';
+  let started = false, won = false, over = false;
+  let level = 0, upStreak = 0;
+  let targetWord = '', targetEm = '', targetFam = '';
+  let score = 0, goal = 6, mistakes = 0, lives = 3;
+  let logs = [];       // {w, em, x, y, vx, rhyme, sink}
+  let frog = { x: PW/2, y: PH-70 };
+  let anim = null, splashes = [];
+
+  let soundOn = true;
+  function speak(text){ if(!soundOn) return; try { const u = new SpeechSynthesisUtterance(String(text)); u.rate = 0.92; u.pitch = 1.12; window.speechSynthesis.cancel(); window.speechSynthesis.speak(u); } catch(e){} }
+  let actx = null;
+  function blip(f, d, delay){ if(!soundOn) return; try { if(!actx) actx = new (window.AudioContext||window.webkitAudioContext)(); const t0 = actx.currentTime + (delay||0); const o = actx.createOscillator(), g = actx.createGain(); o.type='triangle'; o.frequency.value=f; g.gain.setValueAtTime(0.0001,t0); g.gain.exponentialRampToValueAtTime(0.12,t0+0.01); g.gain.exponentialRampToValueAtTime(0.0001,t0+d); o.connect(g); g.connect(actx.destination); o.start(t0); o.stop(t0+d+0.02); } catch(e){} }
+
+  function band(){ return MODES[chosenMode]; }
+  function knobs(){ return LADDER[level]; }
+  function levelUp(){ const b=band(); if(level<b.maxLevel){ level=Math.min(b.maxLevel,level+1); showToast('⭐ Level up!'); blip(700,0.06); blip(1040,0.08,0.06); } }
+  function levelDown(){ const b=band(); level=Math.max(b.minLevel,level-1); }
+
+  function newTarget(){
+    // pick a family with >=3 members so a rhyme + distractors exist
+    const famKeysBig = FAM_KEYS.filter(k=>FAMILIES[k].length>=3);
+    targetFam = pick(famKeysBig);
+    const m = pick(FAMILIES[targetFam]); targetWord = m[0]; targetEm = m[1];
+    document.getElementById('p-em').textContent = targetEm;
+    document.getElementById('p-em').style.display = knobs().showEmoji ? '' : 'none';
+    document.getElementById('p-word').textContent = targetWord;
+    document.getElementById('hud-lvl').textContent = 'level ' + (level+1);
+    speak('Rhymes with ' + targetWord);
+    spawnRow();
+    window.KiddoMetrics?.promptOpened?.(targetWord);
+  }
+
+  function spawnRow(){
+    const k = knobs(); logs = [];
+    // 1 rhyme (same family, different word) + distractors from other families
+    const rhymes = FAMILIES[targetFam].filter(m=>m[0]!==targetWord);
+    const chosen = [pick(rhymes)]; const usedFam = new Set([targetFam]); const usedW = new Set([chosen[0][0]]);
+    let guard=0;
+    while (chosen.length < k.N && guard++<200) {
+      const fk = pick(FAM_KEYS); if (fk===targetFam) continue;
+      const m = pick(FAMILIES[fk]); if (usedW.has(m[0])) continue;
+      usedW.add(m[0]); chosen.push(m);
+    }
+    // shuffle + lay out across lanes, drifting
+    for (let i=chosen.length-1;i>0;i--){ const j=(srand()*(i+1))|0; const t=chosen[i]; chosen[i]=chosen[j]; chosen[j]=t; }
+    const dir = (srand()<0.5?1:-1);
+    const y = PH*0.34, gap = (PW-120)/(chosen.length);
+    for (let i=0;i<chosen.length;i++){ const [w,em]=chosen[i];
+      logs.push({ w, em, x: 70 + gap*i + gap*0.2, y, vx: dir*k.drift*(0.8+srand()*0.4), rhyme: famOf[w]===targetFam, sink:0 }); }
+  }
+
+  function afterHop(logW){
+    score++; window.KiddoMetrics?.event("learning-point");  upStreak++;
+    if (upStreak>=UP_STREAK){ upStreak=0; levelUp(); }
+    goal = knobs().goal; document.getElementById('hud-goal').textContent = goal;
+    if (score>=goal){ finishWin(); return; }
+    frog.x=PW/2; frog.y=PH-70; newTarget(); updateHud();
+  }
+
+  function tapLog(i){
+    if (!started||won||over||anim) return null;
+    const l = logs[i]; if(!l || l.sink>0) return null;
+    if (l.rhyme) {
+      window.KiddoMetrics?.promptAnswer?.(true);
+      blip(620,0.06); blip(880,0.07,0.05);
+      anim = { fromX: frog.x, fromY: frog.y, toX: l.x, toY: l.y, t:0, w:l.w, onDone(){ afterHop(this.w); } };
+      return 'rhyme';
+    } else {
+      mistakes++; window.KiddoMetrics?.setback?.(); upStreak=0; levelDown(); l.sink=0.001; splashes.push({x:l.x,y:l.y,t:0}); blip(200,0.16);
+      speak(l.w + ' does not rhyme with ' + targetWord);
+      if (lives!==Infinity){ lives--; window.KiddoMetrics?.event("life-lost");  updateHud(); if(lives<=0){ finishLose(); return 'wrong'; } }
+      return 'wrong';
+    }
+  }
+
+  function startRun(){
+    const b = band(); level=b.startLevel; upStreak=0;
+    score=0; mistakes=0; lives=b.lives; goal=knobs().goal; won=false; over=false;
+    frog.x=PW/2; frog.y=PH-70; anim=null; splashes=[];
+    newTarget(); updateHud();
+  }
+
+  function update(dt){
+    if (!started||won||over) return;
+    const k = knobs();
+    for (const l of logs){ if(l.sink>0){ l.sink+=dt; continue; } l.x += l.vx*dt;
+      if (l.x < 60){ l.x=60; l.vx=Math.abs(l.vx); } if (l.x > PW-60){ l.x=PW-60; l.vx=-Math.abs(l.vx); } }
+    for (let i=splashes.length-1;i>=0;i--){ splashes[i].t+=dt; if(splashes[i].t>0.5) splashes.splice(i,1); }
+  }
+
+  function finishWin(){ window.KiddoMetrics?.end("win");
+    won=true; over=true; started=false; hideHud();
+    document.getElementById('win-title').textContent='CROSSED!';
+    document.getElementById('win-big').textContent='🌿';
+    document.getElementById('win-msg').textContent='The frog crossed the river! Splashes: ' + mistakes;
+    try { const key='rr_best_'+chosenMode; const prev=localStorage.getItem(key); const prevN=prev===null?null:parseInt(prev,10); const el=document.getElementById('win-best');
+      if (prevN===null||mistakes<prevN){ localStorage.setItem(key,String(mistakes)); el.innerHTML=prevN===null?'':'⭐ NEW BEST! ⭐'; el.style.color='#ffd84d'; }
+      else { el.innerHTML='Best: '+prevN+' splashes'; el.style.color=''; } } catch(e){}
+    document.getElementById('win').classList.remove('hidden'); blip(760,0.1); blip(990,0.12,0.08); speak('You crossed the river!');
+  }
+  function finishLose(){ window.KiddoMetrics?.end("loss");
+    over=true; started=false; hideHud();
+    document.getElementById('win-title').textContent='SPLASH!';
+    document.getElementById('win-big').textContent='💦';
+    document.getElementById('win-msg').textContent='The frog hopped '+score+' of '+goal+'. Try again!';
+    document.getElementById('win-best').innerHTML='';
+    document.getElementById('win').classList.remove('hidden'); blip(180,0.2);
+  }
+  function hideHud(){ ['hud','prompt','home-btn','snd-btn'].forEach(id=>document.getElementById(id).classList.remove('on')); }
+
+  function updateHud(){ document.getElementById('hud-hop').textContent=score; document.getElementById('hud-goal').textContent=goal;
+    document.getElementById('hud-lives').textContent = lives===Infinity?'∞':'🐸'.repeat(Math.max(0,lives)); }
+  function showToast(txt){ const b=document.getElementById('toast'); document.getElementById('toast-text').textContent=txt; b.classList.add('show'); setTimeout(()=>b.classList.remove('show'),1300); }
+
+  // ---- layout + drawing ---------------------------------------------
+  let VW=0, VH=0, dpr=1, scale=1, offX=0, offY=0;
+  function layout(){ dpr=Math.min(window.devicePixelRatio||1,2); VW=window.innerWidth; VH=window.innerHeight;
+    canvas.style.width=VW+'px'; canvas.style.height=VH+'px'; canvas.width=Math.floor(VW*dpr); canvas.height=Math.floor(VH*dpr); ctx.setTransform(dpr,0,0,dpr,0,0);
+    scale=Math.min(VW/PW, VH/PH); offX=(VW-PW*scale)/2; offY=(VH-PH*scale)/2; }
+  window.addEventListener('resize', layout);
+
+  function drawLog(l){
+    ctx.save(); ctx.translate(l.x, l.y);
+    const sink = l.sink>0 ? Math.min(1,l.sink/0.4) : 0; ctx.globalAlpha = 1-sink; ctx.translate(0, sink*14);
+    ctx.fillStyle = l.rhyme ? '#a16207' : '#92400e';
+    ctx.beginPath(); ctx.roundRect(-58, -26, 116, 52, 14); ctx.fill();
+    ctx.strokeStyle='#78350f'; ctx.lineWidth=3; ctx.stroke();
+    ctx.fillStyle='#b45309'; ctx.beginPath(); ctx.arc(56,0,11,0,7); ctx.fill(); ctx.fillStyle='#78350f'; ctx.beginPath(); ctx.arc(56,0,5,0,7); ctx.fill();
+    if (l.sink===0) {
+      if (knobs().showEmoji && l.em){ ctx.font='22px serif'; ctx.textAlign='center'; ctx.textBaseline='middle'; ctx.fillText(l.em, -34, 0);
+        ctx.fillStyle='#fff'; ctx.font='900 22px "Trebuchet MS",sans-serif'; ctx.fillText(l.w, 12, 1); }
+      else { ctx.fillStyle='#fff'; ctx.font='900 26px "Trebuchet MS",sans-serif'; ctx.textAlign='center'; ctx.textBaseline='middle'; ctx.fillText(l.w, 0, 1); }
+    }
+    ctx.restore();
+  }
+  function drawFrog(x, y, s){ ctx.save(); ctx.translate(x,y); ctx.scale(s,s);
+    ctx.fillStyle='#22c55e'; ctx.beginPath(); ctx.ellipse(0,6,20,15,0,0,7); ctx.fill();
+    ctx.beginPath(); ctx.arc(-9,-10,9,0,7); ctx.arc(9,-10,9,0,7); ctx.fill();
+    ctx.fillStyle='#fff'; ctx.beginPath(); ctx.arc(-9,-12,5,0,7); ctx.arc(9,-12,5,0,7); ctx.fill();
+    ctx.fillStyle='#0f172a'; ctx.beginPath(); ctx.arc(-9,-12,2.4,0,7); ctx.arc(9,-12,2.4,0,7); ctx.fill();
+    ctx.strokeStyle='#15803d'; ctx.lineWidth=2.5; ctx.beginPath(); ctx.arc(0,8,8,0.1,Math.PI-0.1); ctx.stroke(); ctx.restore(); }
+  function draw(dt){
+    ctx.setTransform(dpr,0,0,dpr,0,0); ctx.clearRect(0,0,VW,VH);
+    const g=ctx.createLinearGradient(0,0,0,VH); g.addColorStop(0,'#0e7490'); g.addColorStop(1,'#155e75'); ctx.fillStyle=g; ctx.fillRect(0,0,VW,VH);
+    ctx.setTransform(dpr*scale,0,0,dpr*scale,offX*dpr,offY*dpr);
+    // banks
+    ctx.fillStyle='#16a34a'; ctx.fillRect(0,0,PW,40); ctx.fillRect(0,PH-44,PW,44);
+    ctx.fillStyle='#15803d'; for(let i=0;i<8;i++){ ctx.beginPath(); ctx.arc(20+i*64,38,16,0,Math.PI,true); ctx.fill(); ctx.beginPath(); ctx.arc(20+i*64,PH-44,16,0,Math.PI,true); ctx.fill(); }
+    // current waves
+    ctx.strokeStyle='rgba(255,255,255,0.06)'; ctx.lineWidth=2; for(let i=0;i<5;i++){ ctx.beginPath(); ctx.moveTo(0,120+i*90); ctx.bezierCurveTo(PW*0.33,110+i*90,PW*0.66,130+i*90,PW,120+i*90); ctx.stroke(); }
+    for (const l of logs){ if(l.sink>0||l.sink===0) drawLog(l); }
+    let fx=frog.x, fy=frog.y-26;
+    if (anim){ anim.t+=dt; const k=Math.min(1,anim.t/0.36); fx=anim.fromX+(anim.toX-anim.fromX)*k; fy=(anim.fromY-26)+((anim.toY-26)-(anim.fromY-26))*k - Math.sin(k*Math.PI)*60;
+      if (k>=1){ const d=anim.onDone, a=anim; anim=null; d&&d.call(a); } }
+    drawFrog(fx, fy, 1.05);
+    for (const s of splashes){ const k=s.t/0.5; ctx.strokeStyle='rgba(200,240,255,'+(1-k)+')'; ctx.lineWidth=3; ctx.beginPath(); ctx.arc(s.x,s.y,10+k*32,0,7); ctx.stroke(); }
+  }
+
+  // ---- input --------------------------------------------------------
+  function toLogical(cx,cy){ return { x:(cx-offX)/scale, y:(cy-offY)/scale }; }
+  function onTap(cx,cy){ if(!started||won||over||anim) return; const p=toLogical(cx,cy);
+    for (let i=0;i<logs.length;i++){ const l=logs[i]; if(l.sink>0) continue; if(Math.abs(p.x-l.x)<64 && Math.abs(p.y-l.y)<34){ tapLog(i); return; } } }
+  canvas.addEventListener('mousedown', e=>onTap(e.clientX,e.clientY));
+  canvas.addEventListener('touchstart', e=>{ e.preventDefault(); const t=e.touches[0]; onTap(t.clientX,t.clientY); }, {passive:false});
+
+  // ---- flow ---------------------------------------------------------
+  function startGame(){ window.KiddoMetrics?.start(chosenMode);  try{ if(!actx) actx=new (window.AudioContext||window.webkitAudioContext)(); }catch(e){}
+    started=true; layout(); startRun();
+    document.getElementById('title').classList.add('hidden'); document.getElementById('win').classList.add('hidden');
+    ['hud','prompt','home-btn','snd-btn'].forEach(id=>document.getElementById(id).classList.add('on')); }
+  function goHome(){ window.KiddoMetrics?.leave();  started=false; won=false; over=false; hideHud(); document.getElementById('win').classList.add('hidden'); document.getElementById('title').classList.remove('hidden'); }
+
+  const difficulties = document.querySelectorAll('#title .diff');
+  difficulties.forEach(button => button.addEventListener('click', () => {
+    chosenMode = button.dataset.mode;
+    difficulties.forEach(choice => {
+      choice.classList.toggle('sel', choice === button);
+      choice.setAttribute('aria-pressed', String(choice === button));
+    });
+  }));
+  document.getElementById('start-btn').addEventListener('click', startGame);
+  document.getElementById('again-btn').addEventListener('click', startGame);
+  document.getElementById('home-btn').addEventListener('click', goHome);
+  document.getElementById('win-home-btn').addEventListener('click', goHome);
+  document.getElementById('snd-btn').addEventListener('click', () => { soundOn=!soundOn; document.getElementById('snd-btn').textContent=soundOn?'🔊':'🔇'; if(!soundOn){ try{ window.speechSynthesis.cancel(); }catch(e){} } });
+
+  let lastT=0; function tick(now){ const dt=lastT?Math.min((now-lastT)/1000,0.05):0; lastT=now; update(dt); if(VW) draw(dt); requestAnimationFrame(tick); }
+  layout(); requestAnimationFrame(tick);
+
+  // ---- debug hooks --------------------------------------------------
+  window._rr = {
+    get state(){ return { started, won, over, mode: chosenMode, level, minLevel: band().minLevel, maxLevel: band().maxLevel,
+      target: targetWord, targetFam, score, goal, mistakes, lives: lives===Infinity?'inf':lives,
+      logs: logs.filter(l=>l.sink===0).map(l=>({ w:l.w, rhyme:l.rhyme })) }; },
+    FAMILIES, LADDER, MODES, seed, setMode(m){ chosenMode=m; },
+    forceStart(m, sd){ if(m) chosenMode=m; if(sd!=null) seed(sd); startGame(); },
+    famOf,
+    logsData(){ const out=[]; for(let i=0;i<logs.length;i++){ if(logs[i].sink===0) out.push({ i, w:logs[i].w, x:logs[i].x, rhyme:logs[i].rhyme }); } return out; },   // i = FULL logs index (matches tapLog)
+    rhymeIndex(){ return logs.findIndex(l=>l.sink===0 && l.rhyme); },
+    tapLog, finishAnim(){ if(anim){ const d=anim.onDone, a=anim; anim=null; d&&d.call(a); } },
+    step(dt){ update(dt||1/60); },
+    goHome, setSound(v){ soundOn=!!v; },
+    render(){ if(VW) draw(0); },
+    sample(){ const sw=32,sh=18; const t=document.createElement('canvas'); t.width=sw; t.height=sh; const tc=t.getContext('2d'); tc.drawImage(canvas,0,0,sw,sh); const d=tc.getImageData(0,0,sw,sh).data; let s=0; for(let i=0;i<d.length;i+=4) s+=0.2126*d[i]+0.7152*d[i+1]+0.0722*d[i+2]; return s/(sw*sh)/255; },
+    winVisible(){ return !document.getElementById('win').classList.contains('hidden'); },
+  };
+})();
+</script>
+
+<script>try{GH.ready()}catch(e){}</script>
+</body>
+</html>

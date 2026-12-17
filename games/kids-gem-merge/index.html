@@ -1,0 +1,255 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<script src="../_shared/gh.js"></script><script src="../_shared/kidshim.js"></script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Gem Merge</title>
+
+<style>
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #1d2433;
+    font-family: "Trebuchet MS","Segoe UI",system-ui,sans-serif; color: #fff; user-select: none; -webkit-user-select: none; touch-action: none; }
+  #wrap { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; }
+  canvas { display: block; }
+
+  #hud { position: fixed; top: 14px; left: 14px; right: 14px; z-index: 10; display: none; justify-content: space-between; pointer-events: none; }
+  #hud.on { display: flex; }
+  #hud.on ~ .kg-back { top: auto; bottom: 14px; }
+  @media (max-width: 340px) {
+    #home-btn.on { left: auto; right: 12px; transform: none; }
+    #home-btn.on:active { transform: scale(0.95); }
+  }
+  .card { background: rgba(20,28,42,0.82); border-radius: 16px; padding: 10px 18px; font-weight: 800; line-height: 1.2; box-shadow: 0 4px 14px rgba(0,0,0,0.25); }
+  .card .label { font-size: 11px; letter-spacing: 1.5px; opacity: 0.8; } .card .val { font-size: 26px; }
+  #score-card .val { color: #ffd84d; } #best-card .val { color: #8ad6ff; }
+
+  #home-btn { position: fixed; bottom: 14px; left: 50%; transform: translateX(-50%); z-index: 20; display: none; height: 44px; padding: 0 20px; border-radius: 14px; line-height: 44px; border: 2px solid rgba(255,255,255,0.4); background: rgba(20,28,42,0.82); color: #fff; font-size: 18px; font-weight: 800; cursor: pointer; }
+  #home-btn.on { display: block; } #home-btn:active { transform: translateX(-50%) scale(0.95); }
+
+  .overlay { position: fixed; inset: 0; z-index: 30; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 24px; background: linear-gradient(160deg, rgba(28,36,54,0.96), rgba(24,30,48,0.96)); }
+  .overlay.hidden { display: none; }
+  .eyebrow { letter-spacing: 4px; font-weight: 800; color: #8ad6ff; font-size: 14px; }
+  h1 { font-size: clamp(38px,8.5vw,78px); margin: 6px 0; font-weight: 900; background: linear-gradient(90deg,#ff8ab0,#ffd84d,#8ad6ff,#a0f0c0); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .blurb { max-width: 540px; font-size: 18px; line-height: 1.5; opacity: 0.92; }
+  .steps { display: flex; gap: 18px; margin: 18px 0 6px; flex-wrap: wrap; justify-content: center; }
+  .step { background: rgba(20,28,42,0.7); border-radius: 18px; padding: 12px 20px; display: flex; align-items: center; gap: 10px; font-size: 20px; font-weight: 800; }
+  .step .ic { font-size: 34px; }
+  button.big { margin-top: 18px; padding: 15px 44px; border: none; border-radius: 999px; background: linear-gradient(180deg,#6fc8e8,#3b8bb8); color: #052430; font-size: 23px; font-weight: 900; letter-spacing: 1px; cursor: pointer; box-shadow: 0 6px 0 #266a8e; }
+  button.big:active { transform: translateY(4px); box-shadow: 0 2px 0 #266a8e; }
+  button.big.alt { background: linear-gradient(180deg,#9fb6c8,#6f8aa0); box-shadow: 0 6px 0 #4a6072; margin-top: 12px; color:#fff; }
+  #win-big { font-size: 58px; margin: 4px 0; } #win-msg { font-size: 20px; font-weight: 800; }
+
+  #goal-banner { position: fixed; left: 0; right: 0; top: 24%; z-index: 25; display: flex; justify-content: center; opacity: 0; transition: opacity 0.4s; pointer-events: none; }
+  #goal-banner.show { opacity: 1; } #goal-banner .step { font-size: 26px; } #goal-banner .step .ic { font-size: 44px; }
+  #crown-banner { position: fixed; left: 0; right: 0; top: 30%; z-index: 26; display: flex; justify-content: center; opacity: 0; transition: opacity 0.4s, transform 0.4s; transform: translateY(8px); pointer-events: none; }
+  #crown-banner.show { opacity: 1; transform: translateY(0); }
+  #crown-banner .pill { background: linear-gradient(180deg,#ffe78a,#ffba2e); color: #5a3a00; font-weight: 900; font-size: 27px; padding: 14px 28px; border-radius: 999px; box-shadow: 0 10px 28px rgba(0,0,0,0.4); display: flex; align-items: center; gap: 12px; }
+  #crown-banner .pill .ic { font-size: 40px; }
+</style>
+
+
+<noscript><style>
+  #title[data-compact-game-menu]:not(.hidden) { display: block; overflow-y: auto; touch-action: pan-y; }
+  #title .game-script-help { display: block; }
+  #start-btn { display: none; }
+  #title .play-next, #title details { margin-inline: auto; }
+</style></noscript>
+
+</head>
+<body>
+<div id="wrap"><canvas id="c"></canvas></div>
+
+<div id="hud">
+  <div class="card" id="score-card"><div class="label">★ SCORE</div><div class="val" id="hud-score">0</div></div>
+  <div class="card" id="best-card"><div class="label">BIGGEST</div><div class="val" id="hud-best">2</div></div>
+</div>
+<button id="home-btn">🏠 MENU</button>
+<div id="goal-banner"><div class="step"><span class="ic">💎</span><span>Combine matching gems!</span></div></div>
+<div id="crown-banner"><div class="pill"><span class="ic">👑</span><span>CROWN GEM! Keep merging!</span></div></div>
+
+<div class="overlay" id="title" data-compact-game-menu>
+  <div class="eyebrow">THE GEM VAULT</div>
+  <h1>GEM MERGE</h1>
+  <p class="blurb">Drag, swipe or use the arrow keys to slide the gems. Two 2s make a 4. Reach 256 to earn a Crown, then keep playing.</p>
+  <div class="steps">
+    <div class="step"><span class="ic">↔️</span><span>Slide the board</span></div>
+    <div class="step"><span class="ic">💎</span><span>Match equal gems</span></div>
+  </div>
+  <p class="game-script-help" hidden>Turn on JavaScript and reload to play. You can also browse the games below.</p>
+  <button class="big" id="start-btn">▶ START</button>
+
+  <!-- Related games:start -->
+  
+  <!-- Related games:end -->
+</div>
+
+<div class="overlay hidden" id="win">
+  <div class="eyebrow" id="win-title">NICE MERGING!</div>
+  <div id="win-big">💎</div>
+  <div id="win-msg"></div>
+  <div id="win-best" style="font-size:18px;font-weight:800;margin:6px 0 2px;opacity:0.9;"></div>
+  <button class="big" id="again-btn">PLAY AGAIN</button>
+  <button class="big alt" id="win-home-btn">🏠 MENU</button>
+</div>
+
+<script>
+// =====================================================================
+// Gem Merge  (single file, no deps): the 2048 mechanic re-skinned to
+// merging gems, tuned for kids (reachable Crown target). Turn-based, so
+// move() is the whole logic and it is fully eval-able headless. _gm hooks.
+// =====================================================================
+(function () {
+  const canvas = document.getElementById('c'); const ctx = canvas.getContext('2d');
+  const N = 4;                                   // 4x4 grid
+  const WIN = 256;                               // reach the Crown gem to win (then keep going)
+  // gem value -> color (and the top is a crown)
+  const TIER = { 2:'#ff7aa2', 4:'#ff9a52', 8:'#ffd23a', 16:'#7ad06a', 32:'#4ec9b0', 64:'#4ab0ff', 128:'#9a7aff', 256:'#ffcf4d', 512:'#ff5a8a', 1024:'#42e0c0', 2048:'#ffe070' };
+
+  let _seed = 11; function srand(){ _seed=(_seed*1664525+1013904223)>>>0; return _seed/4294967296; } function seed(s){ _seed=(s>>>0)||1; }
+
+  // ---- state ---------------------------------------------------------
+  let started=false, over=false, won=false, score=0, biggest=2;
+  let grid = [];                                 // N*N values (0 empty)
+  let pops = [];                                 // {r,c,t} spawn/merge pop animations
+  function idx(r,c){ return r*N+c; }
+  function emptyCells(){ const e=[]; for(let i=0;i<N*N;i++) if(grid[i]===0) e.push(i); return e; }
+  function spawn(){ const e=emptyCells(); if(!e.length) return; const i=e[(srand()*e.length)|0]; grid[i]=(srand()<0.9?2:4); const r=(i/N)|0,c=i%N; pops.push({r,c,t:0.18}); }
+  function reset(sd){ if(sd!=null) seed(sd); grid=new Array(N*N).fill(0); score=0; biggest=2; over=false; won=false; pops=[]; spawn(); spawn(); recomputeBiggest(); }
+  function recomputeBiggest(){ biggest=Math.max(2,...grid); }
+
+  // ---- one move (the entire game logic; used live AND headless) ------
+  // dir: 'left'|'right'|'up'|'down'. Returns true if the board changed.
+  function move(dir){
+    if(!started || over) return false;
+    const before = grid.join(',');
+    const lines = [];
+    for(let i=0;i<N;i++){ const line=[]; for(let j=0;j<N;j++){
+      let r,c; if(dir==='left'){r=i;c=j;} else if(dir==='right'){r=i;c=N-1-j;} else if(dir==='up'){r=j;c=i;} else {r=N-1-j;c=i;}
+      line.push(idx(r,c)); } lines.push(line); }
+    for(const line of lines){
+      let vals = line.map(i=>grid[i]).filter(v=>v!==0);   // compact toward the front
+      for(let k=0;k<vals.length-1;k++){ if(vals[k]===vals[k+1]){ vals[k]*=2; score+=vals[k]; vals.splice(k+1,1); } }  // merge once
+      for(let k=0;k<line.length;k++){ grid[line[k]] = vals[k] || 0; }
+    }
+    const changed = grid.join(',') !== before;
+    if(changed){ // mark merged cells for a pop, spawn a new gem
+      spawn(); recomputeBiggest(); updateHud(); blip(420+Math.min(score,2000)*0.05,0.05);
+      if(biggest>=WIN && !won){ won=true; showWinBanner(); }   // celebrate the Crown, but keep playing (design: reach Crown then keep going)
+      if(!canMove()){ finish('BOARD FULL', biggest>=WIN?'👑':biggest, 'biggest gem: '+biggest); }
+    }
+    return changed;
+  }
+  function canMove(){ if(emptyCells().length) return true;
+    for(let r=0;r<N;r++) for(let c=0;c<N;c++){ const v=grid[idx(r,c)]; if(c+1<N && grid[idx(r,c+1)]===v) return true; if(r+1<N && grid[idx(r+1,c)]===v) return true; } return false; }
+  function finish(title,big,msg){ window.KiddoMetrics?.end("finished");  over=true; started=false; document.getElementById('hud').classList.remove('on'); document.getElementById('home-btn').classList.remove('on');
+    document.getElementById('win-title').textContent=title; document.getElementById('win-big').textContent=big; document.getElementById('win-big').style.color=(typeof big==='number')?'#ffd84d':'#fff';
+    document.getElementById('win-msg').textContent=msg;
+    // Persistent bests: top score + biggest gem ever merged.
+    try {
+      const ps = parseInt(localStorage.getItem('gm_best_score') || '0', 10);
+      const pt = parseInt(localStorage.getItem('gm_best_tile') || '0', 10);
+      const el = document.getElementById('win-best');
+      const newScore = score > ps, newTile = biggest > pt;
+      if (newScore) localStorage.setItem('gm_best_score', String(score));
+      if (newTile) localStorage.setItem('gm_best_tile', String(biggest));
+      if ((newScore && ps > 0) || (newTile && pt > 0)) {
+        el.innerHTML = '⭐ NEW BEST! ⭐';
+        el.style.color = '#ffd84d';
+      } else if (ps > 0 || pt > 0) {
+        el.innerHTML = 'Best: ' + Math.max(ps, score) + ' · biggest gem ' + Math.max(pt, biggest);
+        el.style.color = '';
+      } else { el.innerHTML = ''; }
+    } catch (e) {}
+    document.getElementById('win').classList.remove('hidden'); }
+
+  // ---- audio ---------------------------------------------------------
+  let actx=null; function blip(f,d){ try{ if(!actx) actx=new (window.AudioContext||window.webkitAudioContext)(); const t0=actx.currentTime; const o=actx.createOscillator(),g=actx.createGain(); o.type='sine'; o.frequency.value=f; g.gain.setValueAtTime(0.0001,t0); g.gain.exponentialRampToValueAtTime(0.1,t0+0.01); g.gain.exponentialRampToValueAtTime(0.0001,t0+d); o.connect(g); g.connect(actx.destination); o.start(t0); o.stop(t0+d+0.02);}catch(e){} }
+
+  // ---- layout + draw -------------------------------------------------
+  let W=0,H=0,dpr=1, board=0, cell=0, ox=0, oy=0, pad=10;
+  function layout(){ dpr=Math.min(window.devicePixelRatio||1,2); W=window.innerWidth; H=window.innerHeight;
+    canvas.style.width=W+'px'; canvas.style.height=H+'px'; canvas.width=Math.floor(W*dpr); canvas.height=Math.floor(H*dpr); ctx.setTransform(dpr,0,0,dpr,0,0);
+    board=Math.min(W-40, H-150, 440); cell=(board-pad*(N+1))/N; ox=(W-board)/2; oy=(H-150-board)/2+75; }
+  window.addEventListener('resize', layout); layout();
+  function roundRect(x,y,w,h,r){ r=Math.min(r,w/2,h/2); ctx.beginPath(); ctx.moveTo(x+r,y); ctx.arcTo(x+w,y,x+w,y+h,r); ctx.arcTo(x+w,y+h,x,y+h,r); ctx.arcTo(x,y+h,x,y,r); ctx.arcTo(x,y,x+w,y,r); ctx.closePath(); }
+
+  function draw(dt){
+    ctx.clearRect(0,0,W,H); ctx.fillStyle='#1d2433'; ctx.fillRect(0,0,W,H);
+    // board frame
+    ctx.fillStyle='#2a3346'; roundRect(ox,oy,board,board,16); ctx.fill();
+    for(let r=0;r<N;r++) for(let c=0;c<N;c++){ const x=ox+pad+c*(cell+pad), y=oy+pad+r*(cell+pad);
+      ctx.fillStyle='rgba(255,255,255,0.05)'; roundRect(x,y,cell,cell,10); ctx.fill();
+      const v=grid[idx(r,c)]; if(!v) continue;
+      // pop scale animation
+      let sc=1; for(const p of pops){ if(p.r===r&&p.c===c){ sc=1+0.18*Math.max(0,p.t/0.18); } }
+      const cw=cell*sc, ch=cell*sc, cxp=x+(cell-cw)/2, cyp=y+(cell-ch)/2;
+      ctx.fillStyle=TIER[v]||'#ffe070'; roundRect(cxp,cyp,cw,ch,10); ctx.fill();
+      ctx.fillStyle='rgba(255,255,255,0.22)'; roundRect(cxp,cyp,cw,ch*0.42,10); ctx.fill();
+      // label
+      ctx.fillStyle = v<=8 ? 'rgba(40,30,40,0.9)' : '#fff';
+      const fs = v>=1024?cell*0.26:v>=128?cell*0.32:cell*0.4;
+      ctx.font=`900 ${fs}px "Trebuchet MS",sans-serif`; ctx.textAlign='center'; ctx.textBaseline='middle';
+      ctx.fillText(v>=WIN?'👑':String(v), x+cell/2, y+cell/2+1);
+    }
+    // tick pop timers
+    for(let i=pops.length-1;i>=0;i--){ pops[i].t-=dt; if(pops[i].t<=0) pops.splice(i,1); }
+  }
+
+  // ---- HUD / flow ----------------------------------------------------
+  function updateHud(){ document.getElementById('hud-score').textContent=score; document.getElementById('hud-best').textContent=biggest; }
+  function showGoalBanner(){ const b=document.getElementById('goal-banner'); b.classList.add('show'); setTimeout(()=>b.classList.remove('show'),2400); }
+  function showWinBanner(){ window.KiddoMetrics?.event("stage-clear");  const b=document.getElementById('crown-banner'); b.classList.add('show'); setTimeout(()=>b.classList.remove('show'),2600); }
+  function startGame(){ window.KiddoMetrics?.start("default");  reset((Math.random()*1e9)>>>0); started=true;
+    document.getElementById('title').classList.add('hidden'); document.getElementById('win').classList.add('hidden');
+    document.getElementById('hud').classList.add('on'); document.getElementById('home-btn').classList.add('on'); updateHud(); showGoalBanner(); }
+  function goHome(){ window.KiddoMetrics?.leave();  started=false; over=false; won=false; document.getElementById('hud').classList.remove('on'); document.getElementById('home-btn').classList.remove('on'); document.getElementById('win').classList.add('hidden'); document.getElementById('title').classList.remove('hidden'); }
+
+  // ---- input ---------------------------------------------------------
+  addEventListener('keydown', e=>{ if(!started) return; let d=null; if(e.key==='ArrowLeft'||e.key==='a')d='left'; else if(e.key==='ArrowRight'||e.key==='d')d='right'; else if(e.key==='ArrowUp'||e.key==='w')d='up'; else if(e.key==='ArrowDown'||e.key==='s')d='down'; if(d){ e.preventDefault(); move(d); } });
+  let drag = null;
+  canvas.addEventListener('pointerdown', event => {
+    if (!started || !event.isPrimary || event.button !== 0) return;
+    drag = { id: event.pointerId, x: event.clientX, y: event.clientY };
+    canvas.setPointerCapture(event.pointerId);
+  });
+  canvas.addEventListener('pointerup', event => {
+    if (!drag || drag.id !== event.pointerId) return;
+    const dx = event.clientX - drag.x;
+    const dy = event.clientY - drag.y;
+    drag = null;
+    if (Math.hypot(dx, dy) < 24) return;
+    if (Math.abs(dx) > Math.abs(dy)) move(dx > 0 ? 'right' : 'left');
+    else move(dy > 0 ? 'down' : 'up');
+  });
+  function cancelDrag(event) {
+    if (drag && drag.id === event.pointerId) drag = null;
+  }
+  canvas.addEventListener('pointercancel', cancelDrag);
+  canvas.addEventListener('lostpointercapture', cancelDrag);
+  document.getElementById('start-btn').addEventListener('click', startGame);
+  document.getElementById('again-btn').addEventListener('click', startGame);
+  document.getElementById('home-btn').addEventListener('click', goHome);
+  document.getElementById('win-home-btn').addEventListener('click', goHome);
+
+  // ---- main loop (draw + pop anim only; logic is in move) ------------
+  let lastT=0; function tick(now){ const dt=lastT?Math.min((now-lastT)/1000,0.05):0; lastT=now; draw(dt); requestAnimationFrame(tick); } requestAnimationFrame(tick);
+
+  // ---- debug hooks (headless evals) ---------------------------------
+  window._gm = {
+    get state(){ return { started, over, won, score, biggest, WIN, full: emptyCells().length===0, canMove: canMove() }; },
+    N, WIN, seed,
+    forceStart(sd){ reset(sd); started=true; document.getElementById('title').classList.add('hidden'); document.getElementById('win').classList.add('hidden'); document.getElementById('hud').classList.add('on'); document.getElementById('home-btn').classList.add('on'); updateHud(); },
+    goHome, move,
+    board(){ return grid.slice(); },           // debug reveal for a solver
+    setBoard(arr){ grid=arr.slice(); recomputeBiggest(); over=false; },   // scenario setup for merge unit tests
+    render(){ draw(0); },
+    sample(){ const sw=32,sh=18; const t=document.createElement('canvas'); t.width=sw; t.height=sh; const tc=t.getContext('2d'); tc.drawImage(canvas,0,0,sw,sh); const d=tc.getImageData(0,0,sw,sh).data; let s=0; for(let i=0;i<d.length;i+=4) s+=0.2126*d[i]+0.7152*d[i+1]+0.0722*d[i+2]; return s/(sw*sh)/255; },
+    winVisible(){ return !document.getElementById('win').classList.contains('hidden'); },
+  };
+})();
+</script>
+
+<script>try{GH.ready()}catch(e){}</script>
+</body>
+</html>

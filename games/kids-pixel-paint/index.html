@@ -1,0 +1,498 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<script src="../_shared/gh.js"></script><script src="../_shared/kidshim.js"></script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Pixel Paint</title>
+
+<style>
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #4c1d95;
+    font-family: "Trebuchet MS","Segoe UI",system-ui,sans-serif; color: #fff; user-select: none; -webkit-user-select: none; touch-action: manipulation; }
+  #wrap { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; }
+  canvas { display: block; touch-action: none; }
+  #paint-cell { position: absolute; border: none; padding: 0; background: transparent; pointer-events: none; }
+  #paint-cell:focus { outline: none; }
+  #paint-cell:focus-visible { outline: 3px solid #30144b; outline-offset: -4px; box-shadow: inset 0 0 0 6px #fff; }
+  #title { overflow-y: auto; justify-content: safe center; }
+  /* Keep the first paint action in one place as the Games link loads. */
+  #title .kg-menu-content { display: flex; flex-direction: column; align-items: center; width: 100%; flex-shrink: 0; }
+  #title > * { flex-shrink: 0; }
+  #title .start-row { display: contents; }
+  #title #start-btn { flex-shrink: 0; min-height: 44px; }
+  #title { touch-action: pan-y; }
+  #title .diffs { flex-wrap: nowrap; }
+  #title .diff { min-width: 0; }
+  #key-help { margin: 4px 0; max-width: 36em; font-size: 14px; }
+  #title .related { order: 3; margin-top: 6px; }
+  .related summary { cursor: pointer; }
+  .related nav { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px 14px; max-width: 32em; margin: 6px; }
+  .related a { color: inherit; }
+  button:focus-visible, summary:focus-visible, .related a:focus-visible { outline: 3px solid #fde047; outline-offset: 2px; }
+
+  #hud { position: fixed; top: 14px; left: 14px; right: 14px; z-index: 10; display: none; justify-content: space-between; pointer-events: none; }
+  #hud.on { display: flex; }
+  .card { background: rgba(76,29,149,0.85); border-radius: 16px; padding: 10px 18px; font-weight: 800; line-height: 1.2; box-shadow: 0 4px 14px rgba(0,0,0,0.3); }
+  .card .label { font-size: 11px; letter-spacing: 1.5px; opacity: 0.8; }
+  .card .val { font-size: 26px; } #score-card .val { color: #fcd34d; } #lvl-card .val { color: #c4b5fd; }
+  #lvl-card .lvl { font-size: 11px; opacity: 0.8; }
+
+  #prompt { position: fixed; top: 66px; left: 0; right: 0; z-index: 10; display: none; justify-content: center; pointer-events: none; }
+  #prompt.on { display: flex; }
+  #prompt .tag { background: rgba(76,29,149,0.92); border: 2px solid #c4b5fd; border-radius: 18px; padding: 6px 22px; font-size: 18px; font-weight: 900; color: #fff; }
+
+  #snd-btn { position: fixed; top: 14px; left: 50%; transform: translateX(-50%); z-index: 21; display: none; height: 40px; width: 40px; border-radius: 12px; border: 2px solid rgba(255,255,255,0.3); background: rgba(76,29,149,0.8); color: #fff; font-size: 18px; cursor: pointer; }
+  #snd-btn.on { display: block; }
+  #home-btn { position: fixed; bottom: 14px; left: 50%; transform: translateX(-50%); z-index: 20; display: none; height: 38px; padding: 0 18px; border-radius: 12px; line-height: 34px; border: 2px solid rgba(255,255,255,0.3); background: rgba(76,29,149,0.8); color: #fff; font-size: 15px; font-weight: 800; cursor: pointer; }
+  #home-btn.on { display: block; }
+
+  .overlay { position: fixed; inset: 0; z-index: 30; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 24px; background: linear-gradient(160deg, rgba(76,29,149,0.96), rgba(46,16,101,0.97)); }
+  .overlay.hidden { display: none; }
+  .eyebrow { letter-spacing: 4px; font-weight: 800; color: #c4b5fd; font-size: 14px; }
+  h1 { font-size: clamp(38px,8.5vw,78px); margin: 6px 0; font-weight: 900; background: linear-gradient(90deg,#c4b5fd,#f0abfc,#fcd34d); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .blurb { max-width: 540px; font-size: 18px; line-height: 1.5; opacity: 0.92; }
+  .steps { display: flex; gap: 14px; margin: 18px 0 4px; flex-wrap: wrap; justify-content: center; }
+  .step { background: rgba(76,29,149,0.6); border-radius: 18px; padding: 12px 18px; display: flex; align-items: center; gap: 10px; font-size: 17px; font-weight: 800; }
+  .step .ic { font-size: 30px; }
+  .diffs { display: flex; gap: 12px; margin: 14px 0 4px; flex-wrap: wrap; justify-content: center; }
+  .diff { font: inherit; color: inherit; background: rgba(76,29,149,0.5); border: 2px solid rgba(255,255,255,0.18); border-radius: 16px; padding: 12px 22px; font-weight: 800; cursor: pointer; }
+  .diff .sub { display: block; font-size: 11px; opacity: 0.7; font-weight: 600; }
+  .diff.sel { border-color: #c4b5fd; box-shadow: 0 0 16px rgba(196,181,253,0.6); }
+  button.big { margin-top: 16px; padding: 15px 44px; border: none; border-radius: 999px; background: linear-gradient(180deg,#a78bfa,#7c3aed); color: #fff; font-size: 23px; font-weight: 900; letter-spacing: 1px; cursor: pointer; box-shadow: 0 6px 0 #5b21b6; }
+  button.big:active { transform: translateY(4px); box-shadow: 0 2px 0 #5b21b6; }
+  button.big.alt { background: linear-gradient(180deg,#f0abfc,#c026d3); box-shadow: 0 6px 0 #86198f; margin-top: 12px; }
+  #win-big { font-size: 56px; font-weight: 900; color: #fcd34d; margin: 4px 0; } #win-msg { font-size: 20px; font-weight: 800; }
+
+  #toast { position: fixed; left: 0; right: 0; top: 22%; z-index: 25; display: flex; justify-content: center; opacity: 0; transition: opacity 0.35s; pointer-events: none; }
+  #toast.show { opacity: 1; } #toast .pill { background: linear-gradient(180deg,#ede9fe,#c4b5fd); color: #3b0764; font-weight: 900; font-size: 22px; padding: 12px 24px; border-radius: 999px; display: flex; align-items: center; gap: 10px; box-shadow: 0 8px 22px rgba(0,0,0,0.4); }
+  #toast .pill .ic { font-size: 30px; }
+  #prompt, #toast { top: calc(50% + min(27.75vw, 18vh)); transform: translateY(-50%); }
+  #prompt .tag { padding: 2px 9px; font-size: 14px; }
+  #toast .pill { padding: 3px 9px; font-size: 15px; }
+  #toast .pill .ic { font-size: 19px; }
+  body:has(#toast.show) #prompt { visibility: hidden; }
+  body:has(#hud.on) .kg-back { top: auto; bottom: 14px; }
+  #snd-btn { left: auto; right: 14px; top: auto; bottom: 14px; transform: none; }
+  #title .diff .sub { max-width: 130px; }
+  @media (max-width: 400px), (max-height: 480px) {
+    #title { padding: 10px 14px; }
+    #title h1 { font-size: 36px; margin: 3px 0; }
+    #title .blurb { margin: 4px 0; font-size: 15px; line-height: 1.3; }
+    #title .steps, #title .diffs { gap: 6px; margin: 6px 0 2px; }
+    #title .step { padding: 3px 8px; font-size: 14px; }
+    #title .step .ic { font-size: 20px; }
+    #title .diff { padding: 7px 10px; }
+    #start-btn { margin-top: 6px; padding: 8px 36px; }
+  }
+  @media (orientation: landscape) and (max-height: 480px) {
+    #title.overlay:has(> nav.play-next) { padding-top: 8px; }
+    #title .kg-menu-content > .eyebrow { display: none; }
+    #title.overlay .kg-menu-content > h1 { font-size: 30px; line-height: 1; margin: 1px 0; }
+    #title .kg-menu-content > .steps { display: none; }
+    #title.overlay .kg-menu-content > .blurb { font-size: 14px; line-height: 1.2; margin: 2px 0; }
+    #title.overlay .kg-menu-content .diffs { margin: 3px 0; }
+    #title.overlay .kg-menu-content .diff { padding: 3px 8px; min-height: 44px; }
+    #title #key-help { margin: 2px 0; }
+    body:has(#hud.on) .kg-back { top: 10px; bottom: auto; left: 57%; }
+    #snd-btn { top: 7px; bottom: auto; right: 10px; }
+    #hud { top: 20%; left: 56%; right: 10px; }
+    #hud .card { padding: 5px 8px; border-radius: 10px; }
+    #hud .val { font-size: 20px; }
+    #prompt { left: 56%; top: 44%; }
+    #toast { left: 56%; top: 73%; }
+    #home-btn { left: 78%; bottom: 9px; }
+  }
+  /* Reserve the final row before the deferred sharing control appears. */
+  #title .play-next { display: grid; grid-template-rows: auto auto minmax(44px, auto); }
+  #title .play-next > div > button {
+    min-height: 44px; padding: 0 4px; border: 0; background: transparent; color: inherit;
+    font: 800 14px/1.4 Nunito, system-ui, sans-serif;
+    text-decoration: underline; text-underline-offset: 3px; cursor: pointer;
+  }
+  #title .play-next > div > button:focus-visible { outline: 3px solid #fde68a; }
+</style>
+
+
+<noscript><style>
+  #title .start-row, #title .diffs, #key-help, #title .steps, #snd-btn { display: none; }
+</style></noscript>
+
+</head>
+<body>
+<div id="wrap"><canvas id="c"></canvas><button type="button" id="paint-cell" aria-describedby="key-help" hidden> </button></div>
+
+<div id="hud">
+  <div class="card" id="score-card"><div class="label">★ PICTURES</div><div class="val"><span id="hud-score">0</span>/<span id="hud-goal">4</span></div></div>
+  <div class="card" id="lvl-card"><div class="label">PAINTED</div><div class="val" id="hud-done">0/0</div><div class="lvl" id="hud-lvl">level 1</div></div>
+</div>
+<div id="prompt"><div class="tag">Paint pots</div></div>
+<button id="snd-btn">🔊</button>
+<button id="home-btn">🏠 MENU</button>
+<div id="toast"><div class="pill"><span class="ic">🎨</span><span id="toast-text">Paint by number!</span></div></div>
+
+<div class="overlay" id="title">
+  <div class="kg-menu-content">
+  <div class="eyebrow">COLOR BY NUMBER</div>
+  <h1>PIXEL PAINT</h1>
+  <p class="blurb">Pick a numbered paint pot and tap the matching squares. On the flower, pick yellow pot 2 and paint the 2s in the middle. Fill every numbered square to reveal the picture.</p>
+  <div class="steps">
+    <div class="step"><span class="ic">🎨</span><span>pick a color</span></div>
+    <div class="step"><span class="ic">🔢</span><span>tap its numbers</span></div>
+    <div class="step"><span class="ic">🖼️</span><span>reveal the picture</span></div>
+  </div>
+  <p id="key-help">Keyboard: press a pot’s number, move with the arrows, and paint with Enter or Space.</p>
+  <div class="diffs">
+    <button type="button" class="diff sel" data-mode="gentle" aria-pressed="true">EASY ART<span class="sub">3 then 4 colors · matching squares outlined</span></button>
+    <button type="button" class="diff" data-mode="brave" aria-pressed="false">BIG ART<span class="sub">4 then 5 colors · no outlines</span></button>
+  </div>
+  <noscript><p class="blurb">Turn on JavaScript and reload to color the picture.</p></noscript>
+  </div>
+  <div class="start-row">
+    <button class="big" id="start-btn">▶ START</button>
+  </div>
+
+<details class="related">
+  <summary>More games</summary>
+  
+</details>
+</div>
+
+<div class="overlay hidden" id="win">
+  <div class="eyebrow" id="win-title">GALLERY OPEN!</div>
+  <div id="win-big">🖼️</div>
+  <div id="win-msg"></div>
+  <div id="win-best" style="font-size:18px;font-weight:800;margin:6px 0 2px;opacity:0.9;"></div>
+  <button class="big" id="again-btn">PLAY AGAIN</button>
+  <button class="big alt" id="win-home-btn">🏠 MENU</button>
+</div>
+
+<script>
+// =====================================================================
+// Pixel Paint (single file, no deps): color-by-number. Each sprite is a
+// small pixel grid where every painted pixel carries a palette number; pick
+// a paint pot (color+number), tap the squares with that number to fill them
+// the right color, and the picture is revealed when every square is correct.
+// Sprites are normalized + validated at load. Adaptive `level` grows the
+// picture size and palette count. Speech for pre-readers. window._pp.
+// =====================================================================
+(function () {
+  const canvas = document.getElementById('c'); const ctx = canvas.getContext('2d');
+  const paintButton = document.getElementById('paint-cell');
+  let cursor = 0;
+  const PW = 480, PH = 740;
+
+  // Each sprite: name, palette (index 1..K -> {color,name}), rows (strings; '.'=empty,
+  // digits = palette index). Rows are normalized to equal width at load.
+  const RAW = [
+    // ---- easy (3 colors) ----
+    { name:'flower', tier:0, pal:{1:['#f472b6','pink'],2:['#fde047','yellow'],3:['#4ade80','green']}, rows:[
+      "...111...", ".1111111.", "111222111", "111222111", ".1111111.", "....3....", "...33....", "....3....", "....3...." ] },
+    { name:'mushroom', tier:0, pal:{1:['#ef4444','red'],2:['#fef3c7','cream'],3:['#a16207','brown']}, rows:[
+      ".11111.", "1121211", "1111111", "1121211", "..333..", "..333.." ] },
+    { name:'balloon', tier:0, pal:{1:['#fb7185','rose'],2:['#fecdd3','pink'],3:['#92400e','string']}, rows:[
+      ".11111.", "1121111", "1111111", "1111111", ".11111.", "...1...", "...3...", "...3..." ] },
+    // ---- mid (4 colors) ----
+    { name:'house', tier:1, pal:{1:['#fbbf24','wall'],2:['#ef4444','roof'],3:['#7c2d12','door'],4:['#7dd3fc','window']}, rows:[
+      "....2....", "...222...", "..22222..", ".2222222.", "222222222", "111111111", "144111441", "111333111", "111333111" ] },
+    { name:'rocket', tier:1, pal:{1:['#e2e8f0','body'],2:['#38bdf8','window'],3:['#ef4444','fin'],4:['#fb923c','fire']}, rows:[
+      "...1...", "..111..", ".11111.", ".11211.", ".11111.", "3111113", "..444..", "...4..." ] },
+    { name:'robot', tier:1, pal:{1:['#94a3b8','metal'],2:['#38bdf8','eye'],3:['#ef4444','light'],4:['#fde047','button']}, rows:[
+      "...3...", ".11111.", ".12121.", ".11111.", "1111111", "1141411", "1111111", "11...11" ] },
+    // ---- hard (5 colors) ----
+    { name:'rainbow', tier:2, pal:{1:['#ef4444','red'],2:['#fb923c','orange'],3:['#fde047','yellow'],4:['#4ade80','green'],5:['#60a5fa','blue']}, rows:[
+      "...11111...", ".112222211.", "11233333211", "12344444321", "23455555432" ] },
+    { name:'cat', tier:2, pal:{1:['#fb923c','fur'],2:['#fdba74','face'],3:['#1e293b','eyes'],4:['#f472b6','nose'],5:['#fcd34d','collar']}, rows:[
+      "1.....1", "11...11", "1111111", "1222221", "1232321", "1224221", "1122211", "1111111", ".55555." ] },
+    { name:'sailboat', tier:2, pal:{1:['#f87171','sail'],2:['#fbbf24','sail2'],3:['#1e293b','mast'],4:['#a16207','hull'],5:['#38bdf8','sea']}, rows:[
+      "...1.2...", "..11.22..", ".111.222.", "1111.2222", "1111.2222", "....3....", ".4444444.", "555555555" ] },
+  ];
+
+  // normalize: pad rows to equal width, build cell lists, validate
+  const SPRITES = RAW.map(sp => {
+    const W = Math.max(...sp.rows.map(r=>r.length));
+    const rows = sp.rows.map(r => r.padEnd(W, '.'));
+    const H = rows.length; const cells = [];
+    for (let y=0;y<H;y++) for (let x=0;x<W;x++){ const ch=rows[y][x]; if(ch!=='.'){ const n=parseInt(ch,10); if(sp.pal[n]) cells.push({ i:y*W+x, x, y, num:n }); } }
+    const nums = [...new Set(cells.map(c=>c.num))].sort((a,b)=>a-b);
+    return { name:sp.name, tier:sp.tier, pal:sp.pal, W, H, cells, nums };
+  });
+
+  const TIERS = { 0:'easy', 1:'mid', 2:'hard' };
+  const LADDER = [0,0,1,1,2,2]; // level -> tier
+  const MODES = {
+    gentle: { startLevel: 0, minLevel: 0, maxLevel: 3, goal: 4 },   // easy + mid
+    brave:  { startLevel: 2, minLevel: 2, maxLevel: 5, goal: 4 },   // mid + hard
+  };
+  const UP_STREAK = 1;
+
+  let _seed = 7; function srand(){ _seed=(_seed*1664525+1013904223)>>>0; return _seed/4294967296; } function seed(s){ _seed=(s>>>0)||1; }
+  const pick = arr => arr[(srand()*arr.length)|0];
+
+  let chosenMode='gentle';
+  let started=false, won=false, over=false;
+  let level=0, cleanStreak=0;
+  let sprite=null, fills={}, selNum=0;   // fills: gridIndex -> filledNumber
+  let score=0, goal=4, mistakes=0;
+  let reveal=0, lastDone=-1, bursts=[];
+
+  let soundOn = true;
+  function speak(text){ if(!soundOn) return; try { const u = new SpeechSynthesisUtterance(String(text)); u.rate = 0.95; u.pitch = 1.05; window.speechSynthesis.cancel(); window.speechSynthesis.speak(u); } catch(e){} }
+  let actx = null;
+  function blip(f, d, delay, type){ if(!soundOn) return; try { if(!actx) actx = new (window.AudioContext||window.webkitAudioContext)(); const t0 = actx.currentTime + (delay||0); const o = actx.createOscillator(), g = actx.createGain(); o.type=type||'sine'; o.frequency.value=f; g.gain.setValueAtTime(0.0001,t0); g.gain.exponentialRampToValueAtTime(0.1,t0+0.01); g.gain.exponentialRampToValueAtTime(0.0001,t0+d); o.connect(g); g.connect(actx.destination); o.start(t0); o.stop(t0+d+0.02); } catch(e){} }
+
+  function band(){ return MODES[chosenMode]; }
+  function tier(){ return LADDER[level]; }
+  function levelUp(){ const bd=band(); if(level<bd.maxLevel){ level=Math.min(bd.maxLevel,level+1); showToast('⭐ Bigger picture!'); blip(720,0.06); blip(1060,0.08,0.06); } }
+
+  function newPicture(){
+    const t=tier(); const pool=SPRITES.filter(s=>s.tier===t);
+    sprite = pick(pool); fills={}; selNum = sprite.nums[0]; cursor=0;
+    reveal=0;
+    document.getElementById('hud-lvl').textContent='level ' + (level+1);
+    updateHud();
+    syncPaintButton();
+    speak('Paint the ' + sprite.name + '.');
+  }
+
+  function cellAt(gridIndex){ return sprite.cells.find(c=>c.i===gridIndex); }
+  function isCorrect(c){ return fills[c.i]===c.num; }
+  function paintedCount(){ let n=0; for(const c of sprite.cells) if(isCorrect(c)) n++; return n; }
+
+  function selectColor(n){ if(sprite.pal[n]){ selNum=n; blip(520+n*40,0.04); } }
+
+  function tapCell(gridIndex){
+    if(over||reveal>0) return;
+    const c=cellAt(gridIndex); if(!c) return;
+    fills[c.i]=selNum;
+    if(selNum===c.num){ blip(600,0.04); } else { window.KiddoMetrics?.setback?.("answer"); mistakes++; blip(220,0.08,0,'triangle'); }
+    updateHud();
+    if(sprite.cells.every(isCorrect)) pictureDone();
+  }
+
+  function pictureDone(){ window.KiddoMetrics?.event("stage-clear");
+    reveal=0.001; bursts=[]; for(let q=0;q<3;q++) bursts.push({ x:0.3+0.2*q, t:0 });
+    score++; cleanStreak++; blip(680,0.09); blip(1020,0.11,0.08); showToast('🎉 ' + sprite.name + '!'); speak('You painted the ' + sprite.name + '!');
+    updateHud();
+  }
+  function afterReveal(){
+    if(cleanStreak>=UP_STREAK){ cleanStreak=0; levelUp(); }
+    if(score>=goal){ finishWin(); return; }
+    newPicture();
+  }
+
+  function startRun(){
+    const bd=band(); level=bd.startLevel; cleanStreak=0;
+    score=0; mistakes=0; goal=bd.goal; won=false; over=false; bursts=[];
+    newPicture();
+  }
+
+  function update(dt){
+    if(!started||over) return;
+    for (let i=bursts.length-1;i>=0;i--){ bursts[i].t+=dt; if(bursts[i].t>0.6) bursts.splice(i,1); }
+    if(reveal>0){ reveal+=dt; if(reveal>0.9){ reveal=0; afterReveal(); } }
+  }
+
+  function finishWin(){ window.KiddoMetrics?.end("win");
+    const returnFocus = document.activeElement === paintButton;
+    won=true; over=true; started=false; hideHud();
+    document.getElementById('win-title').textContent='LITTLE ARTIST!';
+    document.getElementById('win-big').textContent='🖼️';
+    document.getElementById('win-msg').textContent='You painted every picture! Wrong taps: ' + mistakes;
+    try { const key='pp_best_'+chosenMode; const prev=localStorage.getItem(key); const prevN=prev===null?null:parseInt(prev,10); const el=document.getElementById('win-best');
+      if (prevN===null||mistakes<prevN){ localStorage.setItem(key,String(mistakes)); el.innerHTML=prevN===null?'':'⭐ NEW BEST! ⭐'; el.style.color='#fcd34d'; }
+      else { el.innerHTML='Best: '+prevN+' wrong taps'; el.style.color=''; } } catch(e){}
+    document.getElementById('win').classList.remove('hidden');
+    if (returnFocus) document.getElementById('again-btn').focus();
+    blip(760,0.1); blip(990,0.12,0.08); speak('Your gallery is full!');
+  }
+  function hideHud(){ paintButton.hidden=true; ['hud','prompt','home-btn','snd-btn'].forEach(id=>document.getElementById(id).classList.remove('on')); }
+
+  function updateHud(){ document.getElementById('hud-score').textContent=score; document.getElementById('hud-goal').textContent=goal;
+    document.getElementById('hud-done').textContent = paintedCount() + '/' + sprite.cells.length; }
+  function showToast(txt){ const b=document.getElementById('toast'); document.getElementById('toast-text').textContent=txt; b.classList.add('show'); setTimeout(()=>b.classList.remove('show'),1300); }
+
+  // ---- layout + drawing ---------------------------------------------
+  let VW=0, VH=0, dpr=1, scale=1, offX=0, offY=0;
+  function layout(){ dpr=Math.min(window.devicePixelRatio||1,2); VW=window.innerWidth; VH=window.innerHeight;
+    canvas.style.width=VW+'px'; canvas.style.height=VH+'px'; canvas.width=Math.floor(VW*dpr); canvas.height=Math.floor(VH*dpr); ctx.setTransform(dpr,0,0,dpr,0,0);
+    scale=Math.min(VW/PW, VH/PH); offX=(VW-PW*scale)/2; offY=(VH-PH*scale)/2; syncPaintButton(); }
+  window.addEventListener('resize', layout);
+
+  const shortLandscape = matchMedia('(orientation: landscape) and (max-height: 480px)');
+  function gridGeom(){
+    const sideBySide = shortLandscape.matches;
+    const width = sideBySide ? VW * 0.54 / scale : PW - 44;
+    const height = sideBySide ? (VH - 24) / scale : PH * 0.50;
+    const cx = sideBySide ? (VW * 0.28 - offX) / scale : PW / 2;
+    const cy = sideBySide ? (VH / 2 - offY) / scale : PH * 0.37;
+    const cell = Math.min(width / sprite.W, height / sprite.H);
+    return { cell, ox: cx - cell * sprite.W / 2, oy: cy - cell * sprite.H / 2 };
+  }
+  function paletteGeom(){
+    const n = sprite.nums.length;
+    if (shortLandscape.matches) {
+      const sw = Math.min(48, (VW * 0.42 - 12) / n) / scale;
+      return { sw, ox: (VW * 0.78 - offX) / scale - n * sw / 2,
+        oy: (VH * 0.54 - offY) / scale, h: 42 / scale };
+    }
+    const sw = Math.min(72, (PW - 40) / n);
+    return { sw, ox: (PW - sw * n) / 2, oy: PH * 0.74, h: 64 };
+  }
+  function roundRect(x,y,w,h,r){ ctx.beginPath(); ctx.moveTo(x+r,y); ctx.arcTo(x+w,y,x+w,y+h,r); ctx.arcTo(x+w,y+h,x,y+h,r); ctx.arcTo(x,y+h,x,y,r); ctx.arcTo(x,y,x+w,y,r); ctx.closePath(); }
+  function draw(dt){
+    ctx.setTransform(dpr,0,0,dpr,0,0); ctx.clearRect(0,0,VW,VH);
+    const g0=ctx.createLinearGradient(0,0,0,VH); g0.addColorStop(0,'#3b0764'); g0.addColorStop(1,'#4c1d95'); ctx.fillStyle=g0; ctx.fillRect(0,0,VW,VH);
+    ctx.setTransform(dpr*scale,0,0,dpr*scale,offX*dpr,offY*dpr);
+    if(!sprite) return;
+    const g=gridGeom();
+    // paper backing
+    ctx.fillStyle='#faf7ef'; roundRect(g.ox-10,g.oy-10,g.cell*sprite.W+20,g.cell*sprite.H+20,14); ctx.fill();
+    const rv=Math.min(reveal/0.6,1);
+    for(const c of sprite.cells){ const x=g.ox+c.x*g.cell, y=g.oy+c.y*g.cell;
+      const filled = fills[c.i]!=null;
+      if(filled){ ctx.fillStyle=sprite.pal[fills[c.i]][0]; ctx.fillRect(x,y,g.cell,g.cell); }
+      else { ctx.fillStyle='#fff'; ctx.fillRect(x,y,g.cell,g.cell); }
+      // grid line
+      ctx.strokeStyle='rgba(76,29,149,0.18)'; ctx.lineWidth=1; ctx.strokeRect(x+0.5,y+0.5,g.cell-1,g.cell-1);
+      // number (hidden once correct, faded out on reveal)
+      const showNum = !isCorrect(c);
+      if(showNum && rv<1){ ctx.fillStyle = filled ? 'rgba(0,0,0,0.55)' : 'rgba(76,29,149,0.85)'; ctx.font='800 '+(g.cell*0.5|0)+'px "Trebuchet MS",sans-serif'; ctx.textAlign='center'; ctx.textBaseline='middle'; ctx.globalAlpha=1; ctx.fillText(c.num, x+g.cell/2, y+g.cell/2+1); }
+      // gentle hint: outline cells matching the selected color
+      if(chosenMode==='gentle' && !filled && c.num===selNum && reveal===0){ ctx.strokeStyle=sprite.pal[selNum][0]; ctx.lineWidth=2.4; ctx.strokeRect(x+1.5,y+1.5,g.cell-3,g.cell-3); }
+    }
+    // palette
+    const p=paletteGeom();
+    const badgeRadius = shortLandscape.matches ? 11 / scale : 13;
+    const badgeInset = shortLandscape.matches ? 14 / scale : 16;
+    const badgeFont = shortLandscape.matches ? 14 / scale : 18;
+    for(let k=0;k<sprite.nums.length;k++){ const num=sprite.nums[k]; const x=p.ox+k*p.sw, y=p.oy; const sel=(num===selNum);
+      ctx.fillStyle=sprite.pal[num][0]; roundRect(x+5,y+(sel?-6:0),p.sw-10,p.h,12); ctx.fill();
+      if(sel){ ctx.strokeStyle='#fff'; ctx.lineWidth=3.5; roundRect(x+5,y-6,p.sw-10,p.h,12); ctx.stroke(); }
+      ctx.fillStyle='rgba(255,255,255,0.92)'; ctx.beginPath(); ctx.arc(x+p.sw/2,y+(sel?-6:0)+p.h-badgeInset,badgeRadius,0,7); ctx.fill();
+      ctx.fillStyle='#1e1b4b'; ctx.font='900 '+badgeFont+'px "Trebuchet MS",sans-serif'; ctx.textAlign='center'; ctx.textBaseline='middle'; ctx.fillText(num, x+p.sw/2, y+(sel?-6:0)+p.h-badgeInset+1); }
+    // bursts on reveal
+    for (const b of bursts){ const k=b.t/0.6; const cx=PW*b.x, cy=PH*0.34; ctx.fillStyle='#fcd34d'; for(let q=0;q<10;q++){ const ang=q/10*6.28; const r=10+k*60; ctx.globalAlpha=1-k; ctx.beginPath(); ctx.arc(cx+Math.cos(ang)*r,cy+Math.sin(ang)*r,4*(1-k)+1.5,0,7); ctx.fill(); } ctx.globalAlpha=1; }
+  }
+
+  // ---- input --------------------------------------------------------
+  function syncPaintButton(){
+    if (!started || !sprite) return;
+    const c = sprite.cells[cursor];
+    const {cell, ox, oy} = gridGeom();
+    Object.assign(paintButton.style, {
+      left: (offX + (ox + c.x * cell) * scale) + 'px',
+      top: (offY + (oy + c.y * cell) * scale) + 'px',
+      width: (cell * scale) + 'px', height: (cell * scale) + 'px'
+    });
+    const fill = fills[c.i];
+    const status = fill ? 'painted with ' + sprite.pal[fill][1] : 'unpainted';
+    paintButton.setAttribute('aria-label', sprite.name + ', row ' + (c.y + 1) + ', column ' +
+      (c.x + 1) + ', number ' + c.num + ', ' + status + '. Selected pot ' + selNum +
+      ', ' + sprite.pal[selNum][1] + '. Paint square.');
+  }
+  function moveCursor(key){
+    const cells = sprite.cells;
+    if (key === 'ArrowLeft') cursor = Math.max(0, cursor - 1);
+    if (key === 'ArrowRight') cursor = Math.min(cells.length - 1, cursor + 1);
+    if (key === 'ArrowUp' || key === 'ArrowDown') {
+      const current = cells[cursor];
+      const step = key === 'ArrowUp' ? -1 : 1;
+      for (let row = current.y + step; row >= 0 && row < sprite.H; row += step) {
+        const nextRow = cells.filter(c => c.y === row);
+        if (!nextRow.length) continue;
+        const nearest = nextRow.reduce((best, c) =>
+          Math.abs(c.x - current.x) < Math.abs(best.x - current.x) ? c : best);
+        cursor = cells.indexOf(nearest);
+        break;
+      }
+    }
+  }
+  paintButton.addEventListener('keydown', e => {
+    if (!started || e.altKey || e.ctrlKey || e.metaKey) return;
+    if (e.key.startsWith('Arrow')) {
+      e.preventDefault();
+      if (!reveal) moveCursor(e.key);
+    } else if (/^[1-5]$/.test(e.key)) {
+      e.preventDefault();
+      if (!reveal && !e.repeat) selectColor(Number(e.key));
+    } else if (e.key === 'Enter' || e.key === ' ') {
+      e.preventDefault();
+      if (!reveal && !e.repeat) tapCell(sprite.cells[cursor].i);
+    } else return;
+    syncPaintButton();
+  });
+  paintButton.addEventListener('click', () => {
+    if (started) { tapCell(sprite.cells[cursor].i); syncPaintButton(); }
+  });
+  function toLogical(cx,cy){ return { x:(cx-offX)/scale, y:(cy-offY)/scale }; }
+  function onTap(cx,cy){ if(!started||won||over) return; const p=toLogical(cx,cy);
+    // palette?
+    const pg=paletteGeom(); if(p.y>=pg.oy-10 && p.y<=pg.oy+pg.h){ const k=Math.floor((p.x-pg.ox)/pg.sw); if(k>=0&&k<sprite.nums.length){ selectColor(sprite.nums[k]); syncPaintButton(); paintButton.focus({preventScroll:true}); return; } }
+    const g=gridGeom(); const gx=Math.floor((p.x-g.ox)/g.cell), gy=Math.floor((p.y-g.oy)/g.cell);
+    if(gx<0||gx>=sprite.W||gy<0||gy>=sprite.H) return;
+    const index = sprite.cells.findIndex(c => c.i === gy*sprite.W+gx);
+    if(index<0) return;
+    cursor=index; tapCell(sprite.cells[cursor].i); syncPaintButton(); paintButton.focus({preventScroll:true}); }
+  canvas.addEventListener('mousedown', e=>onTap(e.clientX,e.clientY));
+  canvas.addEventListener('touchstart', e=>{ e.preventDefault(); const t=e.touches[0]; onTap(t.clientX,t.clientY); }, {passive:false});
+
+  // ---- flow ---------------------------------------------------------
+  function startGame(event){ window.KiddoMetrics?.start(chosenMode);  try{ if(!actx) actx=new (window.AudioContext||window.webkitAudioContext)(); }catch(e){}
+    started=true; layout(); startRun();
+    document.getElementById('title').classList.add('hidden'); document.getElementById('win').classList.add('hidden');
+    ['hud','prompt','home-btn','snd-btn'].forEach(id=>document.getElementById(id).classList.add('on'));
+    paintButton.hidden=false;
+    if (event && event.detail===0) paintButton.focus({preventScroll:true});
+  }
+  function goHome(event){ window.KiddoMetrics?.leave();  started=false; won=false; over=false; hideHud(); document.getElementById('win').classList.add('hidden'); document.getElementById('title').classList.remove('hidden');
+    if (event && event.detail===0) document.querySelector('.diff.sel').focus();
+  }
+
+  const modes = document.querySelectorAll('.diff');
+  modes.forEach(button => button.addEventListener('click', () => {
+    chosenMode = button.dataset.mode;
+    modes.forEach(other => {
+      other.classList.toggle('sel', other === button);
+      other.setAttribute('aria-pressed', String(other === button));
+    });
+  }));
+  // A held paint or menu key must not activate the next screen as focus moves.
+  document.addEventListener('keydown', e => {
+    if (e.repeat && (e.key === 'Enter' || e.key === ' ') && e.target.tagName === 'BUTTON') e.preventDefault();
+  });
+  document.getElementById('start-btn').addEventListener('click', startGame);
+  document.getElementById('again-btn').addEventListener('click', startGame);
+  document.getElementById('home-btn').addEventListener('click', goHome);
+  document.getElementById('win-home-btn').addEventListener('click', goHome);
+  document.getElementById('snd-btn').addEventListener('click', () => { soundOn=!soundOn; document.getElementById('snd-btn').textContent=soundOn?'🔊':'🔇'; if(!soundOn){ try{ window.speechSynthesis.cancel(); }catch(e){} } });
+
+  let lastT=0; function tick(now){ const dt=lastT?Math.min((now-lastT)/1000,0.05):0; lastT=now; update(dt); if(VW) draw(dt); requestAnimationFrame(tick); }
+  layout(); requestAnimationFrame(tick);
+
+  // ---- debug hooks --------------------------------------------------
+  window._pp = {
+    get state(){ return { started, won, over, mode: chosenMode, level, minLevel: band().minLevel, maxLevel: band().maxLevel,
+      sprite: sprite&&sprite.name, tier: sprite&&sprite.tier, colors: sprite&&sprite.nums.length, cells: sprite&&sprite.cells.length,
+      painted: sprite?paintedCount():0, selNum, score, goal, mistakes, revealing: reveal>0 }; },
+    SPRITES: SPRITES.map(s=>({ name:s.name, tier:s.tier, W:s.W, H:s.H, cells:s.cells.length, colors:s.nums.length, nums:s.nums })),
+    LADDER, MODES, seed, setMode(m){ chosenMode=m; },
+    forceStart(m, sd){ if(m) chosenMode=m; if(sd!=null) seed(sd); startGame(); },
+    cellData(){ return sprite.cells.map(c=>({ i:c.i, num:c.num, filled:fills[c.i]!=null?fills[c.i]:0, correct:isCorrect(c) })); },
+    palette(){ return sprite.nums.slice(); },
+    selectColor, tapIndex(i){ return tapCell(i); },
+    // headless helper: paint the whole picture correctly
+    solve(){ for(const n of sprite.nums){ selectColor(n); for(const c of sprite.cells) if(c.num===n) tapCell(c.i); } },
+    validateSprites(){ const bad=[]; for(const s of SPRITES){ for(const c of s.cells){ if(!s.pal[c.num]) bad.push(s.name+':'+c.num); if(c.i!==c.y*s.W+c.x) bad.push(s.name+':idx'); } if(s.nums.length<2) bad.push(s.name+':fewcolors'); } return bad; },
+    step(dt){ update(dt||1/60); },
+    goHome, setSound(v){ soundOn=!!v; },
+    render(){ if(VW) draw(0); },
+    sample(){ const sw=32,sh=20; const t=document.createElement('canvas'); t.width=sw; t.height=sh; const tc=t.getContext('2d'); tc.drawImage(canvas,0,0,sw,sh); const d=tc.getImageData(0,0,sw,sh).data; let s=0; for(let i=0;i<d.length;i+=4) s+=0.2126*d[i]+0.7152*d[i+1]+0.0722*d[i+2]; return s/(sw*sh)/255; },
+    winVisible(){ return !document.getElementById('win').classList.contains('hidden'); },
+  };
+})();
+</script>
+
+<script>try{GH.ready()}catch(e){}</script>
+</body>
+</html>

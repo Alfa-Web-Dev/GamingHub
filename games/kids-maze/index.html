@@ -1,0 +1,1711 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<script src="../_shared/gh.js"></script><script src="../_shared/kidshim.js"></script>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" />
+<title>Star Hedge Maze</title>
+
+<style>
+  html, body {
+    margin: 0; padding: 0; overflow: hidden; height: 100%;
+    background: #bcd9c4;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    color: #fff; user-select: none; -webkit-user-select: none; touch-action: none;
+  }
+  canvas { display: block; }
+
+  /* ===== HUD ===== */
+  #hud {
+    position: fixed; top: 16px; left: 16px; right: 16px;
+    display: flex; justify-content: space-between; align-items: flex-start;
+    pointer-events: none; z-index: 10; opacity: 0; transition: opacity 0.3s;
+  }
+  #hud.visible { opacity: 1; }
+  .hud-card {
+    background: rgba(40, 56, 46, 0.7);
+    padding: 12px 18px; border-radius: 16px;
+    font-weight: 800; line-height: 1.3;
+    box-shadow: 0 4px 14px rgba(0,0,0,0.25);
+    backdrop-filter: blur(6px);
+  }
+  .hud-card .label { font-size: 11px; opacity: 0.8; letter-spacing: 1.5px; }
+  .hud-card .value { font-size: 26px; }
+  #star-card .value { color: #ffd84d; }
+  #star-card .value .total { color: #fff; opacity: 0.6; font-size: 18px; }
+  #timer-card .value { color: #aee3c0; }
+
+  /* ===== Goal banner (start-of-game, picture-first for young kids) ===== */
+  #goal-banner {
+    position: fixed; left: 0; right: 0; top: 34%;
+    display: flex; flex-direction: column; align-items: center; gap: 18px;
+    pointer-events: none; z-index: 40; opacity: 0;
+    transition: opacity 0.4s ease;
+  }
+  #goal-banner.show { opacity: 1; }
+  .goal-step {
+    display: flex; align-items: center; gap: 18px;
+    background: rgba(40, 56, 46, 0.82);
+    padding: 18px 34px; border-radius: 26px;
+    box-shadow: 0 6px 22px rgba(0,0,0,0.35);
+    backdrop-filter: blur(6px);
+    font-size: 34px; font-weight: 900; color: #fff; letter-spacing: 0.5px;
+  }
+  .goal-step .gi { font-size: 52px; line-height: 1; }
+  .goal-step .gnum { color: #ffd84d; }
+  .goal-step .garrow { font-size: 26px; opacity: 0.7; }
+
+  /* ===== Gate-open toast (fires when the last star is collected) ===== */
+  #gate-toast {
+    position: fixed; left: 50%; top: 22%; transform: translateX(-50%) scale(0.8);
+    display: flex; align-items: center; gap: 16px;
+    background: rgba(34, 70, 50, 0.92);
+    border: 3px solid #8af0c0;
+    padding: 16px 30px; border-radius: 24px;
+    font-size: 30px; font-weight: 900; color: #fff; letter-spacing: 0.5px;
+    box-shadow: 0 0 30px rgba(138,240,192,0.7);
+    pointer-events: none; z-index: 41; opacity: 0;
+    transition: opacity 0.3s ease, transform 0.3s ease;
+  }
+  #gate-toast.show { opacity: 1; transform: translateX(-50%) scale(1); }
+  #gate-toast .gi { font-size: 44px; line-height: 1; }
+
+  /* ===== Title ===== */
+  #title-screen {
+    position: fixed; inset: 0;
+    background: linear-gradient(150deg, rgba(36,64,48,0.9), rgba(28,52,64,0.9));
+    backdrop-filter: blur(8px);
+    display: flex; flex-direction: column; align-items: center; justify-content: safe center;
+    overflow-y: auto; touch-action: pan-y;
+    z-index: 50; padding: 24px; box-sizing: border-box; text-align: center;
+  }
+  #title-screen > :not(.kg-menu-content) { flex-shrink: 0; }
+  #title-screen h2 {
+    font-size: 16px; margin: 0 0 6px; letter-spacing: 4px;
+    color: #aee3c0; font-weight: 700;
+  }
+  #title-screen h1 {
+    font-size: 58px; margin: 0;
+    background: linear-gradient(135deg, #ffd84d 0%, #ff9e5c 50%, #ffb6d8 100%);
+    -webkit-background-clip: text; background-clip: text;
+    -webkit-text-fill-color: transparent;
+    letter-spacing: 3px; font-weight: 900;
+    text-shadow: 0 8px 30px rgba(0,0,0,0.35);
+  }
+  #title-screen .story {
+    max-width: 460px; font-size: 15px; line-height: 1.6;
+    opacity: 0.92; margin: 18px auto;
+  }
+  #title-screen .story b { color: #ffd84d; }
+  .difficulty {
+    display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; margin: 10px 0 22px; max-width: 100%;
+  }
+  .diff-btn {
+    background: rgba(255,255,255,0.08);
+    border: 2px solid rgba(255,255,255,0.25);
+    border-radius: 14px; padding: 12px 20px;
+    cursor: pointer; font-family: inherit; font-weight: 800; color: #fff;
+    font-size: 15px; letter-spacing: 1px;
+    transition: all 0.15s;
+  }
+  #title-screen :focus-visible { outline: 3px solid white; outline-offset: 2px; }
+  @media (max-width: 540px) {
+    .difficulty { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); width: 100%; max-width: 360px; }
+    .diff-btn { padding: 8px 4px; }
+  }
+  .diff-btn.selected {
+    border-color: #ffd84d; background: rgba(255,216,77,0.18);
+    box-shadow: 0 0 18px rgba(255,216,77,0.35);
+  }
+  .diff-btn .sub { font-size: 11px; opacity: 0.7; font-weight: 600; }
+  /* Beginner button: gentle green accent so it reads as the easy/calm choice */
+  .diff-btn.beginner { border-color: rgba(110,216,138,0.55); }
+  .diff-btn.beginner.selected {
+    border-color: #6ed88a; background: rgba(110,216,138,0.2);
+    box-shadow: 0 0 18px rgba(110,216,138,0.4);
+  }
+  /* Home/menu button: bottom-center so it clears the timer (top-right), the
+     star card (top-left), the minimap (top-right), and the touch d-pad
+     (bottom-left). Always reachable while playing. */
+  #home-btn {
+    position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%);
+    height: 48px; padding: 0 22px; border-radius: 16px;
+    border: 2px solid rgba(255,255,255,0.4);
+    background: rgba(40,56,46,0.72);
+    backdrop-filter: blur(6px);
+    color: #fff; font-size: 22px; line-height: 48px;
+    cursor: pointer; z-index: 30; display: none;
+    box-shadow: 0 4px 14px rgba(0,0,0,0.25);
+  }
+  #home-btn.visible { display: block; }
+  #home-btn:active { transform: translateX(-50%) scale(0.95); }
+  @media (pointer: coarse) and (max-width: 430px) {
+    #home-btn { left: auto; right: 12px; transform: none; }
+    #home-btn:active { transform: scale(0.95); }
+  }
+  #start-btn {
+    padding: 18px 52px;
+    background: linear-gradient(180deg, #6fd88a 0%, #3ba85e 100%);
+    color: #0e3a1e; border: none; border-radius: 999px;
+    font-size: 22px; font-weight: 900; cursor: pointer; letter-spacing: 2px;
+    box-shadow: 0 8px 0 #246e3a, 0 18px 28px rgba(0,0,0,0.35);
+  }
+  #start-btn:active { transform: translateY(5px); box-shadow: 0 3px 0 #246e3a; }
+  .controls-hint { font-size: 12px; opacity: 0.62; margin-top: 18px; letter-spacing: 1px; }
+  .title-steps { display: flex; gap: 12px; margin: 14px auto 2px; flex-wrap: wrap; justify-content: center; }
+  .title-step {
+    background: rgba(255,255,255,0.10);
+    border: 2px solid rgba(255,255,255,0.22);
+    border-radius: 16px;
+    padding: 9px 16px;
+    display: flex; align-items: center; gap: 8px;
+    font-size: 14px; font-weight: 800;
+  }
+  .title-step .ic { font-size: 22px; }
+
+  @media (max-width: 540px), (max-height: 440px) {
+    #title-screen { padding: 42px 12px 12px; }
+    #title-screen .kg-menu-content { display: contents; }
+    #title-screen h2 { font-size: 13px; margin-bottom: 2px; }
+    #title-screen h1 { font-size: clamp(26px, 7vw, 38px); letter-spacing: 1px; }
+    #title-screen .story { font-size: 14px; line-height: 1.35; margin: 8px auto; }
+    .title-steps { margin: 4px auto; gap: 4px; }
+    .title-step { padding: 4px 6px; font-size: 12px; gap: 4px; }
+    .title-step .ic { font-size: 16px; }
+    .difficulty { gap: 6px; margin: 8px auto; }
+    #start-btn { padding: 10px 26px; min-height: 44px; }
+    .controls-hint { margin-top: 8px; }
+  }
+  @media (max-height: 440px) {
+    #title-screen .story, #title-screen .title-steps { order: 1; }
+    .difficulty { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); width: min(100%, 520px); }
+    .diff-btn { min-height: 44px; padding: 5px 2px; font-size: 13px; }
+  }
+
+  /* ===== Win screen ===== */
+  #win-screen {
+    position: fixed; inset: 0;
+    background: rgba(28, 52, 40, 0.78); backdrop-filter: blur(10px);
+    display: none; flex-direction: column; align-items: center; justify-content: center;
+    z-index: 60; text-align: center; padding: 24px; box-sizing: border-box;
+  }
+  #win-screen.visible { display: flex; }
+  #win-screen .panel {
+    background: linear-gradient(180deg, #fff 0%, #eafbe9 100%);
+    color: #1c4a2c; padding: 34px 46px; border-radius: 26px;
+    min-width: 300px; box-shadow: 0 30px 80px rgba(0,0,0,0.4);
+    border: 4px solid #ffd84d;
+  }
+  #win-screen h2 {
+    font-size: 38px; font-weight: 900; margin: 0 0 4px;
+    background: linear-gradient(135deg, #3ba85e, #ffd84d);
+    -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent;
+  }
+  #win-screen .win-stars { font-size: 46px; margin: 10px 0; }
+  #win-screen .win-line { font-size: 16px; font-weight: 700; opacity: 0.85; }
+  #win-screen button {
+    margin-top: 20px; padding: 14px 34px;
+    background: linear-gradient(180deg, #6fd88a, #3ba85e);
+    color: #fff; border: none; border-radius: 999px;
+    font-size: 18px; font-weight: 800; cursor: pointer; letter-spacing: 1px;
+    box-shadow: 0 6px 0 #246e3a;
+  }
+  #win-screen button:active { transform: translateY(4px); box-shadow: 0 2px 0 #246e3a; }
+
+  /* ===== Mini-map ===== */
+  #minimap {
+    position: fixed; top: 92px; right: 16px;
+    background: rgba(40, 56, 46, 0.72);
+    border: 2px solid rgba(255,255,255,0.3);
+    border-radius: 12px; padding: 6px;
+    box-shadow: 0 4px 14px rgba(0,0,0,0.25);
+    backdrop-filter: blur(6px);
+    z-index: 11; opacity: 0; transition: opacity 0.3s; display: block;
+  }
+  #hud.visible ~ #minimap { opacity: 1; }
+  #minimap-legend {
+    position: fixed; top: 250px; right: 16px;
+    width: 150px; text-align: center;
+    font-size: 9.5px; font-weight: 700; letter-spacing: 0.3px;
+    color: rgba(255,255,255,0.75);
+    z-index: 11; opacity: 0; transition: opacity 0.3s;
+    text-shadow: 0 1px 3px rgba(0,0,0,0.6);
+  }
+  #hud.visible ~ #minimap-legend { opacity: 1; }
+
+  /* ===== Touch controls ===== */
+  #touch-controls { position: fixed; bottom: 0; left: 0; right: 0; display: none; z-index: 15; }
+  @media (hover: none) and (pointer: coarse) { #touch-controls.visible { display: block; } }
+  .dpad-btn {
+    position: absolute; width: 76px; height: 76px; border-radius: 18px;
+    border: 3px solid rgba(255,255,255,0.6); background: rgba(40,56,46,0.5);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 30px; font-weight: 800; pointer-events: auto; color: #fff;
+    backdrop-filter: blur(4px);
+  }
+  .dpad-btn.active { transform: scale(0.92); background: rgba(110,216,138,0.5); }
+  #tb-up    { bottom: 180px; left: 96px; }
+  #tb-down  { bottom: 24px;  left: 96px; }
+  #tb-left  { bottom: 102px; left: 18px; }
+  #tb-right { bottom: 102px; left: 174px; }
+</style>
+<link rel="modulepreload" href="../../vendor/three-0.160/three.module.min.js">
+<script src="../_shared/three-game-loader.js" data-start="#start-btn" onerror="document.addEventListener('DOMContentLoaded', () => { const button = document.querySelector('#start-btn'); button.textContent = 'Try again'; document.getElementById('maze-load-error').hidden = false; button.onclick = () => location.reload(); })"></script>
+
+
+<style>
+  .flat-maze { display: none; }
+  /* Keep Retry and one playable maze visible, including when the 3D loader itself fails. */
+  #title-screen:has(> [role="status"]:not([hidden])) {
+    padding: 46px 12px 12px;
+  }
+  #title-screen:has(> [role="status"]:not([hidden])) :is(h2, .story, .title-steps, .difficulty, .controls-hint, .kg-related-games, .play-next) {
+    display: none;
+  }
+  #title-screen:has(> [role="status"]:not([hidden])) #start-btn { margin: 12px 0 0; min-height: 44px; }
+  #title-screen > [role="status"], #title-screen noscript { max-width: 28rem; line-height: 1.4; margin: 12px 0 0; }
+  #title-screen > [role="status"]:not([hidden]):not(:has(a)) ~ .flat-maze,
+  #title-screen > [role="status"] a, #title-screen noscript a {
+    display: inline-flex; align-items: center; min-height: 44px; margin-top: 6px;
+    color: #fff1aa; font-weight: bold; text-underline-offset: 3px;
+  }
+</style>
+<noscript><style>
+  #title-screen :is(h2, .difficulty, #start-btn, .controls-hint, .title-steps) { display: none; }
+  #title-screen noscript p { margin: 0; }
+</style></noscript>
+
+
+</head>
+<body>
+
+<!-- Title -->
+<div id="title-screen">
+  <h2>THE ENCHANTED</h2>
+  <h1>STAR HEDGE MAZE</h1>
+  <noscript>
+    <p>Turn on JavaScript and reload to play Star Hedge Maze. The game also needs 3D graphics.</p>
+    
+  </noscript>
+  <p class="story">
+    Deep in the gardens of <b>Ardonia</b> grows a magical hedge maze.
+    Tonight it's full of <b>Star Berries</b>. Help <b>Pip the fox</b>
+    gather every star, then find the <b>glowing gate</b> to escape.
+    If the gnome catches Pip, he can lose a star and keep playing.
+  </p>
+  <div class="title-steps">
+    <div class="title-step"><span class="ic">⭐</span><span>grab every star</span></div>
+    <div class="title-step"><span class="ic">🚪</span><span>escape the gate</span></div>
+    <div class="title-step"><span class="ic">🍄</span><span>no gnome in First Maze</span></div>
+  </div>
+  <div class="difficulty" role="group" aria-label="Maze difficulty">
+    <button type="button" data-mode="first" class="diff diff-btn beginner" data-size="6" data-nognome="1" aria-pressed="false">FIRST MAZE<br><span class="sub">no gnome</span></button>
+    <button type="button" data-mode="small" class="diff diff-btn" data-size="6" aria-pressed="false">SMALL<br><span class="sub">cozy</span></button>
+    <button type="button" data-mode="medium" class="diff diff-btn selected" data-size="9" aria-pressed="true">MEDIUM<br><span class="sub">just right</span></button>
+    <button type="button" data-mode="big" class="diff diff-btn" data-size="12" aria-pressed="false">BIG<br><span class="sub">tricky</span></button>
+  </div>
+  <button id="start-btn">▶ ENTER THE MAZE</button>
+  <p id="maze-load-error" role="status" hidden>The maze couldn’t load. Check your connection and try again.</p>
+  
+
+  <div class="controls-hint">
+    Hold an arrow on screen, or use the arrow keys or WASD, to move Pip.
+  </div>
+  <!-- Related games:start -->
+  
+  <!-- Related games:end -->
+</div>
+
+<!-- HUD -->
+<div id="hud">
+  <div class="hud-card" id="star-card">
+    <div class="label">★ STAR BERRIES</div>
+    <div class="value"><span id="hud-stars">0</span><span class="total"> / <span id="hud-total">0</span></span></div>
+  </div>
+  <div class="hud-card" id="timer-card">
+    <div class="label">TIME</div>
+    <div class="value" id="hud-time">0.0s</div>
+  </div>
+</div>
+
+<!-- Home button (visible only during play; returns to the title screen) -->
+<button id="home-btn" title="Back to menu" aria-label="Back to menu">🏠</button>
+
+<!-- Goal banner (shown ~3.5s at start; picture-first so a pre-reader gets it) -->
+<div id="goal-banner">
+  <div class="goal-step">
+    <span class="gi">⭐</span>
+    <span>Collect&nbsp;<span class="gnum" id="goal-star-count">9</span>&nbsp;stars</span>
+  </div>
+  <div class="goal-step">
+    <span class="gi">🚪</span>
+    <span>Reach the gate!</span>
+  </div>
+</div>
+
+<!-- Gate-open toast -->
+<div id="gate-toast"><span class="gi">🚪</span><span>Gate open! Go to the gate!</span></div>
+
+<!-- Mini-map (top-right) -->
+<canvas id="minimap" width="150" height="150"></canvas>
+<div id="minimap-legend">🦊 you · <span style="color:#ff6a5a">●</span> gnome · <span style="color:#8af0c0">●</span> gate</div>
+
+<!-- Win -->
+<div id="win-screen">
+  <div class="panel">
+    <h2 id="win-title">YOU ESCAPED!</h2>
+    <div class="win-stars" id="win-stars">★★★</div>
+    <div class="win-line" id="win-line">All stars collected!</div>
+    <div class="win-line" style="opacity:0.6;margin-top:6px;">Time: <b id="win-time">0.0s</b></div>
+    <button id="play-again-btn">PLAY AGAIN</button>
+  </div>
+</div>
+
+<!-- Touch -->
+<div id="touch-controls">
+  <div id="tb-up" class="dpad-btn">▲</div>
+  <div id="tb-down" class="dpad-btn">▼</div>
+  <div id="tb-left" class="dpad-btn">◀</div>
+  <div id="tb-right" class="dpad-btn">▶</div>
+</div>
+
+<script>
+// The difficulty picker is usable immediately, even while the 3D engine loads.
+let chosenSize = 9;        // matches the MEDIUM button selected by default
+let chosenNoGnome = false; // set by the "FIRST MAZE" (beginner) button
+document.querySelectorAll('.diff-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    if (document.getElementById('start-btn').disabled) return;
+    document.querySelectorAll('.diff-btn').forEach(choice => {
+      const selected = choice === btn;
+      choice.classList.toggle('selected', selected);
+      choice.setAttribute('aria-pressed', String(selected));
+    });
+    chosenSize = parseInt(btn.dataset.size, 10);
+    chosenNoGnome = btn.dataset.nognome === '1';
+  });
+});
+</script>
+<script type="module">
+window.Kiddo3D?.load(THREE => {
+
+// =====================================================================
+// CONFIG
+// =====================================================================
+let MAZE_COLS = 12;           // set from difficulty
+let MAZE_ROWS = 12;
+const CELL = 6;               // world units per maze cell
+const WALL_T = 0.6;           // hedge thickness
+const WALL_H = 3.3;           // hedge height (lowered so the overhead cam sees over them)
+const MOVE_SPEED = 9;         // units/sec
+const PLAYER_R = 1.0;         // collision radius
+
+// =====================================================================
+// TOON SHADING (shared with the rest of the kiddo-games series)
+// =====================================================================
+const toonGradient = (() => {
+  const c = document.createElement('canvas');
+  c.width = 5; c.height = 1;
+  const ctx = c.getContext('2d');
+  ['#2f2848', '#6a5a8a', '#b0a3a8', '#ead0a8', '#fff5d8'].forEach((col, i) => {
+    ctx.fillStyle = col; ctx.fillRect(i, 0, 1, 1);
+  });
+  const t = new THREE.CanvasTexture(c);
+  t.minFilter = THREE.NearestFilter; t.magFilter = THREE.NearestFilter; t.generateMipmaps = false;
+  return t;
+})();
+function toon(opts) {
+  const { roughness, metalness, ...rest } = opts;
+  return new THREE.MeshToonMaterial({ ...rest, gradientMap: toonGradient });
+}
+
+// =====================================================================
+// THREE.JS SETUP
+// =====================================================================
+const scene = new THREE.Scene();
+scene.fog = new THREE.FogExp2(0xcfe6d4, 0.012);
+
+const camera = new THREE.PerspectiveCamera(55, window.innerWidth / window.innerHeight, 0.1, 600);
+
+const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance', logarithmicDepthBuffer: true });
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+renderer.setSize(window.innerWidth, window.innerHeight);
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFShadowMap;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.0;
+document.body.appendChild(renderer.domElement);
+
+// Sky dome (soft gradient)
+const skyUniforms = {
+  topColor:     { value: new THREE.Color(0x6fa3d8) },
+  horizonColor: { value: new THREE.Color(0xdcebda) },
+  groundColor:  { value: new THREE.Color(0xb8cba8) },
+  scale:        { value: 0.0025 },
+};
+const skyDome = new THREE.Mesh(
+  new THREE.SphereGeometry(400, 32, 16),
+  new THREE.ShaderMaterial({
+    uniforms: skyUniforms, side: THREE.BackSide, depthWrite: false, fog: false,
+    vertexShader: `varying vec3 vW; void main(){ vW=(modelMatrix*vec4(position,1.0)).xyz; gl_Position=projectionMatrix*viewMatrix*vec4(vW,1.0);}`,
+    fragmentShader: `varying vec3 vW; uniform vec3 topColor,horizonColor,groundColor; uniform float scale;
+      void main(){ float h=vW.y*scale; vec3 c; if(h>0.0){c=mix(horizonColor,topColor,clamp(pow(h,0.5),0.0,1.0));} else {c=mix(horizonColor,groundColor,clamp(-h*1.5,0.0,1.0));} gl_FragColor=vec4(c,1.0);} `,
+  })
+);
+skyDome.renderOrder = -1;
+scene.add(skyDome);
+
+// Lighting
+scene.add(new THREE.AmbientLight(0xfff0d6, 0.5));
+const sun = new THREE.DirectionalLight(0xfff2d0, 1.2);
+sun.position.set(40, 80, 30);
+sun.castShadow = true;
+sun.shadow.mapSize.set(2048, 2048);
+sun.shadow.bias = -0.0003;
+scene.add(sun);
+scene.add(new THREE.HemisphereLight(0xdcebda, 0x4a6b3a, 0.5));
+
+// =====================================================================
+// MAZE GENERATION — recursive backtracker (professor-l/mazes pattern)
+// =====================================================================
+// Returns { cells, cols, rows }. Each cell: { x, y, walls:[N,E,S,W], visited }.
+// A wall=false means there's an open passage in that direction.
+function generateMaze(cols, rows) {
+  const cells = [];
+  for (let y = 0; y < rows; y++)
+    for (let x = 0; x < cols; x++)
+      cells.push({ x, y, walls: [true, true, true, true], visited: false });
+  const idx = (x, y) => (x < 0 || y < 0 || x >= cols || y >= rows) ? -1 : y * cols + x;
+  const stack = [];
+  let current = cells[0];
+  current.visited = true;
+  let visited = 1;
+  const total = cols * rows;
+  // N=0, E=1, S=2, W=3
+  const DX = [0, 1, 0, -1], DY = [-1, 0, 1, 0];
+  while (visited < total) {
+    const { x, y } = current;
+    const opts = [];
+    for (let d = 0; d < 4; d++) {
+      const ni = idx(x + DX[d], y + DY[d]);
+      if (ni >= 0 && !cells[ni].visited) opts.push([cells[ni], d]);
+    }
+    if (opts.length) {
+      const [next, d] = opts[(Math.random() * opts.length) | 0];
+      current.walls[d] = false;
+      next.walls[(d + 2) % 4] = false;
+      stack.push(current);
+      next.visited = true;
+      visited++;
+      current = next;
+    } else {
+      current = stack.pop();
+    }
+  }
+  return { cells, cols, rows };
+}
+
+// BFS distance from a start cell — used to find the farthest cell for the exit
+// and to verify full connectivity.
+function bfsDistances(maze, startX, startY) {
+  const { cells, cols, rows } = maze;
+  const idx = (x, y) => y * cols + x;
+  const dist = new Array(cols * rows).fill(-1);
+  const DX = [0, 1, 0, -1], DY = [-1, 0, 1, 0];
+  const q = [[startX, startY]];
+  dist[idx(startX, startY)] = 0;
+  let head = 0;
+  while (head < q.length) {
+    const [x, y] = q[head++];
+    const c = cells[idx(x, y)];
+    for (let d = 0; d < 4; d++) {
+      if (c.walls[d]) continue;             // wall blocks passage
+      const nx = x + DX[d], ny = y + DY[d];
+      if (nx < 0 || ny < 0 || nx >= cols || ny >= rows) continue;
+      const ni = idx(nx, ny);
+      if (dist[ni] === -1) { dist[ni] = dist[idx(x, y)] + 1; q.push([nx, ny]); }
+    }
+  }
+  return dist;
+}
+
+// =====================================================================
+// WORLD STATE (rebuilt each game)
+// =====================================================================
+let maze = null;
+let mazeGroup = null;        // holds all maze geometry (removed on restart)
+const wallSegments = [];     // collision AABBs: { minX, maxX, minZ, maxZ }
+const stars = [];            // { mesh, x, z, collected }
+let exitPos = null;          // world {x, z}
+let exitMesh = null;
+let exitBars = null;         // the locked-gate barrier (removed when gate opens)
+let exitCell = null;         // { x, y } cell coords of exit
+let gateOpen = false;        // true once all stars collected
+let player = null;           // { group, pos, facing }
+let starsTotal = 0, starsGot = 0;
+
+// ── Chaser (gentle "grumpy gnome") ──────────────────────────────────
+let chaser = null;           // { group, pos, cell, target, graceTimer, frightened, stun, spawnCell, baseSpeed }
+let caughtCount = 0;         // for invisible difficulty
+let invulnTimer = 0;         // brief safety after being caught
+let noGnome = false;         // beginner "FIRST MAZE" mode: no chaser at all
+
+// ── Power-acorns (turn-the-tables pickup) ───────────────────────────
+const acorns = [];           // { mesh, x, z, taken }
+
+// Convert a cell (col,row) to world center coords
+function cellToWorld(cx, cy) {
+  return { x: cx * CELL + CELL / 2, z: cy * CELL + CELL / 2 };
+}
+// Convert world coords to nearest cell (col,row)
+function worldToCell(x, z) {
+  return { cx: Math.max(0, Math.min(MAZE_COLS - 1, Math.floor(x / CELL))),
+           cy: Math.max(0, Math.min(MAZE_ROWS - 1, Math.floor(z / CELL))) };
+}
+
+// Shared geometries / materials
+const hedgeMat = toon({ color: 0x5f8a52, emissive: 0x223318, emissiveIntensity: 0.12 });
+const hedgeTopMat = toon({ color: 0x6fa05e, emissive: 0x2a4020, emissiveIntensity: 0.12 });
+const groundMat = toon({ color: 0xb7a878, emissive: 0x4a4030, emissiveIntensity: 0.06 });
+const pathMat = toon({ color: 0xc8bd95 });
+
+const aoTexture = (() => {
+  const c = document.createElement('canvas'); c.width = 64; c.height = 64;
+  const ctx = c.getContext('2d');
+  const g = ctx.createRadialGradient(32, 32, 4, 32, 32, 30);
+  g.addColorStop(0, 'rgba(0,0,0,0.5)'); g.addColorStop(1, 'rgba(0,0,0,0)');
+  ctx.fillStyle = g; ctx.fillRect(0, 0, 64, 64);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
+})();
+
+// =====================================================================
+// BUILD THE MAZE MESHES + COLLISION
+// =====================================================================
+function buildMaze() {
+  if (mazeGroup) scene.remove(mazeGroup);
+  mazeGroup = new THREE.Group();
+  wallSegments.length = 0;
+  stars.length = 0;
+
+  const W = MAZE_COLS * CELL, H = MAZE_ROWS * CELL;
+
+  // Ground plane under the whole maze (a touch bigger)
+  const ground = new THREE.Mesh(new THREE.PlaneGeometry(W + 40, H + 40), groundMat);
+  ground.rotation.x = -Math.PI / 2;
+  ground.position.set(W / 2, -0.01, H / 2);
+  ground.receiveShadow = true;
+  mazeGroup.add(ground);
+
+  // Light sandy path inset (so the walkable floor reads as a path)
+  const path = new THREE.Mesh(new THREE.PlaneGeometry(W, H), pathMat);
+  path.rotation.x = -Math.PI / 2;
+  path.position.set(W / 2, 0.0, H / 2);
+  path.receiveShadow = true;
+  mazeGroup.add(path);
+
+  // Helper: add a hedge wall box + register collision AABB
+  function addWall(cx, cz, lenX, lenZ) {
+    const geo = new THREE.BoxGeometry(lenX, WALL_H, lenZ);
+    const wall = new THREE.Mesh(geo, hedgeMat);
+    wall.position.set(cx, WALL_H / 2, cz);
+    wall.castShadow = true;
+    wall.receiveShadow = true;
+    mazeGroup.add(wall);
+    // Rounded leafy top cap (slightly wider, lighter green)
+    const cap = new THREE.Mesh(new THREE.BoxGeometry(lenX + 0.3, 0.6, lenZ + 0.3), hedgeTopMat);
+    cap.position.set(cx, WALL_H + 0.1, cz);
+    mazeGroup.add(cap);
+    wallSegments.push({
+      minX: cx - lenX / 2 - PLAYER_R, maxX: cx + lenX / 2 + PLAYER_R,
+      minZ: cz - lenZ / 2 - PLAYER_R, maxZ: cz + lenZ / 2 + PLAYER_R,
+    });
+  }
+
+  const { cells } = maze;
+  const idx = (x, y) => y * MAZE_COLS + x;
+  // Build N and W walls per cell + the outer E/S border, so shared walls
+  // aren't doubled. N wall spans X; W wall spans Z.
+  for (let y = 0; y < MAZE_ROWS; y++) {
+    for (let x = 0; x < MAZE_COLS; x++) {
+      const c = cells[idx(x, y)];
+      const wx = x * CELL, wz = y * CELL;
+      // North wall (top edge of this cell)
+      if (c.walls[0]) addWall(wx + CELL / 2, wz, CELL + WALL_T, WALL_T);
+      // West wall (left edge)
+      if (c.walls[3]) addWall(wx, wz + CELL / 2, WALL_T, CELL + WALL_T);
+      // East border (only on last column)
+      if (x === MAZE_COLS - 1 && c.walls[1]) addWall(wx + CELL, wz + CELL / 2, WALL_T, CELL + WALL_T);
+      // South border (only on last row)
+      if (y === MAZE_ROWS - 1 && c.walls[2]) addWall(wx + CELL / 2, wz + CELL, CELL + WALL_T, WALL_T);
+    }
+  }
+
+  scene.add(mazeGroup);
+}
+
+// =====================================================================
+// STARS — scatter through the maze, ~1 per 4 cells
+// =====================================================================
+// A real 5-point star (extruded flat star shape) so the collectible matches
+// the "★ STAR BERRIES" HUD icon. A young kid could not tell the old
+// octahedron diamond was meant to be a star.
+function makeStarGeometry(outer, inner, depth) {
+  const shape = new THREE.Shape();
+  const points = 5;
+  for (let i = 0; i < points * 2; i++) {
+    const r = (i % 2 === 0) ? outer : inner;
+    const a = (Math.PI / points) * i - Math.PI / 2;  // point up
+    const x = Math.cos(a) * r, y = Math.sin(a) * r;
+    if (i === 0) shape.moveTo(x, y); else shape.lineTo(x, y);
+  }
+  shape.closePath();
+  const geo = new THREE.ExtrudeGeometry(shape, {
+    depth, bevelEnabled: true, bevelThickness: 0.06, bevelSize: 0.06, bevelSegments: 1,
+  });
+  geo.center();
+  // Lay the star flat (XY shape -> XZ plane) so the steep overhead camera sees
+  // the full 5-point face as it spins around Y, instead of an edge-on sliver.
+  geo.rotateX(-Math.PI / 2);
+  return geo;
+}
+const starGeo = makeStarGeometry(0.62, 0.28, 0.18);
+const starMat = new THREE.MeshToonMaterial({
+  color: 0xffd84d, emissive: 0xffaa20, emissiveIntensity: 0.6, gradientMap: toonGradient,
+});
+function buildStars(startX, startY, exitX, exitY) {
+  const { cols, rows } = maze;
+  const target = Math.max(5, Math.round((cols * rows) / 4));
+  // Candidate cells = all except start + exit
+  const candidates = [];
+  for (let y = 0; y < rows; y++)
+    for (let x = 0; x < cols; x++)
+      if (!(x === startX && y === startY) && !(x === exitX && y === exitY))
+        candidates.push([x, y]);
+  // Shuffle
+  for (let i = candidates.length - 1; i > 0; i--) {
+    const j = (Math.random() * (i + 1)) | 0;
+    [candidates[i], candidates[j]] = [candidates[j], candidates[i]];
+  }
+  const n = Math.min(target, candidates.length);
+  for (let i = 0; i < n; i++) {
+    const [cx, cy] = candidates[i];
+    const w = cellToWorld(cx, cy);
+    const mesh = new THREE.Mesh(starGeo, starMat);
+    mesh.position.set(w.x, 1.4, w.z);
+    mesh.castShadow = true;
+    mazeGroup.add(mesh);
+    // glow halo
+    const halo = new THREE.Mesh(
+      new THREE.SphereGeometry(0.9, 12, 8),
+      new THREE.MeshBasicMaterial({ color: 0xffe88a, transparent: true, opacity: 0.22, fog: false })
+    );
+    halo.position.copy(mesh.position);
+    mazeGroup.add(halo);
+    stars.push({ mesh, halo, x: w.x, z: w.z, collected: false, phase: Math.random() * Math.PI * 2 });
+  }
+  starsTotal = stars.length;
+}
+
+// =====================================================================
+// EXIT GATE — glowing archway at the farthest cell
+// =====================================================================
+function buildExit(cx, cy) {
+  const w = cellToWorld(cx, cy);
+  exitPos = { x: w.x, z: w.z };
+  exitCell = { x: cx, y: cy };
+  gateOpen = false;
+  const g = new THREE.Group();
+  const postMat = toon({ color: 0xffd84d, emissive: 0xc28a20, emissiveIntensity: 0.4 });
+  for (const sx of [-1, 1]) {
+    const post = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.35, 4.5, 10), postMat);
+    post.position.set(w.x + sx * 1.8, 2.25, w.z);
+    g.add(post);
+  }
+  const top = new THREE.Mesh(new THREE.BoxGeometry(4.6, 0.6, 0.6), postMat);
+  top.position.set(w.x, 4.5, w.z);
+  g.add(top);
+  // Glowing portal plane (dim while locked)
+  const portal = new THREE.Mesh(
+    new THREE.PlaneGeometry(3.4, 4.2),
+    new THREE.MeshBasicMaterial({ color: 0x8af0c0, transparent: true, opacity: 0.18, fog: false, side: THREE.DoubleSide })
+  );
+  portal.position.set(w.x, 2.3, w.z);
+  g.add(portal);
+  // Light beam (weak while locked, brightens when open)
+  const beam = new THREE.PointLight(0x8af0c0, 0.5, 30, 2);
+  beam.position.set(w.x, 3, w.z);
+  g.add(beam);
+  // LOCKED BARRIER — vertical bars across the gate, removed when all
+  // stars are collected. This is what makes the stars MATTER.
+  const barsGroup = new THREE.Group();
+  const barMat = toon({ color: 0xcf6b4a, emissive: 0x551510, emissiveIntensity: 0.2 });
+  for (let i = -2; i <= 2; i++) {
+    const bar = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.13, 4.2, 8), barMat);
+    bar.position.set(w.x + i * 0.8, 2.1, w.z);
+    barsGroup.add(bar);
+  }
+  // A little padlock disc in the middle
+  const lock = new THREE.Mesh(
+    new THREE.TorusGeometry(0.45, 0.16, 8, 16),
+    toon({ color: 0xffd84d, emissive: 0xc28a20, emissiveIntensity: 0.5 })
+  );
+  lock.position.set(w.x, 2.4, w.z);
+  barsGroup.add(lock);
+  g.add(barsGroup);
+
+  exitMesh = portal;
+  exitMesh.userData.beam = beam;
+  exitBars = barsGroup;
+  mazeGroup.add(g);
+}
+
+// Open the gate once every star is collected.
+function openGate() {
+  if (gateOpen) return;
+  gateOpen = true;
+  if (exitBars) { exitBars.visible = false; }
+  if (exitMesh) {
+    exitMesh.material.opacity = 0.6;
+    if (exitMesh.userData.beam) exitMesh.userData.beam.intensity = 2.6;
+  }
+  // HUD callout + chime
+  const card = document.getElementById('star-card');
+  if (card) { card.style.boxShadow = '0 0 24px rgba(138,240,192,0.8)'; }
+  playGateOpen();
+  // Tell the kid the objective just changed: a toast + a minimap gate marker
+  // (gateOpen drives the marker in drawMinimap). Without this the gate just
+  // silently brightens off-screen and a young player never knows to go there.
+  showGateToast();
+}
+
+// Brief "Gate open! Go to the gate!" toast when the last star is collected.
+let gateToastTimer = null;
+function showGateToast() {
+  const t = document.getElementById('gate-toast');
+  if (!t) return;
+  t.classList.add('show');
+  if (gateToastTimer) clearTimeout(gateToastTimer);
+  gateToastTimer = setTimeout(() => t.classList.remove('show'), 3000);
+}
+
+// Re-lock the gate (when a caught Pip drops below the full star count).
+function closeGate() {
+  if (!gateOpen) return;
+  gateOpen = false;
+  if (exitBars) { exitBars.visible = true; }
+  if (exitMesh) {
+    exitMesh.material.opacity = 0.18;
+    if (exitMesh.userData.beam) exitMesh.userData.beam.intensity = 0.5;
+  }
+  const card = document.getElementById('star-card');
+  if (card) { card.style.boxShadow = ''; }
+}
+
+// =====================================================================
+// PIP THE FOX — cute character
+// =====================================================================
+function buildFox() {
+  const g = new THREE.Group();
+  const furMat = toon({ color: 0xf08a3c, emissive: 0xc24a10, emissiveIntensity: 0.12 });
+  const bellyMat = toon({ color: 0xfff0dc });
+  const darkMat = toon({ color: 0x3a2418 });
+  // Body
+  const body = new THREE.Mesh(new THREE.SphereGeometry(0.6, 16, 12), furMat);
+  body.scale.set(0.85, 0.8, 1.0);
+  body.position.y = 0.65;
+  body.castShadow = true;
+  g.add(body);
+  // Belly
+  const belly = new THREE.Mesh(new THREE.SphereGeometry(0.4, 12, 10), bellyMat);
+  belly.scale.set(0.7, 0.7, 0.5); belly.position.set(0, 0.5, 0.42);
+  g.add(belly);
+  // Head
+  const head = new THREE.Mesh(new THREE.SphereGeometry(0.42, 16, 12), furMat);
+  head.position.set(0, 1.2, 0.25);
+  head.castShadow = true;
+  g.add(head);
+  // Snout
+  const snout = new THREE.Mesh(new THREE.ConeGeometry(0.22, 0.4, 10), bellyMat);
+  snout.rotation.x = Math.PI / 2; snout.position.set(0, 1.12, 0.62);
+  g.add(snout);
+  const nose = new THREE.Mesh(new THREE.SphereGeometry(0.07, 8, 6), darkMat);
+  nose.position.set(0, 1.12, 0.82);
+  g.add(nose);
+  // Ears (triangular)
+  for (const sx of [-1, 1]) {
+    const ear = new THREE.Mesh(new THREE.ConeGeometry(0.16, 0.42, 5), furMat);
+    ear.position.set(sx * 0.24, 1.6, 0.2);
+    ear.rotation.z = sx * 0.15;
+    g.add(ear);
+    const earTip = new THREE.Mesh(new THREE.ConeGeometry(0.08, 0.18, 5), darkMat);
+    earTip.position.set(sx * 0.24, 1.74, 0.2); earTip.rotation.z = sx * 0.15;
+    g.add(earTip);
+  }
+  // Eyes
+  for (const sx of [-1, 1]) {
+    const eye = new THREE.Mesh(new THREE.SphereGeometry(0.08, 10, 8), new THREE.MeshBasicMaterial({ color: 0x1a0e08 }));
+    eye.position.set(sx * 0.16, 1.28, 0.56);
+    g.add(eye);
+    const spark = new THREE.Mesh(new THREE.SphereGeometry(0.025, 6, 5), new THREE.MeshBasicMaterial({ color: 0xffffff }));
+    spark.position.set(sx * 0.16 + 0.03, 1.31, 0.62);
+    g.add(spark);
+  }
+  // Fluffy tail (white tip)
+  const tail = new THREE.Mesh(new THREE.SphereGeometry(0.34, 12, 10), furMat);
+  tail.scale.set(0.7, 0.7, 1.2); tail.position.set(0, 0.7, -0.7);
+  g.add(tail);
+  const tailTip = new THREE.Mesh(new THREE.SphereGeometry(0.22, 10, 8), bellyMat);
+  tailTip.position.set(0, 0.82, -1.0);
+  g.add(tailTip);
+  // 4 little legs
+  for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
+    const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.12, 0.4, 8), darkMat);
+    leg.position.set(sx * 0.3, 0.2, sz * 0.3);
+    g.add(leg);
+  }
+  // AO disc
+  const ao = new THREE.Mesh(new THREE.PlaneGeometry(2.0, 2.0), new THREE.MeshBasicMaterial({ map: aoTexture, transparent: true, depthWrite: false, fog: false, opacity: 0.7 }));
+  ao.rotation.x = -Math.PI / 2; ao.position.y = 0.02;
+  g.add(ao);
+  return g;
+}
+
+// =====================================================================
+// GRUMPY GNOME — the gentle chaser (cute, not scary)
+// =====================================================================
+function buildGnome() {
+  const g = new THREE.Group();
+  const hatMat = toon({ color: 0xcf4a4a, emissive: 0x551515, emissiveIntensity: 0.15 });
+  const bodyMat = toon({ color: 0x6a8fd0, emissive: 0x1a2a55, emissiveIntensity: 0.1 });
+  const skinMat = toon({ color: 0xf2c9a0 });
+  const beardMat = toon({ color: 0xf0f0f0 });
+  // Round body
+  const body = new THREE.Mesh(new THREE.SphereGeometry(0.62, 16, 12), bodyMat);
+  body.scale.set(0.9, 0.85, 0.9); body.position.y = 0.62; body.castShadow = true;
+  g.add(body);
+  // Head
+  const head = new THREE.Mesh(new THREE.SphereGeometry(0.4, 14, 12), skinMat);
+  head.position.set(0, 1.2, 0.05); g.add(head);
+  // Big round nose
+  const nose = new THREE.Mesh(new THREE.SphereGeometry(0.16, 10, 8), skinMat);
+  nose.position.set(0, 1.16, 0.4); g.add(nose);
+  // White bushy beard (cone)
+  const beard = new THREE.Mesh(new THREE.ConeGeometry(0.34, 0.6, 10), beardMat);
+  beard.rotation.x = Math.PI; beard.position.set(0, 0.95, 0.28); g.add(beard);
+  // Tall pointy red hat
+  const hat = new THREE.Mesh(new THREE.ConeGeometry(0.42, 1.0, 12), hatMat);
+  hat.position.set(0, 1.7, 0); g.add(hat);
+  const brim = new THREE.Mesh(new THREE.TorusGeometry(0.4, 0.08, 8, 16), hatMat);
+  brim.rotation.x = Math.PI / 2; brim.position.set(0, 1.35, 0); g.add(brim);
+  // Grumpy eyebrows + eyes
+  for (const sx of [-1, 1]) {
+    const eye = new THREE.Mesh(new THREE.SphereGeometry(0.06, 8, 6), new THREE.MeshBasicMaterial({ color: 0x1a1a1a }));
+    eye.position.set(sx * 0.14, 1.22, 0.34); g.add(eye);
+    const brow = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.05, 0.05), beardMat);
+    brow.position.set(sx * 0.14, 1.34, 0.35); brow.rotation.z = sx * 0.4; g.add(brow);
+  }
+  // AO disc
+  const ao = new THREE.Mesh(new THREE.PlaneGeometry(2.0, 2.0), new THREE.MeshBasicMaterial({ map: aoTexture, transparent: true, depthWrite: false, fog: false, opacity: 0.7 }));
+  ao.rotation.x = -Math.PI / 2; ao.position.y = 0.02; g.add(ao);
+  g.scale.setScalar(1.15);  // a touch bigger so it reads clearly
+  return g;
+}
+
+// =====================================================================
+// POWER-ACORN — grab to make the gnome flee (turn-the-tables)
+// =====================================================================
+const acornGeo = new THREE.SphereGeometry(0.45, 12, 10);
+const acornMat = toon({ color: 0x9b5be0, emissive: 0x6a2ab0, emissiveIntensity: 0.5 });
+const acornCapMat = toon({ color: 0x7a4020 });
+function buildAcorns(occupied) {
+  const { cols, rows } = maze;
+  // 1 acorn per ~40 cells, min 1, max 4
+  const count = Math.max(1, Math.min(4, Math.round((cols * rows) / 40)));
+  const candidates = [];
+  for (let y = 0; y < rows; y++) for (let x = 0; x < cols; x++) {
+    const key = x + ',' + y;
+    if (!occupied.has(key)) candidates.push([x, y]);
+  }
+  for (let i = candidates.length - 1; i > 0; i--) {
+    const j = (Math.random() * (i + 1)) | 0;
+    [candidates[i], candidates[j]] = [candidates[j], candidates[i]];
+  }
+  for (let i = 0; i < Math.min(count, candidates.length); i++) {
+    const [cx, cy] = candidates[i];
+    const w = cellToWorld(cx, cy);
+    const m = new THREE.Mesh(acornGeo, acornMat);
+    m.position.set(w.x, 1.3, w.z); m.castShadow = true;
+    mazeGroup.add(m);
+    const cap = new THREE.Mesh(new THREE.SphereGeometry(0.42, 10, 6, 0, Math.PI * 2, 0, Math.PI / 2.4), acornCapMat);
+    cap.position.set(w.x, 1.62, w.z); mazeGroup.add(cap);
+    const halo = new THREE.Mesh(new THREE.SphereGeometry(0.85, 12, 8),
+      new THREE.MeshBasicMaterial({ color: 0xc79bff, transparent: true, opacity: 0.22, fog: false }));
+    halo.position.set(w.x, 1.4, w.z); mazeGroup.add(halo);
+    acorns.push({ mesh: m, cap, halo, x: w.x, z: w.z, taken: false, phase: Math.random() * 6.28 });
+  }
+}
+
+// =====================================================================
+// GAME SETUP / RESTART
+// =====================================================================
+let started = false, won = false, raceTime = 0;
+const clock = new THREE.Clock();
+
+function newGame() {
+  // Generate maze
+  maze = generateMaze(MAZE_COLS, MAZE_ROWS);
+  // Start at (0,0), exit at the farthest cell by BFS
+  const dist = bfsDistances(maze, 0, 0);
+  let exitIdx = 0, best = -1;
+  for (let i = 0; i < dist.length; i++) if (dist[i] > best) { best = dist[i]; exitIdx = i; }
+  const exitX = exitIdx % MAZE_COLS, exitY = (exitIdx / MAZE_COLS) | 0;
+
+  acorns.length = 0;
+  buildMaze();
+  buildStars(0, 0, exitX, exitY);
+  buildExit(exitX, exitY);
+  // Acorns avoid start, exit, and star cells
+  const occupied = new Set(['0,0', exitX + ',' + exitY]);
+  for (const s of stars) { const c = worldToCell(s.x, s.z); occupied.add(c.cx + ',' + c.cy); }
+  buildAcorns(occupied);
+
+  // Player
+  if (!player) {
+    const fox = buildFox();
+    player = { group: fox, pos: new THREE.Vector3(), facing: 0, bob: 0 };
+    scene.add(fox);
+  }
+  const startW = cellToWorld(0, 0);
+  player.pos.set(startW.x, 0, startW.z);
+  player.facing = 0;
+  player.group.position.copy(player.pos);
+
+  // Chaser: spawns near the exit half of the maze so it doesn't pounce
+  // on the player at the start. Holds still for a few seconds (graceTimer)
+  // so there's a calm opening before the hunt begins.
+  //
+  // Beginner "FIRST MAZE" mode (noGnome): we do NOT spawn or run the gnome at
+  // all. If a chaser object survives from a prior normal game, hide it and park
+  // it off the play logic so no stale gnome can appear here.
+  if (noGnome) {
+    if (chaser) {
+      chaser.group.visible = false;
+      chaser.frightened = 0;
+      chaser.stun = 0;
+      chaser.graceTimer = 0;
+    }
+  } else {
+    if (!chaser) {
+      const gnome = buildGnome();
+      chaser = { group: gnome, pos: new THREE.Vector3(), cell: null, target: null,
+                 graceTimer: 0, frightened: 0, spawnCell: null, baseSpeed: 0 };
+      scene.add(gnome);
+    }
+    // Spawn at a mid-far cell (BFS dist ~60% of max) so there's breathing room
+    let spawnIdx = exitIdx;
+    const wantDist = best * 0.55;
+    let bestDiff = Infinity;
+    for (let i = 0; i < dist.length; i++) {
+      if (dist[i] < 0) continue;
+      const d = Math.abs(dist[i] - wantDist);
+      if (d < bestDiff) { bestDiff = d; spawnIdx = i; }
+    }
+    const spX = spawnIdx % MAZE_COLS, spY = (spawnIdx / MAZE_COLS) | 0;
+    const spawnW = cellToWorld(spX, spY);
+    chaser.pos.set(spawnW.x, 0, spawnW.z);
+    chaser.cell = { x: spX, y: spY };
+    chaser.target = { x: spX, y: spY };
+    chaser.spawnCell = { x: spX, y: spY };
+    chaser.graceTimer = 4;         // 4s calm opening before the gnome starts hunting
+    chaser.frightened = 0;
+    chaser.stun = 0;               // brief pause after catching Pip
+    chaser.baseSpeed = MOVE_SPEED * 0.85;   // starts at 85%, ramps up over the run
+    chaser.group.position.copy(chaser.pos);
+    chaser.group.visible = true;
+  }
+
+  caughtCount = 0;
+  invulnTimer = 0;
+  gateOpen = false;
+
+  starsGot = 0;
+  won = false;
+  raceTime = 0;
+  document.getElementById('hud-stars').textContent = '0';
+  document.getElementById('hud-total').textContent = starsTotal;
+  document.getElementById('star-card').style.boxShadow = '';
+  document.getElementById('hud').classList.add('visible');
+
+  // Minimap legend: drop the gnome entry in beginner (no-gnome) mode.
+  updateMinimapLegend();
+
+  // Picture-first goal banner so a young kid sees the objective without reading.
+  showGoalBanner();
+
+  // Start with a brief pulled-back view of the whole maze, then ease in.
+  camIntro = 2.4;
+  // Snap camera to the (pulled-back) intro framing.
+  updateCamera(1);
+}
+
+// Show the two-step goal banner ("Collect N stars" -> "Reach the gate") for a
+// few seconds at the start of each game. Pictures + a number, no prose.
+let goalBannerTimer = null;
+function showGoalBanner() {
+  const banner = document.getElementById('goal-banner');
+  if (!banner) return;
+  document.getElementById('goal-star-count').textContent = starsTotal;
+  banner.classList.add('show');
+  if (goalBannerTimer) clearTimeout(goalBannerTimer);
+  goalBannerTimer = setTimeout(() => banner.classList.remove('show'), 3500);
+}
+
+// =====================================================================
+// INPUT
+// =====================================================================
+const keys = {};
+addEventListener('keydown', e => {
+  keys[e.code] = true;
+  if (['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','KeyW','KeyA','KeyS','KeyD'].includes(e.code)) e.preventDefault();
+});
+addEventListener('keyup', e => { keys[e.code] = false; });
+const touch = { up: false, down: false, left: false, right: false };
+function bindTouch(id, key) {
+  const el = document.getElementById(id);
+  const dn = ev => { ev.preventDefault(); touch[key] = true; el.classList.add('active'); };
+  const up = ev => { ev.preventDefault(); touch[key] = false; el.classList.remove('active'); };
+  el.addEventListener('touchstart', dn, { passive: false });
+  el.addEventListener('touchend', up, { passive: false });
+  el.addEventListener('touchcancel', up, { passive: false });
+  el.addEventListener('mousedown', dn); el.addEventListener('mouseup', up); el.addEventListener('mouseleave', up);
+}
+bindTouch('tb-up', 'up'); bindTouch('tb-down', 'down'); bindTouch('tb-left', 'left'); bindTouch('tb-right', 'right');
+
+// =====================================================================
+// MOVEMENT + COLLISION
+// =====================================================================
+// World-cardinal movement: arrows map to fixed world directions so the
+// kid never gets confused by a rotating camera. Camera is fixed-angle,
+// elevated, looking "north" (−Z), so Up = away = −Z.
+function tryMove(nx, nz) {
+  // Check collision against all wall AABBs (already inflated by PLAYER_R)
+  for (const s of wallSegments) {
+    if (nx > s.minX && nx < s.maxX && nz > s.minZ && nz < s.maxZ) return false;
+  }
+  return true;
+}
+
+function updatePlayer(dt) {
+  let mx = 0, mz = 0;
+  if (keys['ArrowUp'] || keys['KeyW'] || touch.up) mz -= 1;
+  if (keys['ArrowDown'] || keys['KeyS'] || touch.down) mz += 1;
+  if (keys['ArrowLeft'] || keys['KeyA'] || touch.left) mx -= 1;
+  if (keys['ArrowRight'] || keys['KeyD'] || touch.right) mx += 1;
+  const moving = mx !== 0 || mz !== 0;
+  if (moving) {
+    const len = Math.hypot(mx, mz);
+    mx /= len; mz /= len;
+    const step = MOVE_SPEED * dt;
+    // Move per-axis so you slide along walls instead of sticking
+    const tryX = player.pos.x + mx * step;
+    if (tryMove(tryX, player.pos.z)) player.pos.x = tryX;
+    const tryZ = player.pos.z + mz * step;
+    if (tryMove(player.pos.x, tryZ)) player.pos.z = tryZ;
+    // Face movement direction (smoothly)
+    const targetFacing = Math.atan2(mx, -mz);
+    let dAng = targetFacing - player.facing;
+    while (dAng > Math.PI) dAng -= Math.PI * 2;
+    while (dAng < -Math.PI) dAng += Math.PI * 2;
+    player.facing += dAng * Math.min(1, 14 * dt);
+    player.bob += dt * 12;
+  }
+  player.group.position.x = player.pos.x;
+  player.group.position.z = player.pos.z;
+  player.group.position.y = moving ? Math.abs(Math.sin(player.bob)) * 0.12 : 0;
+  player.group.rotation.y = player.facing;
+}
+
+// =====================================================================
+// CAMERA — high near-overhead 3/4 view, fixed compass angle (no rotation)
+// =====================================================================
+// Steep enough to look OVER the hedges into Pip's corridor so the fox
+// (and the gnome) are never hidden behind a wall. up=20 / back=7 puts
+// the camera→Pip ray well above a hedge top even at the cell edge.
+const camTarget = new THREE.Vector3();
+let camIntro = 0;   // seconds remaining of the start-of-game pull-back
+function updateCamera(lerp) {
+  // Start each game pulled back + higher so the kid sees the whole maze and
+  // its scope, then ease in to the normal play framing over ~2.2s. Centers on
+  // the maze middle during the intro, not on Pip, so the layout is visible.
+  let back = 7, up = 20;
+  let cx = player.pos.x, cz = player.pos.z;
+  if (camIntro > 0) {
+    const k = Math.min(1, camIntro / 2.2);   // 1 at start -> 0 as it ends
+    const span = Math.max(MAZE_COLS, MAZE_ROWS) * CELL;
+    back += span * 0.45 * k;
+    up += span * 0.75 * k;
+    const midX = (MAZE_COLS * CELL) / 2 - CELL / 2;
+    const midZ = (MAZE_ROWS * CELL) / 2 - CELL / 2;
+    cx += (midX - cx) * k;
+    cz += (midZ - cz) * k;
+  }
+  const tx = cx;
+  const tz = cz + back;   // slightly behind in +Z (looks toward −Z)
+  const ty = up;
+  camera.position.x += (tx - camera.position.x) * lerp;
+  camera.position.y += (ty - camera.position.y) * lerp;
+  camera.position.z += (tz - camera.position.z) * lerp;
+  camTarget.x += (cx - camTarget.x) * lerp;
+  camTarget.y += (0.8 - camTarget.y) * lerp;
+  camTarget.z += (cz - camTarget.z) * lerp;
+  camera.lookAt(camTarget);
+}
+
+// =====================================================================
+// MINI-MAP — top-down dots so you always know where everyone is
+// =====================================================================
+const minimapCanvas = document.getElementById('minimap');
+const minimapCtx = minimapCanvas.getContext('2d');
+function drawMinimap() {
+  if (!maze) return;
+  const ctx = minimapCtx;
+  const W = minimapCanvas.width, H = minimapCanvas.height;
+  ctx.clearRect(0, 0, W, H);
+  const worldW = MAZE_COLS * CELL, worldH = MAZE_ROWS * CELL;
+  const pad = 8;
+  const sc = Math.min((W - pad * 2) / worldW, (H - pad * 2) / worldH);
+  const ox = (W - worldW * sc) / 2, oy = (H - worldH * sc) / 2;
+  const tx = wx => ox + wx * sc;
+  const ty = wz => oy + wz * sc;
+
+  // Faint maze footprint
+  ctx.fillStyle = 'rgba(120,150,120,0.18)';
+  ctx.fillRect(tx(0), ty(0), worldW * sc, worldH * sc);
+
+  // THREAT RADAR + GOAL. Stars stay hidden so the map can't trace the whole
+  // solution (you still explore to find them). But the EXIT GATE is shown so a
+  // young kid always knows where the goal is: a dim padlock while locked, a
+  // bright glowing gate once all stars are collected. This is the single
+  // biggest "what do I do / where do I go" cue for a 6-year-old.
+  if (exitPos) {
+    const ex = tx(exitPos.x), ey = ty(exitPos.z);
+    if (gateOpen) {
+      ctx.fillStyle = '#8af0c0';
+      ctx.beginPath(); ctx.arc(ex, ey, 6, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = '#fff'; ctx.lineWidth = 2; ctx.stroke();
+      // little pulsing ring so it reads as "go here now"
+      const pr = 6 + (Math.sin(performance.now() * 0.006) + 1) * 3;
+      ctx.strokeStyle = 'rgba(138,240,192,0.7)'; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.arc(ex, ey, pr, 0, Math.PI * 2); ctx.stroke();
+    } else {
+      // locked: dim gold marker with a tiny lock dot
+      ctx.fillStyle = 'rgba(255,216,77,0.55)';
+      ctx.beginPath(); ctx.arc(ex, ey, 5, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = 'rgba(90,60,20,0.6)'; ctx.lineWidth = 1; ctx.stroke();
+    }
+  }
+  // Gnome (red, blue when frightened). Hidden entirely in beginner mode.
+  if (chaser && !noGnome) {
+    const fr = chaser.frightened > 0;
+    ctx.fillStyle = fr ? '#5aa8ff' : '#ff5a4a';
+    ctx.beginPath(); ctx.arc(tx(chaser.pos.x), ty(chaser.pos.z), 4.5, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = 'rgba(0,0,0,0.4)'; ctx.lineWidth = 1; ctx.stroke();
+  }
+  // Pip (orange, with white ring so it pops)
+  if (player) {
+    ctx.fillStyle = '#f08a3c';
+    ctx.beginPath(); ctx.arc(tx(player.pos.x), ty(player.pos.z), 4.5, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = '#fff'; ctx.lineWidth = 1.5; ctx.stroke();
+  }
+}
+
+// Set the minimap legend text for the current mode. Normal mode lists the
+// gnome; beginner (no-gnome) mode omits it so the legend never references a
+// chaser that isn't there.
+function updateMinimapLegend() {
+  const el = document.getElementById('minimap-legend');
+  if (!el) return;
+  el.innerHTML = noGnome
+    ? '🦊 you · <span style="color:#8af0c0">●</span> gate'
+    : '🦊 you · <span style="color:#ff6a5a">●</span> gnome · <span style="color:#8af0c0">●</span> gate';
+}
+
+// =====================================================================
+// STARS + EXIT logic
+// =====================================================================
+function updateStars(dt) {
+  for (const s of stars) {
+    if (s.collected) continue;
+    s.mesh.rotation.y += dt * 2.5;
+    s.phase += dt * 3;
+    const bob = Math.sin(s.phase) * 0.18;
+    s.mesh.position.y = 1.4 + bob;
+    s.halo.position.y = 1.4 + bob;
+    // Collect on proximity
+    const dx = player.pos.x - s.x, dz = player.pos.z - s.z;
+    if (dx * dx + dz * dz < 1.6 * 1.6) {
+      s.collected = true; window.KiddoMetrics?.progress?.();
+      s.mesh.visible = false;
+      s.halo.visible = false;
+      starsGot++;
+      document.getElementById('hud-stars').textContent = starsGot;
+      sparkle(s.x, s.z);
+      playChime(starsGot);
+      if (starsGot >= starsTotal) openGate();   // unlock the exit
+    }
+  }
+}
+
+function checkExit() {
+  if (won || !exitPos) return;
+  const dx = player.pos.x - exitPos.x, dz = player.pos.z - exitPos.z;
+  // Gate must be OPEN (all stars collected) to win.
+  if (gateOpen && dx * dx + dz * dz < 2.0 * 2.0) {
+    won = true;
+    showWin();
+  }
+}
+
+// ── POWER-ACORNS ────────────────────────────────────────────────────
+function updateAcorns(dt) {
+  for (const a of acorns) {
+    if (a.taken) continue;
+    a.phase += dt * 3;
+    const bob = Math.sin(a.phase) * 0.15;
+    a.mesh.rotation.y += dt * 1.5;
+    a.mesh.position.y = 1.3 + bob;
+    a.cap.position.y = 1.62 + bob;
+    a.halo.position.y = 1.4 + bob;
+    const dx = player.pos.x - a.x, dz = player.pos.z - a.z;
+    if (dx * dx + dz * dz < 1.6 * 1.6) {
+      a.taken = true;
+      a.mesh.visible = false; a.cap.visible = false; a.halo.visible = false;
+      frightenChaser(8);
+      sparkle(a.x, a.z);
+      playPowerUp();
+    }
+  }
+}
+
+function frightenChaser(seconds) {
+  if (!chaser) return;
+  chaser.frightened = seconds;
+  // Visual: tint the gnome's body bluish-scared (simple: flag handled in update)
+}
+
+// ── CHASER (gnome) — shortest-path BFS pursuit (+ flee when frightened) ─
+// Our maze is a perfect maze (a tree: exactly one path between any two
+// cells). So from any cell, exactly ONE open neighbor is one step closer
+// to the player and the rest are one step farther — picking the closest
+// neighbor is the unique shortest-path step and is strictly monotonic,
+// which means it can NEVER oscillate. (The old A↔B bouncing came from a
+// "scatter to a corner" mode that got stuck at the corner; that mode is
+// gone — the gnome simply always pursues.)
+function chaserPickNextCell() {
+  const m = maze, cols = m.cols, rows = m.rows;
+  const idxf = (x, y) => y * cols + x;
+  const c = m.cells[idxf(chaser.cell.x, chaser.cell.y)];
+  const DX = [0, 1, 0, -1], DY = [-1, 0, 1, 0];
+  const opts = [];
+  for (let d = 0; d < 4; d++) {
+    if (c.walls[d]) continue;
+    const nx = chaser.cell.x + DX[d], ny = chaser.cell.y + DY[d];
+    if (nx < 0 || ny < 0 || nx >= cols || ny >= rows) continue;
+    opts.push({ x: nx, y: ny });
+  }
+  if (opts.length === 0) return chaser.cell;
+
+  const pc = worldToCell(player.pos.x, player.pos.z);
+  const dist = bfsDistances(m, pc.cx, pc.cy);  // distance from player to all cells
+  if (chaser.frightened > 0) {
+    // Flee: neighbor that maximizes distance from the player
+    let best = opts[0], bd = -1;
+    for (const o of opts) { const d = dist[idxf(o.x, o.y)]; if (d > bd) { bd = d; best = o; } }
+    return best;
+  }
+  // Chase: neighbor that minimizes distance to the player (unique → monotonic)
+  let best = opts[0], bd = Infinity;
+  for (const o of opts) { const d = dist[idxf(o.x, o.y)]; if (d < bd) { bd = d; best = o; } }
+  return best;
+}
+
+function updateChaser(dt) {
+  if (noGnome || !chaser || !started || won) return;
+  // "Gotcha" pause after a catch — the gnome celebrates ~1.2s, then resumes.
+  // Makes the catch a clear discrete event (and gives Pip a head start).
+  if (chaser.stun > 0) {
+    chaser.stun -= dt;
+    // little victory bob in place
+    chaser.group.position.y = Math.abs(Math.sin(performance.now() * 0.02)) * 0.25;
+    return;
+  }
+  // Calm opening: the gnome stays put for a few seconds so the kid can get
+  // oriented before the hunt starts. After that it always pursues.
+  if (chaser.graceTimer > 0) {
+    chaser.graceTimer -= dt;
+    chaser.group.position.set(chaser.pos.x, Math.abs(Math.sin(performance.now() * 0.006)) * 0.08, chaser.pos.z);
+    return;
+  }
+  if (chaser.frightened > 0) chaser.frightened -= dt;
+  // Speed ramps up over the run so dawdling becomes dangerous. Eases off
+  // and stops ramping if the kid keeps getting caught (invisible difficulty).
+  let speed = chaser.baseSpeed + raceTime * 0.04;
+  const cap = caughtCount >= 3 ? MOVE_SPEED * 0.82 : MOVE_SPEED * 1.05;
+  speed = Math.min(speed, cap);
+  if (chaser.frightened > 0) speed *= 0.55;   // flees slowly so you can catch it
+
+  // Move toward the current target cell center
+  const tw = cellToWorld(chaser.target.x, chaser.target.y);
+  const dx = tw.x - chaser.pos.x, dz = tw.z - chaser.pos.z;
+  const d = Math.hypot(dx, dz);
+  if (d < 0.3) {
+    // Reached the cell — advance and pick the next shortest-path step
+    chaser.cell = { x: chaser.target.x, y: chaser.target.y };
+    chaser.target = chaserPickNextCell();
+  } else {
+    const step = Math.min(d, speed * dt);
+    chaser.pos.x += (dx / d) * step;
+    chaser.pos.z += (dz / d) * step;
+  }
+  // Visual: position + bob
+  chaser.group.position.set(chaser.pos.x, Math.abs(Math.sin(performance.now() * 0.008)) * 0.1, chaser.pos.z);
+  chaser.group.rotation.y = Math.atan2(dx, dz);
+  // Catch / table-turn detection
+  if (invulnTimer > 0) { invulnTimer -= dt; }
+  const pdx = player.pos.x - chaser.pos.x, pdz = player.pos.z - chaser.pos.z;
+  const near = pdx * pdx + pdz * pdz < 1.4 * 1.4;
+  if (near) {
+    if (chaser.frightened > 0) {
+      // Player catches the scared gnome → send it home, small star bonus moment
+      const sw = cellToWorld(chaser.spawnCell.x, chaser.spawnCell.y);
+      chaser.pos.set(sw.x, 0, sw.z);
+      chaser.cell = { x: chaser.spawnCell.x, y: chaser.spawnCell.y };
+      chaser.target = { x: chaser.spawnCell.x, y: chaser.spawnCell.y };
+      chaser.frightened = 0;
+      sparkle(chaser.pos.x, chaser.pos.z);
+      playPowerUp();
+    } else if (invulnTimer <= 0) {
+      onCaught();
+    }
+  }
+}
+
+// Caught: the gnome does a "gotcha" pause, Pip drops a star back into the
+// maze (re-locking the gate if it was open), and warps back a few tiles
+// with brief invuln. A real setback — but recoverable, never a game-over.
+function onCaught() {
+  caughtCount++;
+  invulnTimer = 1.6;
+  chaser.stun = 1.2;   // gnome celebrates, then resumes hunting
+
+  // Drop a star: un-collect one and re-scatter it somewhere in the maze.
+  dropStar();
+
+  // Warp back up to 3 cells toward the start.
+  const pc = worldToCell(player.pos.x, player.pos.z);
+  const m = maze, cols = m.cols;
+  const idxf = (x, y) => y * cols + x;
+  const DX = [0, 1, 0, -1], DY = [-1, 0, 1, 0];
+  const parent = new Array(cols * m.rows).fill(-1);
+  const seen = new Array(cols * m.rows).fill(false);
+  const q = [[0, 0]]; seen[idxf(0, 0)] = true; let h = 0;
+  while (h < q.length) {
+    const [x, y] = q[h++]; const c = m.cells[idxf(x, y)];
+    for (let dd = 0; dd < 4; dd++) {
+      if (c.walls[dd]) continue;
+      const nx = x + DX[dd], ny = y + DY[dd];
+      if (nx < 0 || ny < 0 || nx >= cols || ny >= m.rows) continue;
+      const ni = idxf(nx, ny);
+      if (!seen[ni]) { seen[ni] = true; parent[ni] = idxf(x, y); q.push([nx, ny]); }
+    }
+  }
+  let cur = idxf(pc.cx, pc.cy);
+  for (let i = 0; i < 3 && parent[cur] !== -1; i++) cur = parent[cur];
+  const bx = cur % cols, by = (cur / cols) | 0;
+  const w = cellToWorld(bx, by);
+  player.pos.set(w.x, 0, w.z);
+  caughtFlash();
+  playBonk();
+}
+
+// Un-collect the most-recently-grabbed star and re-scatter it to a random
+// open cell (away from Pip). Re-locks the gate if all stars were collected.
+function dropStar() {
+  if (starsGot <= 0) return;
+  // Find a collected star to drop (prefer one, any)
+  const collected = stars.filter(s => s.collected);
+  if (collected.length === 0) return;
+  const s = collected[(Math.random() * collected.length) | 0];
+  // Pick a random cell that's not Pip's current cell
+  const pc = worldToCell(player.pos.x, player.pos.z);
+  let cx, cy, tries = 0;
+  do {
+    cx = (Math.random() * MAZE_COLS) | 0;
+    cy = (Math.random() * MAZE_ROWS) | 0;
+    tries++;
+  } while (cx === pc.cx && cy === pc.cy && tries < 20);
+  const w = cellToWorld(cx, cy);
+  s.x = w.x; s.z = w.z;
+  s.collected = false;
+  s.mesh.position.set(w.x, 1.4, w.z); s.mesh.visible = true;
+  s.halo.position.set(w.x, 1.4, w.z); s.halo.visible = true;
+  starsGot--;
+  document.getElementById('hud-stars').textContent = starsGot;
+  // Re-lock the gate if it had been opened
+  if (gateOpen) closeGate();
+}
+
+// =====================================================================
+// SPARKLE PARTICLES (star pickup)
+// =====================================================================
+const sparkles = [];
+const sparkGeo = new THREE.SphereGeometry(0.12, 6, 5);
+const sparkMat = new THREE.MeshBasicMaterial({ color: 0xffe88a, transparent: true, fog: false });
+function sparkle(x, z) {
+  for (let i = 0; i < 12; i++) {
+    const p = new THREE.Mesh(sparkGeo, sparkMat.clone());
+    p.position.set(x, 1.4, z);
+    const a = Math.random() * Math.PI * 2, sp = 2 + Math.random() * 3;
+    p.userData = { vx: Math.cos(a) * sp, vy: 2 + Math.random() * 3, vz: Math.sin(a) * sp, life: 0.6 };
+    scene.add(p); sparkles.push(p);
+  }
+}
+function updateSparkles(dt) {
+  for (let i = sparkles.length - 1; i >= 0; i--) {
+    const p = sparkles[i];
+    p.userData.life -= dt;
+    if (p.userData.life <= 0) { scene.remove(p); sparkles.splice(i, 1); continue; }
+    p.position.x += p.userData.vx * dt;
+    p.position.y += p.userData.vy * dt;
+    p.position.z += p.userData.vz * dt;
+    p.userData.vy -= 8 * dt;
+    p.material.opacity = p.userData.life / 0.6;
+  }
+}
+
+// =====================================================================
+// AUDIO (Web Audio — pickup chime + win fanfare)
+// =====================================================================
+let audioCtx = null;
+function ensureAudio() { if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)(); }
+function playChime(n) {
+  if (!audioCtx) return;
+  const base = 440 * Math.pow(2, ((n % 8)) / 12);  // rising with each star
+  const o = audioCtx.createOscillator(), g = audioCtx.createGain();
+  o.type = 'triangle'; o.frequency.value = base;
+  g.gain.setValueAtTime(0.12, audioCtx.currentTime);
+  g.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.3);
+  o.connect(g).connect(audioCtx.destination);
+  o.start(); o.stop(audioCtx.currentTime + 0.3);
+}
+function playFanfare() {
+  if (!audioCtx) return;
+  const notes = [523, 659, 784, 1047];
+  notes.forEach((f, i) => {
+    const o = audioCtx.createOscillator(), g = audioCtx.createGain();
+    o.type = 'triangle'; o.frequency.value = f;
+    const t0 = audioCtx.currentTime + i * 0.13;
+    g.gain.setValueAtTime(0.0001, t0);
+    g.gain.exponentialRampToValueAtTime(0.16, t0 + 0.03);
+    g.gain.exponentialRampToValueAtTime(0.001, t0 + 0.5);
+    o.connect(g).connect(audioCtx.destination);
+    o.start(t0); o.stop(t0 + 0.5);
+  });
+}
+// Gate unlock — bright two-note "ta-da"
+function playGateOpen() {
+  if (!audioCtx) return;
+  [784, 1175].forEach((f, i) => {
+    const o = audioCtx.createOscillator(), g = audioCtx.createGain();
+    o.type = 'triangle'; o.frequency.value = f;
+    const t0 = audioCtx.currentTime + i * 0.12;
+    g.gain.setValueAtTime(0.0001, t0);
+    g.gain.exponentialRampToValueAtTime(0.18, t0 + 0.03);
+    g.gain.exponentialRampToValueAtTime(0.001, t0 + 0.45);
+    o.connect(g).connect(audioCtx.destination);
+    o.start(t0); o.stop(t0 + 0.45);
+  });
+}
+// Power-acorn — sparkly upward sweep
+function playPowerUp() {
+  if (!audioCtx) return;
+  const o = audioCtx.createOscillator(), g = audioCtx.createGain();
+  o.type = 'square';
+  o.frequency.setValueAtTime(330, audioCtx.currentTime);
+  o.frequency.exponentialRampToValueAtTime(1320, audioCtx.currentTime + 0.35);
+  g.gain.setValueAtTime(0.12, audioCtx.currentTime);
+  g.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.4);
+  o.connect(g).connect(audioCtx.destination);
+  o.start(); o.stop(audioCtx.currentTime + 0.4);
+}
+// Caught by gnome — soft descending "bonk" (gentle, not scary)
+function playBonk() {
+  if (!audioCtx) return;
+  const o = audioCtx.createOscillator(), g = audioCtx.createGain();
+  o.type = 'sine';
+  o.frequency.setValueAtTime(420, audioCtx.currentTime);
+  o.frequency.exponentialRampToValueAtTime(150, audioCtx.currentTime + 0.25);
+  g.gain.setValueAtTime(0.14, audioCtx.currentTime);
+  g.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.3);
+  o.connect(g).connect(audioCtx.destination);
+  o.start(); o.stop(audioCtx.currentTime + 0.3);
+}
+// Screen flash when caught (visual feedback)
+function caughtFlash() {
+  let flash = document.getElementById('caught-flash');
+  if (!flash) {
+    flash = document.createElement('div');
+    flash.id = 'caught-flash';
+    flash.style.cssText = 'position:fixed;inset:0;background:rgba(207,107,74,0.45);z-index:30;pointer-events:none;opacity:0;transition:opacity 0.15s;';
+    document.body.appendChild(flash);
+  }
+  flash.style.opacity = '1';
+  setTimeout(() => { flash.style.opacity = '0'; }, 150);
+}
+
+// =====================================================================
+// WIN
+// =====================================================================
+function showWin() { window.KiddoMetrics?.end("win");
+  playFanfare();
+  // Best-time persistence per maze size (count-up = personal best, no pressure)
+  const key = 'maze-best-' + MAZE_COLS;
+  let best = parseFloat(localStorage.getItem(key) || '0');
+  const isPB = best === 0 || raceTime < best;
+  if (isPB) { best = raceTime; localStorage.setItem(key, best.toFixed(1)); }
+  document.getElementById('win-title').textContent = 'YOU ESCAPED!';
+  document.getElementById('win-stars').textContent = '★★★';
+  document.getElementById('win-line').textContent = isPB
+    ? '🏆 New best time!'
+    : `Best: ${best.toFixed(1)}s`;
+  document.getElementById('win-time').textContent = raceTime.toFixed(1) + 's';
+  document.getElementById('win-screen').classList.add('visible');
+  document.getElementById('hud').classList.remove('visible');
+}
+
+// =====================================================================
+// UI WIRING
+// =====================================================================
+function startGame() { window.KiddoMetrics?.start(chosenNoGnome ? "gentle" : "brave");
+  ensureAudio();
+  MAZE_COLS = MAZE_ROWS = chosenSize;
+  noGnome = chosenNoGnome;   // lock in beginner vs normal for this run
+  document.getElementById('title-screen').style.display = 'none';
+  document.getElementById('home-btn').classList.add('visible');
+  if (window.matchMedia('(pointer: coarse)').matches) document.getElementById('touch-controls').classList.add('visible');
+  newGame();
+  started = true;
+}
+document.getElementById('start-btn').addEventListener('click', startGame);
+document.getElementById('play-again-btn').addEventListener('click', () => { window.KiddoMetrics?.start(chosenNoGnome ? "gentle" : "brave");
+  document.getElementById('win-screen').classList.remove('visible');
+  newGame();
+});
+
+// Home/menu: stop the current game and return to the title screen so a new
+// difficulty (including beginner mode) can be chosen and started cleanly,
+// repeatedly, with no leftover state (no lingering gnome / stars / timers).
+function goHome() { window.KiddoMetrics?.leave();
+  started = false;
+  won = false;
+  // Hide every in-game overlay.
+  document.getElementById('hud').classList.remove('visible');
+  document.getElementById('win-screen').classList.remove('visible');
+  document.getElementById('touch-controls').classList.remove('visible');
+  document.getElementById('home-btn').classList.remove('visible');
+  document.getElementById('goal-banner').classList.remove('show');
+  document.getElementById('gate-toast').classList.remove('show');
+  // Clear pending UI timers so a stale banner/toast can't pop on the title.
+  if (goalBannerTimer) { clearTimeout(goalBannerTimer); goalBannerTimer = null; }
+  if (gateToastTimer) { clearTimeout(gateToastTimer); gateToastTimer = null; }
+  // Park the gnome so it can never linger into the next game.
+  if (chaser) {
+    chaser.group.visible = false;
+    chaser.frightened = 0;
+    chaser.stun = 0;
+    chaser.graceTimer = 0;
+  }
+  // Show the title screen; newGame() will fully rebuild the maze on next start.
+  document.getElementById('title-screen').style.display = '';
+}
+document.getElementById('home-btn').addEventListener('click', goHome);
+
+addEventListener('resize', () => {
+  camera.aspect = window.innerWidth / window.innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(window.innerWidth, window.innerHeight);
+});
+
+// =====================================================================
+// MAIN LOOP
+// =====================================================================
+function tick() {
+  const dt = Math.min(clock.getDelta(), 0.05);
+  if (started && !won) {
+    raceTime += dt;
+    updatePlayer(dt);
+    updateStars(dt);
+    updateAcorns(dt);
+    updateChaser(dt);
+    checkExit();
+    document.getElementById('hud-time').textContent = raceTime.toFixed(1) + 's';
+  }
+  updateSparkles(dt);
+  // Portal pulse only when open; locked stays dim
+  if (exitMesh) {
+    const baseOp = gateOpen ? 0.5 : 0.15;
+    exitMesh.material.opacity = baseOp + Math.sin(performance.now() * 0.004) * (gateOpen ? 0.15 : 0.05);
+  }
+  if (camIntro > 0) camIntro = Math.max(0, camIntro - dt);
+  if (player) updateCamera(Math.min(1, 8 * dt));
+  if (started) drawMinimap();
+  renderer.render(scene, camera);
+  requestAnimationFrame(tick);
+}
+
+// Debug hook for headless testing
+window._mz = {
+  get state() {
+    // chaserActive is the single source of truth for "is there a gnome in play":
+    // false in beginner (no-gnome) mode or whenever the chaser group is hidden.
+    const chaserActive = !noGnome && !!chaser && chaser.group.visible;
+    return {
+      started, won, starsTotal, starsGot, gateOpen,
+      noGnome, chaserActive,
+      cols: MAZE_COLS, rows: MAZE_ROWS,
+      playerPos: player ? { x: +player.pos.x.toFixed(1), z: +player.pos.z.toFixed(1) } : null,
+      chaserPos: chaserActive ? { x: +chaser.pos.x.toFixed(1), z: +chaser.pos.z.toFixed(1) } : null,
+      chaserMode: chaserActive ? (chaser.frightened > 0 ? 'frightened' : (chaser.graceTimer > 0 ? 'grace' : 'chase')) : null,
+      caughtCount, acorns: acorns.length, acornsLeft: acorns.filter(a => !a.taken).length,
+      exitPos, wallCount: wallSegments.length,
+    };
+  },
+  newGame, generateMaze, bfsDistances, goHome,
+  get maze() { return maze; },
+  get chaser() { return chaser; },
+  // forceStart(size, opts): opts.noGnome === true enters beginner mode.
+  forceStart(size, opts) { chosenSize = size || 12; chosenNoGnome = !!(opts && opts.noGnome); startGame(); },
+  // Convenience: enter the beginner (no-gnome) small maze headlessly.
+  startBeginner(size) { chosenSize = size || 6; chosenNoGnome = true; startGame(); },
+  teleport(cx, cy) { const w = cellToWorld(cx, cy); player.pos.set(w.x, 0, w.z); },
+  collectAllStars() { for (const s of stars) { if (!s.collected) { s.collected = true; s.mesh.visible = false; s.halo.visible = false; starsGot++; } } if (starsGot >= starsTotal) openGate(); },
+  cellToWorld, worldToCell, tryMove,
+  // Headless one-frame step with synthetic input {up,down,left,right}.
+  // Bypasses rAF throttling when the preview tab is hidden.
+  step(input, dt) {
+    keys['ArrowUp'] = !!(input && input.up);
+    keys['ArrowDown'] = !!(input && input.down);
+    keys['ArrowLeft'] = !!(input && input.left);
+    keys['ArrowRight'] = !!(input && input.right);
+    if (!won) { raceTime += dt; updatePlayer(dt); updateStars(dt); updateAcorns(dt); updateChaser(dt); checkExit(); }
+    keys['ArrowUp'] = keys['ArrowDown'] = keys['ArrowLeft'] = keys['ArrowRight'] = false;
+  },
+};
+
+tick();
+});
+</script>
+
+<script>try{GH.ready()}catch(e){}</script>
+</body>
+</html>

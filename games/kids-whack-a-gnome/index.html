@@ -1,0 +1,539 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<script src="../_shared/gh.js"></script><script src="../_shared/kidshim.js"></script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Whack-a-Gnome</title>
+
+<style>
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body {
+    margin: 0; height: 100%; overflow: hidden;
+    background: #2e4636;
+    font-family: "Trebuchet MS", "Segoe UI", system-ui, sans-serif;
+    color: #fff; user-select: none; -webkit-user-select: none; touch-action: manipulation;
+  }
+  #wrap { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; }
+  canvas { display: block; background: #6fae5f; border-radius: 0; }
+
+  /* HUD */
+  #hud {
+    position: fixed; top: 14px; left: 14px; right: 14px; z-index: 10;
+    display: none; justify-content: space-between; align-items: flex-start; pointer-events: none;
+  }
+  #hud.on { display: flex; }
+  #hud.on ~ .kg-back { top: auto; bottom: 24px; }
+  .card {
+    background: rgba(33,52,40,0.82); border-radius: 16px; padding: 10px 18px;
+    font-weight: 800; box-shadow: 0 4px 14px rgba(0,0,0,0.25); line-height: 1.2;
+  }
+  .card .label { font-size: 11px; letter-spacing: 1.5px; opacity: 0.8; }
+  .card .val { font-size: 26px; }
+  #score-card .val { color: #ffd84d; }
+  #time-wrap { min-width: 180px; }
+  #time-bar-bg { margin-top: 6px; height: 10px; background: rgba(255,255,255,0.18); border-radius: 6px; overflow: hidden; }
+  #time-bar { height: 100%; width: 100%; background: linear-gradient(90deg,#8af0c0,#ffd84d); border-radius: 6px; transition: width 0.1s linear; }
+
+  /* Home button */
+  #home-btn {
+    position: fixed; bottom: 18px; left: 50%; transform: translateX(-50%); z-index: 20;
+    display: none; height: 46px; padding: 0 22px; border-radius: 16px; line-height: 46px;
+    border: 2px solid rgba(255,255,255,0.4); background: rgba(33,52,40,0.82);
+    color: #fff; font-size: 20px; font-weight: 800; cursor: pointer; backdrop-filter: blur(4px);
+  }
+  #home-btn.on { display: block; }
+  #home-btn:active { transform: translateX(-50%) scale(0.95); }
+
+  /* Overlays (title / win) */
+  .overlay {
+    position: fixed; inset: 0; z-index: 30; display: flex; flex-direction: column;
+    align-items: center; justify-content: center; text-align: center; padding: 24px;
+    background: linear-gradient(160deg, rgba(36,64,48,0.95), rgba(28,52,64,0.95));
+  }
+  .overlay.hidden { display: none; }
+  .eyebrow { letter-spacing: 4px; font-weight: 800; color: #8ad6a0; font-size: 14px; }
+  h1 { font-size: clamp(40px, 9vw, 84px); margin: 6px 0 4px; font-weight: 900;
+       background: linear-gradient(90deg,#ffd84d,#ff9a52,#ea8ab8); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .blurb { max-width: 560px; font-size: 18px; line-height: 1.5; opacity: 0.92; }
+  .steps { display: flex; gap: 22px; margin: 22px 0 8px; flex-wrap: wrap; justify-content: center; }
+  .step { background: rgba(33,52,40,0.7); border-radius: 20px; padding: 14px 22px; display: flex; align-items: center; gap: 12px; font-size: 22px; font-weight: 800; }
+  .step .ic { font-size: 38px; }
+  button.big {
+    margin-top: 18px; padding: 16px 46px; border: none; border-radius: 999px;
+    background: linear-gradient(180deg,#6fd88a,#3ba85e); color: #0e3a1e;
+    font-size: 24px; font-weight: 900; letter-spacing: 1px; cursor: pointer;
+    box-shadow: 0 6px 0 #246e3a;
+  }
+  button.big:active { transform: translateY(4px); box-shadow: 0 2px 0 #246e3a; }
+  #win-score { font-size: 64px; font-weight: 900; color: #ffd84d; margin: 6px 0; }
+  #win-msg { font-size: 22px; font-weight: 800; }
+
+  /* Start-of-round goal banner */
+  #goal-banner { position: fixed; left: 0; right: 0; top: 14px; z-index: 25; display: flex; justify-content: center; opacity: 0; transition: opacity 0.4s; pointer-events: none; }
+  #goal-banner.show { opacity: 1; }
+  #goal-banner .step { padding: 7px 12px; font-size: 18px; }
+  #goal-banner .step .ic { font-size: 24px; }
+  @media (max-width: 650px) {
+    #goal-banner { display: none; }
+  }
+  @media (max-width: 400px) {
+    #home-btn.on { left: auto; right: 12px; transform: none; }
+    #time-wrap { min-width: 0; width: 34%; }
+  }
+</style>
+
+
+<style>
+  /* Keep Start in the same row when nav.js arrives after the menu is visible. */
+  .start-row { display: contents; }
+  .start-row > * { flex-shrink: 0; }
+  #title.overlay { justify-content: safe center; overflow-y: auto; touch-action: pan-y; }
+  #title > * { flex-shrink: 0; }
+  @media (max-height: 760px) {
+    #title h1 { font-size: 30px; margin: 4px 0; }
+    #title .blurb { font-size: 16px; line-height: 1.3; margin: 4px 0; }
+    #title .steps { order: 1; gap: 6px; margin: 10px 0; }
+  }
+  @media (max-height: 450px) {
+    #title .eyebrow { display: none; }
+    #title h1 { font-size: 26px; margin: 4px 0; }
+    #title #start-btn { min-height: 44px; padding-block: 8px; margin-top: 6px; }
+  }
+  /* Reserve the final row before the deferred sharing control appears. */
+  #title .play-next { display: grid; grid-template-rows: auto auto minmax(44px, auto); }
+  #title .play-next > div > button {
+    min-height: 44px; padding: 0 4px; border: 0; background: transparent; color: inherit;
+    font: 800 14px/1.4 Nunito, system-ui, sans-serif;
+    text-decoration: underline; text-underline-offset: 3px; cursor: pointer;
+  }
+  #title .play-next > div > button:focus-visible { outline: 3px solid #fde68a; }
+</style>
+<noscript><style>
+  #title .start-row, #title .steps { display: none; }
+  #title noscript { width: min(100%, 26rem); line-height: 1.4; }
+  #title noscript p { margin: 6px 0; }
+  #title noscript summary { cursor: pointer; min-height: 44px; padding: 10px; text-decoration: underline; }
+</style></noscript>
+
+</head>
+<body>
+<div id="wrap"><canvas id="c"></canvas></div>
+
+<div id="hud">
+  <div class="card" id="score-card"><div class="label">★ GNOMES BOPPED</div><div class="val" id="hud-score">0</div></div>
+  <div class="card" id="time-wrap"><div class="label">TIME</div><div id="time-bar-bg"><div id="time-bar"></div></div></div>
+</div>
+<button id="home-btn">🏠 MENU</button>
+
+<div id="goal-banner"><div class="step"><span class="ic">🔨</span><span>Bop the gnomes!</span></div></div>
+
+<!-- Title -->
+<div class="overlay" id="title">
+  <div class="eyebrow">THE GARDENS OF ARDONIA</div>
+  <h1>WHACK-A-GNOME</h1>
+  <p class="blurb">You have 40 seconds. Tap or click a red-hatted gnome, or press the number on its hole (1–9), to score a point. Let the foxes pass.</p>
+  <div class="steps">
+    <div class="step"><span class="ic">👺</span><span>Tap a gnome</span></div>
+    <div class="step"><span class="ic">🦊</span><span>Not the fox!</span></div>
+  </div>
+  <noscript>
+    <p>Turn on JavaScript and reload to play.</p>
+    <p>A gnome pops up in hole 3 and a fox in hole 6. Which number would you press?</p>
+    <details><summary>Check your answer</summary><p>Press 3 for the gnome. Let the fox go.</p></details>
+  </noscript>
+  <div class="start-row">
+    <button class="big" id="start-btn">▶ START</button>
+  </div>
+
+  <!-- Related games:start -->
+  
+  <!-- Related games:end -->
+</div>
+
+<!-- Results -->
+<div class="overlay hidden" id="win">
+  <div class="eyebrow" id="win-title">TIME'S UP!</div>
+  <div id="win-score">0</div>
+  <div id="win-msg">gnomes bopped</div>
+  <div id="win-best" style="font-size:18px;font-weight:800;margin:6px 0 2px;opacity:0.9;"></div>
+  <button class="big" id="again-btn">PLAY AGAIN</button>
+  <button class="big" id="win-home-btn" style="background:linear-gradient(180deg,#9fb6c8,#6f8aa0);box-shadow:0 6px 0 #4a6072;margin-top:12px;">🏠 MENU</button>
+</div>
+
+<script>
+// =====================================================================
+// Whack-a-Gnome  (single file, no deps, procedural canvas art)
+// Mechanic: whack-a-mole, re-skinned for the Ardonia gardens and tuned
+// for young kids. Debug hooks under window._wg for headless evals.
+// =====================================================================
+(function () {
+  const canvas = document.getElementById('c');
+  const ctx = canvas.getContext('2d');
+
+  // ---- config (kid-tuned) -------------------------------------------
+  const COLS = 3, ROWS = 3, HOLES = COLS * ROWS;
+  const ROUND_TIME = 40;          // seconds per round
+  // Pop pacing ramps gently over the round so it never overwhelms a 6yo.
+  const POP_UP_TIME_START = 1.5;  // seconds a gnome stays up early on
+  const POP_UP_TIME_END   = 0.95; // ... late in the round
+  const SPAWN_GAP_START   = 1.15; // seconds between spawns early
+  const SPAWN_GAP_END     = 0.55; // ... late in the round
+  const MAX_ACTIVE        = 3;     // at most this many up at once
+  const FRIEND_CHANCE     = 0.16;  // chance a pop-up is a fox friend (do not bop)
+
+  // ---- seeded RNG (deterministic spawns for reproducible evals) ------
+  let _seed = 12345;
+  function srand() { _seed = (_seed * 1664525 + 1013904223) >>> 0; return _seed / 4294967296; }
+  function seed(s) { _seed = (s >>> 0) || 1; }
+
+  // ---- state ---------------------------------------------------------
+  let started = false, over = false, score = 0, friendsHit = 0, timeLeft = ROUND_TIME;
+  let spawnTimer = 0, raf = 0, lastT = 0;
+  // each hole: { occ: null|'gnome'|'friend', up: 0..1 anim, ttl, popDur, bop: 0..1 (squash anim), state }
+  const holes = [];
+  function freshHoles() {
+    holes.length = 0;
+    for (let i = 0; i < HOLES; i++) holes.push({ occ: null, up: 0, ttl: 0, popDur: 1, bop: 0, rising: false });
+  }
+  freshHoles();
+  const sparkles = [];   // {x,y,vx,vy,life,max,color}
+
+  // ---- layout (recomputed on resize) --------------------------------
+  let W = 0, H = 0, dpr = 1, cell = 0, gridX = 0, gridY = 0, holeR = 0;
+  function layout() {
+    dpr = Math.min(window.devicePixelRatio || 1, 2);
+    W = window.innerWidth; H = window.innerHeight;
+    canvas.style.width = W + 'px'; canvas.style.height = H + 'px';
+    canvas.width = Math.floor(W * dpr); canvas.height = Math.floor(H * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    // fit a square-ish play field
+    const pad = 24, top = 90, bottom = 80;
+    const availW = W - pad * 2, availH = H - top - bottom;
+    cell = Math.min(availW / COLS, availH / ROWS);
+    const fieldW = cell * COLS, fieldH = cell * ROWS;
+    gridX = (W - fieldW) / 2; gridY = top + (availH - fieldH) / 2;
+    holeR = cell * 0.34;
+  }
+  window.addEventListener('resize', layout); layout();
+
+  function holeCenter(i) {
+    const c = i % COLS, r = (i / COLS) | 0;
+    return { x: gridX + cell * (c + 0.5), y: gridY + cell * (r + 0.62) };
+  }
+
+  // ---- pacing helpers ------------------------------------------------
+  function lerp(a, b, t) { return a + (b - a) * t; }
+  function roundProgress() { return 1 - Math.max(0, timeLeft) / ROUND_TIME; }  // 0..1
+  function curPopDur() { return lerp(POP_UP_TIME_START, POP_UP_TIME_END, roundProgress()); }
+  function curSpawnGap() { return lerp(SPAWN_GAP_START, SPAWN_GAP_END, roundProgress()); }
+
+  function activeCount() { let n = 0; for (const h of holes) if (h.occ && h.bop === 0) n++; return n; }
+
+  function spawn() {
+    if (activeCount() >= MAX_ACTIVE) return;
+    const free = [];
+    for (let i = 0; i < HOLES; i++) if (!holes[i].occ) free.push(i);
+    if (!free.length) return;
+    const i = free[(srand() * free.length) | 0];
+    const h = holes[i];
+    h.occ = (srand() < FRIEND_CHANCE) ? 'friend' : 'gnome';
+    h.up = 0; h.rising = true; h.bop = 0; h.popDur = curPopDur(); h.ttl = h.popDur;
+  }
+
+  // ---- core update (shared by rAF tick AND headless step) -----------
+  function update(dt) {
+    if (!started || over) return;
+    timeLeft -= dt;
+    if (timeLeft <= 0) { timeLeft = 0; endRound(); return; }
+    spawnTimer -= dt;
+    if (spawnTimer <= 0) { spawn(); spawnTimer = curSpawnGap() * (0.7 + srand() * 0.6); }
+    for (const h of holes) {
+      if (!h.occ) continue;
+      if (h.bop > 0) {                 // being bopped: squash then gone
+        h.bop -= dt * 4;
+        if (h.bop <= 0) { h.occ = null; h.up = 0; h.bop = 0; }
+        continue;
+      }
+      // rise / hold / sink by ttl
+      h.ttl -= dt;
+      const riseT = 0.18, sinkT = 0.18;
+      if (h.ttl > h.popDur - riseT) h.up = Math.min(1, (h.popDur - h.ttl) / riseT);  // rising
+      else if (h.ttl < sinkT) h.up = Math.max(0, h.ttl / sinkT);                      // sinking
+      else h.up = 1;                                                                  // fully up
+      if (h.ttl <= 0) { h.occ = null; h.up = 0; }                                     // missed, gone
+    }
+    // sparkles
+    for (let i = sparkles.length - 1; i >= 0; i--) {
+      const s = sparkles[i]; s.life -= dt; if (s.life <= 0) { sparkles.splice(i, 1); continue; }
+      s.x += s.vx * dt; s.y += s.vy * dt; s.vy += 320 * dt;
+    }
+  }
+
+  function whack(i) {
+    if (!started || over) return null;
+    const h = holes[i];
+    if (!h || !h.occ || h.bop > 0 || h.up < 0.45) return null;  // must be sufficiently up
+    const kind = h.occ;
+    h.bop = 1;
+    const c = holeCenter(i);
+    if (kind === 'gnome') {
+      score++; window.KiddoMetrics?.progress?.();
+      burst(c.x, c.y - holeR * 0.7, '#ffd84d', 10);
+      beep(560, 0.07);
+    } else {
+      friendsHit++;
+      burst(c.x, c.y - holeR * 0.7, '#ff9a52', 6);
+      beep(200, 0.12);   // soft low "oops", no score penalty (kid friendly)
+    }
+    updateHud();
+    return kind;
+  }
+
+  function burst(x, y, color, n) {
+    for (let k = 0; k < n; k++) {
+      const a = Math.random() * Math.PI * 2, sp = 60 + Math.random() * 160;
+      sparkles.push({ x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp - 60, life: 0.5, max: 0.5, color });
+    }
+  }
+
+  // ---- tiny WebAudio blip (no asset files) --------------------------
+  let actx = null;
+  function beep(freq, dur) {
+    try {
+      if (!actx) actx = new (window.AudioContext || window.webkitAudioContext)();
+      const o = actx.createOscillator(), g = actx.createGain();
+      o.type = 'triangle'; o.frequency.value = freq;
+      g.gain.setValueAtTime(0.0001, actx.currentTime);
+      g.gain.exponentialRampToValueAtTime(0.12, actx.currentTime + 0.01);
+      g.gain.exponentialRampToValueAtTime(0.0001, actx.currentTime + dur);
+      o.connect(g); g.connect(actx.destination); o.start(); o.stop(actx.currentTime + dur + 0.02);
+    } catch (e) {}
+  }
+
+  // ---- drawing -------------------------------------------------------
+  function draw() {
+    ctx.clearRect(0, 0, W, H);
+    // grassy field background gradient
+    const bg = ctx.createLinearGradient(0, 0, 0, H);
+    bg.addColorStop(0, '#82c06a'); bg.addColorStop(1, '#5e9b50');
+    ctx.fillStyle = bg; ctx.fillRect(0, 0, W, H);
+    const keySize = Math.max(12, Math.min(20, Math.floor(cell * 0.22)));
+    ctx.font = 'bold ' + keySize + 'px system-ui';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    for (let i = 0; i < HOLES; i++) {
+      const c = holeCenter(i);
+      drawHole(c.x, c.y, holes[i]);
+      if (started) {
+        const x = c.x - cell * 0.22, y = c.y + cell * 0.10;
+        ctx.fillStyle = '#203526';
+        ctx.beginPath(); ctx.arc(x, y, keySize * 0.72, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#fff';
+        ctx.fillText(String(i + 1), x, y);
+      }
+    }
+    // sparkles
+    for (const s of sparkles) {
+      ctx.globalAlpha = Math.max(0, s.life / s.max);
+      ctx.fillStyle = s.color;
+      ctx.beginPath(); ctx.arc(s.x, s.y, 3.2, 0, 7); ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+  }
+
+  function drawHole(x, y, h) {
+    const r = holeR;
+    // hedge mound behind the hole
+    ctx.fillStyle = '#4f8a45';
+    ctx.beginPath(); ctx.ellipse(x, y - r * 0.15, r * 1.18, r * 0.95, 0, Math.PI, 0); ctx.fill();
+    // dark hole
+    ctx.fillStyle = '#2f4a2a';
+    ctx.beginPath(); ctx.ellipse(x, y, r, r * 0.55, 0, 0, 7); ctx.fill();
+    ctx.fillStyle = '#243d20';
+    ctx.beginPath(); ctx.ellipse(x, y, r * 0.92, r * 0.46, 0, 0, 7); ctx.fill();
+
+    if (!h.occ) return;
+    // occupant rises out of the hole; clip to the hole opening so it looks like it emerges
+    const up = h.bop > 0 ? 1 : h.up;
+    const squash = h.bop > 0 ? (0.5 + 0.5 * (1 - h.bop)) : 1;  // squash flat when bopped
+    // Sit hidden in the hole at up=0, head + hat emerge at up=1, body stays in the hole.
+    const cy = y + r * 1.05 - up * r * 1.4;
+    ctx.save();
+    // clip to just below the hole rim so the occupant looks like it rises OUT of the hole
+    ctx.beginPath(); ctx.rect(x - r * 1.5, y - r * 3, r * 3.0, r * 3 + r * 0.18); ctx.clip();
+    const s = r * 1.0;
+    if (h.occ === 'gnome') drawGnome(x, cy, s, squash, h.bop > 0);
+    else drawFox(x, cy, s, squash, h.bop > 0);
+    ctx.restore();
+  }
+
+  function drawGnome(x, y, s, squash, bopped) {
+    ctx.save(); ctx.translate(x, y); ctx.scale(1, squash);
+    // body (blue tunic)
+    ctx.fillStyle = '#4f6bd0';
+    ctx.beginPath(); ctx.ellipse(0, s * 0.35, s * 0.62, s * 0.6, 0, 0, 7); ctx.fill();
+    // head (skin)
+    ctx.fillStyle = '#f0c39a';
+    ctx.beginPath(); ctx.arc(0, -s * 0.15, s * 0.42, 0, 7); ctx.fill();
+    // beard (white)
+    ctx.fillStyle = '#f3f1ea';
+    ctx.beginPath(); ctx.moveTo(-s * 0.34, -s * 0.05); ctx.quadraticCurveTo(0, s * 0.55, s * 0.34, -s * 0.05);
+    ctx.quadraticCurveTo(0, s * 0.18, -s * 0.34, -s * 0.05); ctx.fill();
+    // red hat (tall cone)
+    ctx.fillStyle = '#d8463c';
+    ctx.beginPath(); ctx.moveTo(-s * 0.46, -s * 0.18); ctx.lineTo(0, -s * 0.95); ctx.lineTo(s * 0.46, -s * 0.18); ctx.closePath(); ctx.fill();
+    // nose
+    ctx.fillStyle = '#e8a878';
+    ctx.beginPath(); ctx.arc(0, -s * 0.05, s * 0.1, 0, 7); ctx.fill();
+    // eyes (or dizzy when bopped)
+    ctx.fillStyle = '#26303a';
+    if (bopped) {
+      ctx.font = `${s * 0.4}px sans-serif`; ctx.textAlign = 'center'; ctx.fillText('×', -s * 0.18, -s * 0.12); ctx.fillText('×', s * 0.18, -s * 0.12);
+    } else {
+      ctx.beginPath(); ctx.arc(-s * 0.16, -s * 0.18, s * 0.06, 0, 7); ctx.arc(s * 0.16, -s * 0.18, s * 0.06, 0, 7); ctx.fill();
+    }
+    ctx.restore();
+  }
+
+  function drawFox(x, y, s, squash) {
+    ctx.save(); ctx.translate(x, y); ctx.scale(1, squash);
+    // body
+    ctx.fillStyle = '#e08a3c';
+    ctx.beginPath(); ctx.ellipse(0, s * 0.3, s * 0.55, s * 0.55, 0, 0, 7); ctx.fill();
+    // head
+    ctx.beginPath(); ctx.arc(0, -s * 0.18, s * 0.4, 0, 7); ctx.fill();
+    // ears
+    ctx.beginPath(); ctx.moveTo(-s * 0.36, -s * 0.34); ctx.lineTo(-s * 0.5, -s * 0.74); ctx.lineTo(-s * 0.12, -s * 0.5); ctx.closePath();
+    ctx.moveTo(s * 0.36, -s * 0.34); ctx.lineTo(s * 0.5, -s * 0.74); ctx.lineTo(s * 0.12, -s * 0.5); ctx.closePath(); ctx.fill();
+    // muzzle
+    ctx.fillStyle = '#fbece0';
+    ctx.beginPath(); ctx.ellipse(0, -s * 0.06, s * 0.22, s * 0.18, 0, 0, 7); ctx.fill();
+    // eyes + nose
+    ctx.fillStyle = '#26303a';
+    ctx.beginPath(); ctx.arc(-s * 0.15, -s * 0.22, s * 0.055, 0, 7); ctx.arc(s * 0.15, -s * 0.22, s * 0.055, 0, 7);
+    ctx.arc(0, -s * 0.04, s * 0.07, 0, 7); ctx.fill();
+    ctx.restore();
+  }
+
+  // ---- HUD + overlays ------------------------------------------------
+  function updateHud() {
+    document.getElementById('hud-score').textContent = score;
+    document.getElementById('time-bar').style.width = (Math.max(0, timeLeft) / ROUND_TIME * 100) + '%';
+  }
+  function showGoalBanner() {
+    const b = document.getElementById('goal-banner'); b.classList.add('show');
+    setTimeout(() => b.classList.remove('show'), 2600);
+  }
+
+  // ---- game flow -----------------------------------------------------
+  function startRound() { window.KiddoMetrics?.start("default");
+    seed((Math.random() * 1e9) >>> 0);   // real play = random; eval seeds explicitly
+    started = true; over = false; score = 0; friendsHit = 0; timeLeft = ROUND_TIME; spawnTimer = 0.4;
+    freshHoles(); sparkles.length = 0;
+    document.getElementById('title').classList.add('hidden');
+    document.getElementById('win').classList.add('hidden');
+    document.getElementById('hud').classList.add('on');
+    document.getElementById('home-btn').classList.add('on');
+    updateHud(); showGoalBanner();
+  }
+  function endRound() { window.KiddoMetrics?.end("finished");
+    over = true; started = false;
+    document.getElementById('hud').classList.remove('on');
+    document.getElementById('home-btn').classList.remove('on');
+    document.getElementById('win-score').textContent = score;
+    document.getElementById('win-msg').textContent = score === 1 ? 'gnome bopped!' : 'gnomes bopped!';
+    document.getElementById('win-title').textContent = score >= 20 ? 'GREAT BOPPING!' : "TIME'S UP!";
+    // Persistent best: always something to beat next round.
+    try {
+      const prev = parseInt(localStorage.getItem('wg_best') || '0', 10);
+      const el = document.getElementById('win-best');
+      if (score > prev) {
+        localStorage.setItem('wg_best', String(score));
+        el.innerHTML = prev > 0 ? '⭐ NEW BEST! ⭐' : '';
+        el.style.color = '#ffd84d';
+      } else {
+        el.innerHTML = prev > 0 ? 'Best: ' + prev : '';
+        el.style.color = '';
+      }
+    } catch (e) {}
+    document.getElementById('win').classList.remove('hidden');
+  }
+  function goHome() {
+    started = false; over = false;
+    document.getElementById('hud').classList.remove('on');
+    document.getElementById('home-btn').classList.remove('on');
+    document.getElementById('win').classList.add('hidden');
+    document.getElementById('title').classList.remove('hidden');
+    freshHoles(); sparkles.length = 0;
+  }
+
+  // ---- input ---------------------------------------------------------
+  function pickHole(px, py) {
+    let best = -1, bestD = 1e9;
+    for (let i = 0; i < HOLES; i++) {
+      const c = holeCenter(i);
+      // generous hit area: the whole cell column above the hole (kids aim loosely)
+      const dx = px - c.x, dy = py - (c.y - holeR * 0.7);
+      const d = dx * dx / (holeR * 1.25 * holeR * 1.25) + dy * dy / (holeR * 1.5 * holeR * 1.5);
+      if (d < 1 && d < bestD) { bestD = d; best = i; }
+    }
+    return best;
+  }
+  function onPointer(e) {
+    if (!started || over) return;
+    const rect = canvas.getBoundingClientRect();
+    const t = e.touches ? e.touches[0] : e;
+    const px = t.clientX - rect.left, py = t.clientY - rect.top;
+    const i = pickHole(px, py);
+    if (i >= 0) whack(i);
+  }
+  window.addEventListener('keydown', event => {
+    if (!started || over || event.repeat || event.altKey || event.ctrlKey || event.metaKey) return;
+    if (/^[1-9]$/.test(event.key)) whack(Number(event.key) - 1);
+  });
+  canvas.addEventListener('mousedown', onPointer);
+  canvas.addEventListener('touchstart', (e) => { e.preventDefault(); onPointer(e); }, { passive: false });
+
+  document.getElementById('start-btn').addEventListener('click', startRound);
+  document.getElementById('again-btn').addEventListener('click', startRound);
+  document.getElementById('home-btn').addEventListener('click', goHome);
+  document.getElementById('win-home-btn').addEventListener('click', goHome);
+
+  // ---- main loop -----------------------------------------------------
+  function tick(now) {
+    const dt = lastT ? Math.min((now - lastT) / 1000, 0.05) : 0;
+    lastT = now;
+    update(dt);
+    draw();
+    if (started && !over) updateHud();
+    raf = requestAnimationFrame(tick);
+  }
+  raf = requestAnimationFrame(tick);
+
+  // ---- debug hooks for headless evals (see EVAL_PLAYBOOK.md) ---------
+  window._wg = {
+    get state() {
+      return {
+        started, over, score, friendsHit, timeLeft: +timeLeft.toFixed(2),
+        holes: holes.map(h => ({ occ: h.occ, up: +h.up.toFixed(2), ttl: +h.ttl.toFixed(2), bopped: h.bop > 0 })),
+        activeGnomes: holes.filter(h => h.occ === 'gnome' && h.bop === 0 && h.up >= 0.45).length,
+      };
+    },
+    HOLES, ROUND_TIME,
+    seed,                                  // set RNG seed for reproducible runs
+    forceStart(s) { if (s != null) { startRound(); seed(s); } else startRound(); },
+    goHome,
+    step(dt) { update(dt); },              // advance one frame headlessly, no rAF
+    whack,                                 // whack(holeIndex) -> 'gnome'|'friend'|null
+    holeCenter,
+    // which holes currently hold a boppable gnome (for a "player" policy)
+    boppableGnomes() { const o = []; for (let i = 0; i < HOLES; i++) { const h = holes[i]; if (h.occ === 'gnome' && h.bop === 0 && h.up >= 0.45) o.push(i); } return o; },
+    boppableAny() { const o = []; for (let i = 0; i < HOLES; i++) { const h = holes[i]; if (h.occ && h.bop === 0 && h.up >= 0.45) o.push({ i, kind: h.occ }); } return o; },
+  };
+})();
+</script>
+
+<script>try{GH.ready()}catch(e){}</script>
+</body>
+</html>

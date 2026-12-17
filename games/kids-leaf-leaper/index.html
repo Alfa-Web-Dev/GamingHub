@@ -1,0 +1,425 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<script src="../_shared/gh.js"></script><script src="../_shared/kidshim.js"></script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Leaf Leaper</title>
+
+<style>
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #14241a;
+    font-family: "Trebuchet MS","Segoe UI",system-ui,sans-serif; color: #fff; user-select: none; -webkit-user-select: none; touch-action: none; }
+  #wrap { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; }
+  canvas { display: block; }
+
+  /* Leave room for the shared Games link beside the height counter. */
+  #hud { position: fixed; top: 14px; left: 116px; right: 14px; z-index: 10; display: none; justify-content: space-between; pointer-events: none; }
+  #hud.on { display: flex; }
+  .card { background: rgba(20,36,26,0.82); border-radius: 16px; padding: 10px 18px; font-weight: 800; line-height: 1.2; box-shadow: 0 4px 14px rgba(0,0,0,0.25); }
+  .card .label { font-size: 11px; letter-spacing: 1.5px; opacity: 0.8; }
+  .card .val { font-size: 26px; } #h-card .val { color: #8af0a0; } #best-card .val { color: #ffd84d; }
+
+  #home-btn { position: fixed; bottom: 14px; left: 50%; transform: translateX(-50%); z-index: 20; display: none; height: 44px; padding: 0 20px; border-radius: 14px; line-height: 44px; border: 2px solid rgba(255,255,255,0.4); background: rgba(20,36,26,0.82); color: #fff; font-size: 18px; font-weight: 800; cursor: pointer; }
+  #home-btn.on { display: block; } #home-btn:active { transform: translateX(-50%) scale(0.95); }
+
+  .overlay { position: fixed; inset: 0; z-index: 30; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 24px; background: linear-gradient(160deg, rgba(20,40,28,0.96), rgba(16,30,24,0.96)); }
+  .overlay.hidden { display: none; }
+  .eyebrow { letter-spacing: 4px; font-weight: 800; color: #8af0a0; font-size: 14px; }
+  h1 { font-size: clamp(38px,8.5vw,78px); margin: 6px 0; font-weight: 900; background: linear-gradient(90deg,#8af0a0,#bdf06a,#ffd84d); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .blurb { max-width: 540px; font-size: 18px; line-height: 1.5; opacity: 0.92; }
+  .steps { display: flex; gap: 18px; margin: 18px 0 4px; flex-wrap: wrap; justify-content: center; }
+  .step { background: rgba(20,36,26,0.7); border-radius: 18px; padding: 12px 20px; display: flex; align-items: center; gap: 10px; font-size: 20px; font-weight: 800; }
+  .step .ic { font-size: 34px; }
+  .diffs { display: flex; gap: 12px; margin: 10px 0 4px; flex-wrap: wrap; justify-content: center; }
+  .diff { background: rgba(20,36,26,0.6); border: 2px solid rgba(255,255,255,0.18); border-radius: 16px; padding: 12px 22px; font-weight: 800; cursor: pointer; }
+  .diff { color: inherit; font-family: inherit; font-size: inherit; }
+  .diff .sub { display: block; font-size: 11px; opacity: 0.7; font-weight: 600; }
+  .diff.sel { border-color: #8af0a0; box-shadow: 0 0 16px rgba(138,240,160,0.6); }
+  button.big { margin-top: 16px; padding: 15px 44px; border: none; border-radius: 999px; background: linear-gradient(180deg,#6fd88a,#3ba85e); color: #0e3a1e; font-size: 23px; font-weight: 900; letter-spacing: 1px; cursor: pointer; box-shadow: 0 6px 0 #246e3a; }
+  button.big:active { transform: translateY(4px); box-shadow: 0 2px 0 #246e3a; }
+  button.big.alt { background: linear-gradient(180deg,#9fb6c8,#6f8aa0); box-shadow: 0 6px 0 #4a6072; margin-top: 12px; color:#fff; }
+  #win-big { font-size: 56px; font-weight: 900; color: #ffd84d; margin: 4px 0; } #win-msg { font-size: 20px; font-weight: 800; }
+
+  #goal-banner { position: fixed; left: 0; right: 0; top: 24%; z-index: 25; display: flex; justify-content: center; opacity: 0; transition: opacity 0.4s; pointer-events: none; }
+  #goal-banner.show { opacity: 1; } #goal-banner .step { font-size: 26px; } #goal-banner .step .ic { font-size: 44px; }
+</style>
+
+
+<style>
+  /* A dedicated Start row keeps nav.js from regrouping the menu after first paint. */
+  .start-row { display: contents; }
+  .start-row > * { flex-shrink: 0; }
+  #title.overlay { justify-content: safe center; overflow-y: auto; touch-action: pan-y; }
+  #title > * { flex-shrink: 0; }
+  @media (max-width: 480px) and (orientation: portrait) {
+    #title h1 { font-size: 30px; margin: 4px 0; }
+    #title .blurb { font-size: 16px; line-height: 1.35; margin: 6px 0; }
+    #title .steps { order: 1; gap: 6px; margin: 10px 0; }
+    #title .diffs { gap: 6px; margin: 6px 0; }
+    #title .diff { min-height: 44px; padding: 6px 8px; }
+    #title #start-btn { margin-top: 8px; }
+  }
+  /* Reserve the final row before the deferred sharing control appears. */
+  #title .play-next { display: grid; grid-template-rows: auto auto minmax(44px, auto); }
+  #title .play-next > div > button {
+    min-height: 44px; padding: 0 4px; border: 0; background: transparent; color: inherit;
+    font: 800 14px/1.4 Nunito, system-ui, sans-serif;
+    text-decoration: underline; text-underline-offset: 3px; cursor: pointer;
+  }
+  #title .play-next > div > button:focus-visible { outline: 3px solid #fde68a; }
+</style>
+<noscript><style>#title[data-compact-game-menu]:not(.hidden){display:block;overflow-y:auto;touch-action:pan-y}#title .game-script-help{display:block}#title .diffs,#start-btn{display:none}#title .play-next,#title details{margin-inline:auto}</style></noscript>
+
+
+</head>
+<body>
+<div id="wrap"><canvas id="c"></canvas></div>
+
+<div id="hud">
+  <div class="card" id="h-card"><div class="label">★ HEIGHT</div><div class="val" id="hud-h">0</div></div>
+  <div class="card" id="best-card"><div class="label">BEST</div><div class="val" id="hud-best">0</div></div>
+</div>
+<button id="home-btn">🏠 MENU</button>
+<div id="goal-banner"><div class="step"><span class="ic">🍃</span><span>Bounce up the leaves!</span></div></div>
+
+<div class="overlay" id="title" data-compact-game-menu>
+  <div class="eyebrow">THE GREAT OAK</div>
+  <h1>LEAF LEAPER</h1>
+  <p class="blurb">Hopsy the tree frog bounces up, up, up the floating leaves. Lean left and right to land on the next one. How high can you climb?</p>
+  <div class="steps">
+    <div class="step"><span class="ic">↔️</span><span>Hold either side to steer, or use ← →</span></div>
+    <div class="step"><span class="ic">🍃</span><span>Land on leaves to bounce</span></div>
+  </div>
+  <div class="diffs" role="group" aria-label="Choose a difficulty">
+    <button type="button" class="diff sel" data-mode="sprout" aria-pressed="true">SPROUT<span class="sub">close leaves</span></button>
+    <button type="button" class="diff" data-mode="treetop" aria-pressed="false">TREETOP<span class="sub">bigger gaps</span></button>
+  </div>
+  <p class="game-script-help" hidden>Turn on JavaScript and reload to play. You can also browse the games below.</p>
+  <div class="start-row">
+    <button class="big" id="start-btn">▶ START</button>
+  </div>
+
+  <!-- Related games:start -->
+  
+  <!-- Related games:end -->
+</div>
+
+<div class="overlay hidden" id="win">
+  <div class="eyebrow" id="win-title">NICE CLIMB!</div>
+  <div id="win-big">0</div>
+  <div id="win-msg">leaves high</div>
+  <div id="win-best" style="font-size:18px;font-weight:800;margin:6px 0 2px;opacity:0.9;"></div>
+  <button class="big" id="again-btn">PLAY AGAIN</button>
+  <button class="big alt" id="win-home-btn">🏠 MENU</button>
+</div>
+
+<script>
+// =====================================================================
+// Leaf Leaper  (single file, no deps): the Doodle Jump mechanic re-skinned
+// to a tree frog bouncing up floating leaves (non-cloud theme). Continuous
+// gravity + one-way bounce + horizontal wrap. Platform generation always
+// leaves a reachable leaf in every band. Fully evaluable via window._ll.
+// =====================================================================
+(function () {
+  const canvas = document.getElementById('c'); const ctx = canvas.getContext('2d');
+
+  const PW = 360, PH = 600;                 // logical playfield
+  const G = 1400;                           // gravity px/s^2
+  const JV = 760;                           // bounce velocity (apex ~ JV^2/2G ~ 206px)
+  const SPRING_MULT = 1.7;                  // spring boost
+  const MOVEX = 230;                        // horizontal lean speed
+  const FROG_R = 16;
+
+  // Eval-tuned per audience. apex ~206px; gaps kept well under that.
+  // Springs disabled: a strong spring overshoots so far that the leaf you were
+  // aiming at gets culled below the screen, leaving an unreachable descent. The
+  // plain bounce loop is provably fair (gap < apex, full-arc horizontal align).
+  const MODES = {
+    sprout:  { gap: [70, 110], platW: [78, 104], pMover: 0.12, pSpring: 0, moverAmp: 46, moverSpd: 1.0 },
+    treetop: { gap: [86, 116], platW: [70, 94],  pMover: 0.18, pSpring: 0, moverAmp: 50, moverSpd: 1.15 },
+  };
+  let chosenMode = 'sprout', cfg = MODES.sprout;
+
+  // ---- seeded RNG ----------------------------------------------------
+  let _seed = 9; function srand(){ _seed=(_seed*1664525+1013904223)>>>0; return _seed/4294967296; } function seed(s){ _seed=(s>>>0)||1; }
+  const rr = (a,b) => a + srand()*(b-a);
+
+  // ---- state ---------------------------------------------------------
+  let started=false, over=false, score=0, best=0;
+  let frog = { x: PW/2, y: 0, vy: 0 };      // y in world coords (up = smaller y)
+  let steer = 0;                             // -1 / 0 / +1
+  let pointerId = null;
+  let keyDirection = 0;
+  let firstSteer = false;
+  let highestLeaf = 0;
+  let higherLandings = 0;
+  let retriedOpening = false;
+  function openingEvent(name) { window.KiddoMetrics?.event('leaf-v2.' + name); }
+  function steerTo(direction) {
+    steer = direction;
+    if (started && direction && !firstSteer) {
+      firstSteer = true;
+      openingEvent('first-steer');
+    }
+  }
+  function recordLanding(y) {
+    if (y < highestLeaf) {
+      highestLeaf = y;
+      higherLandings++; window.KiddoMetrics?.progress?.();
+      if (higherLandings === 1) {
+        openingEvent('first-leaf');
+        openingEvent(retriedOpening ? 'recovered' : 'first-try');
+      } else if (higherLandings === 2) openingEvent('second-leaf');
+      else if (higherLandings === 5) openingEvent('fifth-leaf');
+    } else if (!higherLandings) {
+      if (!retriedOpening) openingEvent('retry-run');
+      retriedOpening = true;
+      openingEvent('attempt');
+    }
+  }
+  let cameraY = 0;                           // world y at top of screen
+  let plats = [];                            // {x,y,w,type,baseX,phase}
+  let topY = 0;                              // highest (smallest y) generated
+  let startY = 0;                            // frog start y for height scoring
+  let fx = [];                               // bounce puffs
+
+  function addPlatform(y, type) {
+    const w = rr(cfg.platW[0], cfg.platW[1]);
+    const x = rr(w/2, PW - w/2);
+    const spring = type !== 'mover' && srand() < cfg.pSpring;
+    plats.push({ x, y, w, type: type || 'leaf', spring, baseX: x, phase: srand()*Math.PI*2 });
+  }
+  // Every band gets a guaranteed reachable STATIC leaf (gap < apex). Movers are
+  // bonus extras, never the only platform, so the climb is always possible.
+  function generateUpTo(minY) {
+    while (topY > minY) { topY -= rr(cfg.gap[0], cfg.gap[1]); addPlatform(topY, 'leaf');
+      if (srand() < cfg.pMover) addPlatform(topY + rr(-22, 22), 'mover'); }
+  }
+
+  function reset(mode, sd) {
+    if (mode) chosenMode = mode; cfg = MODES[chosenMode] || MODES.sprout;
+    if (sd != null) seed(sd);
+    // The HUD BEST continues from the stored record for this mode.
+    try { best = parseInt(localStorage.getItem('ll_best_' + chosenMode) || '0', 10); } catch (e) { best = 0; }
+    plats = []; fx = []; score = 0; over = false; steer = 0;
+    // start: a guaranteed platform under the frog, then climb upward
+    cameraY = 0; topY = PH - 60;
+    plats.push({ x: PW/2, y: PH - 40, w: 100, type: 'leaf', spring: false, baseX: PW/2, phase: 0 });
+    frog = { x: PW/2, y: PH - 40 - FROG_R - 1, vy: -JV };   // start with a bounce
+    startY = frog.y;
+    highestLeaf = PH - 40;
+    higherLandings = 0;
+    retriedOpening = firstSteer = false;
+    pointerId = null;
+    keyDirection = 0;
+    generateUpTo(cameraY - PH);            // fill a screen above
+  }
+
+  // ---- physics step (rAF tick AND headless step share this) ----------
+  function update(dt) {
+    if (!started || over) return;
+    // horizontal
+    frog.x += steer * MOVEX * dt;
+    if (frog.x < 0) frog.x += PW; else if (frog.x > PW) frog.x -= PW;   // wrap
+    // movers drift
+    for (const p of plats) if (p.type === 'mover') { p.phase += cfg.moverSpd * dt; p.x = p.baseX + Math.sin(p.phase) * cfg.moverAmp;
+      if (p.x < p.w/2) p.x = p.w/2; if (p.x > PW - p.w/2) p.x = PW - p.w/2; }
+    // vertical with substeps (no tunneling through leaves)
+    const dist = Math.abs(frog.vy * dt); const steps = Math.max(1, Math.ceil(dist / 8)); const h = dt / steps;
+    for (let s = 0; s < steps; s++) {
+      const prevY = frog.y; frog.vy += G * h; frog.y += frog.vy * h;
+      if (frog.vy > 0) {                    // falling: one-way bounce when crossing a leaf top from above
+        for (const p of plats) {
+          const top = p.y;
+          if (prevY + FROG_R <= top + 1 && frog.y + FROG_R >= top && Math.abs(frog.x - p.x) <= p.w/2 + FROG_R*0.4) {
+            frog.y = top - FROG_R; frog.vy = -JV * (p.spring ? SPRING_MULT : 1);
+            recordLanding(top);
+            fx.push({ x: frog.x, y: top, t: 0, big: p.spring }); blip(p.spring ? 700 : 480, 0.05);
+            break;
+          }
+        }
+      }
+    }
+    // camera: scroll up when frog rises into the top 45%
+    if (frog.y < cameraY + PH * 0.45) cameraY = frog.y - PH * 0.45;
+    generateUpTo(cameraY - PH * 0.5);
+    // cull platforms well below the view
+    plats = plats.filter(p => p.y < cameraY + PH + 60);
+    // score = height climbed (in leaves: ~ per 90px)
+    const climbed = Math.max(0, Math.floor((startY - frog.y) / 90));
+    if (climbed > score) { score = climbed; updateHud(); }
+    // fx timers
+    for (let i = fx.length - 1; i >= 0; i--) { fx[i].t += dt; if (fx[i].t > 0.32) fx.splice(i, 1); }
+    // lose: fell below the screen
+    if (frog.y - FROG_R > cameraY + PH) endGame();
+  }
+
+  function endGame() { openingEvent(higherLandings ? "fall-after-first" : "fall-opening"); window.KiddoMetrics?.end("loss");  over = true; started = false; blip(170, 0.2);
+    document.getElementById('hud').classList.remove('on'); document.getElementById('home-btn').classList.remove('on');
+    document.getElementById('win-title').textContent = score >= 40 ? 'SKY HIGH!' : (score >= 15 ? 'NICE CLIMB!' : 'WHOOPS!');
+    document.getElementById('win-big').textContent = score; document.getElementById('win-msg').textContent = 'leaves high';
+    // Persistent best per mode (HUD BEST seeds from this on reset).
+    try {
+      const key = 'll_best_' + chosenMode;
+      const prev = parseInt(localStorage.getItem(key) || '0', 10);
+      const el = document.getElementById('win-best');
+      if (score > prev) {
+        localStorage.setItem(key, String(score));
+        el.innerHTML = prev > 0 ? '⭐ NEW BEST! ⭐' : '';
+        el.style.color = '#ffd84d';
+      } else {
+        el.innerHTML = prev > 0 ? 'Best: ' + prev : '';
+        el.style.color = '';
+      }
+    } catch (e) {}
+    best = Math.max(best, score);
+    document.getElementById('win').classList.remove('hidden'); }
+
+  // ---- audio ---------------------------------------------------------
+  let actx=null; function blip(f,d){ try{ if(!actx) actx=new (window.AudioContext||window.webkitAudioContext)(); const t0=actx.currentTime; const o=actx.createOscillator(),g=actx.createGain(); o.type='triangle'; o.frequency.value=f; g.gain.setValueAtTime(0.0001,t0); g.gain.exponentialRampToValueAtTime(0.1,t0+0.01); g.gain.exponentialRampToValueAtTime(0.0001,t0+d); o.connect(g); g.connect(actx.destination); o.start(t0); o.stop(t0+d+0.02);}catch(e){} }
+
+  // ---- layout + drawing ----------------------------------------------
+  let VW=0, VH=0, dpr=1, scale=1, offX=0, offY=0;
+  function layout() { dpr=Math.min(window.devicePixelRatio||1,2); VW=window.innerWidth; VH=window.innerHeight;
+    canvas.style.width=VW+'px'; canvas.style.height=VH+'px'; canvas.width=Math.floor(VW*dpr); canvas.height=Math.floor(VH*dpr); ctx.setTransform(dpr,0,0,dpr,0,0);
+    scale=Math.min((VW-20)/PW,(VH-150)/PH); offX=(VW-PW*scale)/2; offY=(VH-PH*scale)/2; }
+  window.addEventListener('resize', layout);
+  function S(v){ return v*scale; }
+  const sx = x => offX + x*scale, sy = y => offY + (y - cameraY)*scale;
+  function rrect(x,y,w,h,r){ r=Math.min(r,w/2,h/2); ctx.beginPath(); ctx.moveTo(x+r,y); ctx.arcTo(x+w,y,x+w,y+h,r); ctx.arcTo(x+w,y+h,x,y+h,r); ctx.arcTo(x,y+h,x,y,r); ctx.arcTo(x,y,x+w,y,r); ctx.closePath(); }
+
+  function draw(dt) {
+    // sky gradient (darker higher up)
+    const g = ctx.createLinearGradient(0,0,0,VH); g.addColorStop(0,'#1a3326'); g.addColorStop(1,'#27513a'); ctx.fillStyle=g; ctx.fillRect(0,0,VW,VH);
+    // play column edges
+    ctx.fillStyle='rgba(255,255,255,0.03)'; ctx.fillRect(offX,0,PW*scale,VH);
+    // platforms
+    for (const p of plats) { const x=sx(p.x-p.w/2), y=sy(p.y), w=S(p.w), h=S(12);
+      if (y > VH+20 || y < -20) continue;
+      ctx.fillStyle = p.type==='mover' ? '#7fd0a0' : '#5bb673'; rrect(x,y,w,h,h*0.5); ctx.fill();
+      ctx.fillStyle='rgba(255,255,255,0.22)'; rrect(x,y,w,h*0.5,h*0.5); ctx.fill();
+      ctx.strokeStyle='rgba(20,60,36,0.5)'; ctx.lineWidth=Math.max(1,S(1.5)); ctx.beginPath(); ctx.moveTo(x+w*0.5,y+h*0.1); ctx.lineTo(x+w*0.5,y+h*0.9); ctx.stroke();  // leaf vein
+      if (p.spring) { ctx.fillStyle='#ff8ab0'; const sw=S(14); rrect(sx(p.x)-sw/2, y-S(10), sw, S(10), S(3)); ctx.fill(); ctx.fillStyle='#ffd0e0'; ctx.beginPath(); ctx.arc(sx(p.x), y-S(10), S(5),0,7); ctx.fill(); }
+    }
+    // bounce puffs
+    for (const f of fx) { const p=f.t/0.32, px=sx(f.x), py=sy(f.y); ctx.save(); ctx.globalAlpha=1-p; ctx.fillStyle=f.big?'#ffd0e0':'#cdeecf';
+      for (let k=0;k<6;k++){ const a=k/6*Math.PI*2; const d=S((f.big?14:9)*(0.4+p)); ctx.beginPath(); ctx.arc(px+Math.cos(a)*d, py+Math.sin(a)*d, Math.max(1,S(4)*(1-p)),0,7); ctx.fill(); } ctx.restore(); }
+    // frog
+    drawFrog(sx(frog.x), sy(frog.y));
+    // frog wrap ghost (when near an edge, draw on the other side too)
+    if (frog.x < FROG_R) drawFrog(sx(frog.x+PW), sy(frog.y)); else if (frog.x > PW-FROG_R) drawFrog(sx(frog.x-PW), sy(frog.y));
+  }
+  function drawFrog(px, py) {
+    const r = S(FROG_R); const squash = frog.vy < 0 ? 1.08 : 1.0;
+    ctx.fillStyle='#46a657'; ctx.beginPath(); ctx.ellipse(px, py, r*0.95, r*squash, 0, 0, 7); ctx.fill();
+    ctx.fillStyle='#3a8a48'; ctx.beginPath(); ctx.ellipse(px, py+r*0.35, r*0.7, r*0.4, 0, 0, 7); ctx.fill();
+    for (const s of [-1,1]) { const ex=px+s*r*0.42, ey=py-r*0.55; ctx.fillStyle='#fff'; ctx.beginPath(); ctx.arc(ex,ey,r*0.3,0,7); ctx.fill(); ctx.fillStyle='#14241a'; ctx.beginPath(); ctx.arc(ex,ey,r*0.15,0,7); ctx.fill(); }
+  }
+
+  // ---- HUD / flow ----------------------------------------------------
+  function updateHud(){ document.getElementById('hud-h').textContent=score; document.getElementById('hud-best').textContent=best; }
+  function showGoalBanner(){ const b=document.getElementById('goal-banner'); b.classList.add('show'); setTimeout(()=>b.classList.remove('show'),2200); }
+  function startGame(){ window.KiddoMetrics?.start(chosenMode);  reset(chosenMode, (Math.random()*1e9)>>>0); started=true; layout();
+    openingEvent('reached');
+    openingEvent('attempt');
+    document.getElementById('title').classList.add('hidden'); document.getElementById('win').classList.add('hidden');
+    document.getElementById('hud').classList.add('on'); document.getElementById('home-btn').classList.add('on'); updateHud(); showGoalBanner(); }
+  function goHome(){ window.KiddoMetrics?.leave();  started=false; over=false; document.getElementById('hud').classList.remove('on'); document.getElementById('home-btn').classList.remove('on'); document.getElementById('win').classList.add('hidden'); document.getElementById('title').classList.remove('hidden'); openingEvent('menu'); }
+
+  // ---- input ---------------------------------------------------------
+  const arrowDirection = key => key === 'ArrowLeft' || key === 'a' ? -1 :
+    key === 'ArrowRight' || key === 'd' ? 1 : 0;
+  addEventListener('keydown', e => {
+    const direction = arrowDirection(e.key);
+    if (!started || !direction) return;
+    e.preventDefault();
+    keyDirection = direction;
+    if (pointerId === null) steerTo(direction);
+  });
+  addEventListener('keyup', e => {
+    if (keyDirection && arrowDirection(e.key) === keyDirection) {
+      keyDirection = 0;
+      if (pointerId === null) steerTo(0);
+    }
+  });
+  const pointDirection = x => x < window.innerWidth / 2 ? -1 : 1;
+  canvas.addEventListener('pointerdown', e => {
+    if (!started || pointerId !== null || e.button !== 0) return;
+    pointerId = e.pointerId;
+    canvas.setPointerCapture(pointerId);
+    steerTo(pointDirection(e.clientX));
+  });
+  canvas.addEventListener('pointermove', e => {
+    if (e.pointerId === pointerId) steerTo(pointDirection(e.clientX));
+  });
+  function releasePointer(e) {
+    if (pointerId !== e.pointerId) return;
+    pointerId = null;
+    steerTo(keyDirection);
+  }
+  for (const type of ['pointerup', 'pointercancel', 'lostpointercapture'])
+    canvas.addEventListener(type, releasePointer);
+  addEventListener('blur', () => { pointerId = null; keyDirection = 0; steerTo(0); });
+  if (window.DeviceOrientationEvent) addEventListener('deviceorientation', e => {
+    if (e.gamma != null && started && pointerId === null && !keyDirection)
+      steerTo(e.gamma < -4 ? -1 : e.gamma > 4 ? 1 : 0);
+  });
+  document.addEventListener('DOMContentLoaded', () => openingEvent('menu'));
+  const modes = document.querySelectorAll('.diff');
+  modes.forEach(button => button.addEventListener('click', () => {
+    chosenMode = button.dataset.mode;
+    for (const option of modes) {
+      option.classList.toggle('sel', option === button);
+      option.setAttribute('aria-pressed', String(option === button));
+    }
+  }));
+  document.getElementById('start-btn').addEventListener('click', startGame);
+  document.getElementById('again-btn').addEventListener('click', startGame);
+  document.getElementById('home-btn').addEventListener('click', goHome);
+  document.getElementById('win-home-btn').addEventListener('click', goHome);
+
+  // ---- main loop -----------------------------------------------------
+  let lastT=0; function tick(now){ const dt=lastT?Math.min((now-lastT)/1000,0.05):0; lastT=now; update(dt); draw(dt); requestAnimationFrame(tick); }
+  layout(); requestAnimationFrame(tick);
+
+  // ---- reference "ideal" controller: lock onto the next static leaf up at --
+  // each bounce and hold (gap < apex makes it reachable with the full air time).
+  let aiTarget = null, aiPrevVy = 0;
+  function lowestStaticAbove(y) {
+    let best = null, bestY = -1e9;
+    for (const p of plats) { if (p.type === 'mover') continue; if (p.y < y - FROG_R && p.y > bestY) { bestY = p.y; best = p; } }
+    return best;
+  }
+  function suggestSteer() {
+    if (frog.vy < 0 && aiPrevVy >= 0) aiTarget = lowestStaticAbove(frog.y);   // re-pick at each bounce, then hold
+    aiPrevVy = frog.vy;
+    if (!aiTarget || plats.indexOf(aiTarget) < 0) aiTarget = lowestStaticAbove(frog.y);   // re-aim if target was culled
+    if (!aiTarget) return 0;
+    let dx = aiTarget.x - frog.x; if (dx > PW / 2) dx -= PW; if (dx < -PW / 2) dx += PW;   // shortest dir with wrap
+    if (Math.abs(dx) < 5) return 0; return dx > 0 ? 1 : -1;
+  }
+
+  // ---- debug hooks (headless evals) ---------------------------------
+  window._ll = {
+    get state(){ return { started, over, score, best, mode: chosenMode, frog: { x:+frog.x.toFixed(2), y:+frog.y.toFixed(2), vy:+frog.vy.toFixed(1) }, cameraY:+cameraY.toFixed(1), platCount: plats.length, PW, PH }; },
+    PW, PH, seed,
+    setMode(m){ chosenMode=m; },
+    forceStart(m, sd){ reset(m, sd); started=true; layout(); document.getElementById('title').classList.add('hidden'); document.getElementById('win').classList.add('hidden'); document.getElementById('hud').classList.add('on'); document.getElementById('home-btn').classList.add('on'); updateHud(); },
+    goHome,
+    setSteer(d){ steer = d<0?-1:d>0?1:0; },
+    freeze(){ started=false; over=false; },   // halt the live loop so a composed frame can be screenshotted
+    step(dt){ update(dt); },
+    platforms(){ return plats.map(p=>({ x:+p.x.toFixed(1), y:+p.y.toFixed(1), w:+p.w.toFixed(1), type:p.type, spring:p.spring })); },
+    suggestSteer, nextTarget(){ const t=lowestStaticAbove(frog.y); return t?{x:+t.x.toFixed(1),y:+t.y.toFixed(1)}:null; },
+    apex(){ return JV*JV/(2*G); }, maxGap(){ return cfg.gap[1]; },
+    render(){ draw(0); },
+    sample(){ const sw=32,sh=18; const t=document.createElement('canvas'); t.width=sw; t.height=sh; const tc=t.getContext('2d'); tc.drawImage(canvas,0,0,sw,sh); const d=tc.getImageData(0,0,sw,sh).data; let s=0; for(let i=0;i<d.length;i+=4) s+=0.2126*d[i]+0.7152*d[i+1]+0.0722*d[i+2]; return s/(sw*sh)/255; },
+    winVisible(){ return !document.getElementById('win').classList.contains('hidden'); },
+  };
+})();
+</script>
+
+<script>try{GH.ready()}catch(e){}</script>
+</body>
+</html>

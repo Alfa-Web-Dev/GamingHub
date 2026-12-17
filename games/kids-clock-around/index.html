@@ -1,0 +1,415 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<script src="../_shared/gh.js"></script><script src="../_shared/kidshim.js"></script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Clock Around</title>
+
+<style>
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #0f766e;
+    font-family: "Trebuchet MS","Segoe UI",system-ui,sans-serif; color: #fff; user-select: none; -webkit-user-select: none; touch-action: none; }
+  #wrap { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; }
+  canvas { display: block; }
+
+  #hud { position: fixed; top: 14px; left: 14px; right: 14px; z-index: 10; display: none; justify-content: space-between; pointer-events: none; }
+  #hud.on { display: flex; }
+  .card { background: rgba(6,59,55,0.85); border-radius: 16px; padding: 10px 18px; font-weight: 800; line-height: 1.2; box-shadow: 0 4px 14px rgba(0,0,0,0.3); }
+  .card .label { font-size: 11px; letter-spacing: 1.5px; opacity: 0.8; }
+  .card .val { font-size: 26px; } #score-card .val { color: #fcd34d; } #lvl-card .val { color: #5eead4; }
+  #lvl-card .lvl { font-size: 11px; opacity: 0.8; }
+
+  #prompt { position: fixed; top: 66px; left: 0; right: 0; z-index: 10; display: none; justify-content: center; pointer-events: none; }
+  #prompt.on { display: flex; }
+  #prompt .tag { background: rgba(6,59,55,0.92); border: 2px solid #5eead4; border-radius: 18px; padding: 6px 22px; font-size: 20px; font-weight: 900; color: #fff; }
+
+  #snd-btn { position: fixed; top: 14px; left: 50%; transform: translateX(-50%); z-index: 21; display: none; height: 40px; width: 40px; border-radius: 12px; border: 2px solid rgba(255,255,255,0.3); background: rgba(6,59,55,0.8); color: #fff; font-size: 18px; cursor: pointer; }
+  #snd-btn.on { display: block; }
+  #home-btn { position: fixed; bottom: 14px; left: 50%; transform: translateX(-50%); z-index: 20; display: none; height: 38px; padding: 0 18px; border-radius: 12px; line-height: 34px; border: 2px solid rgba(255,255,255,0.3); background: rgba(6,59,55,0.8); color: #fff; font-size: 15px; font-weight: 800; cursor: pointer; }
+  #home-btn.on { display: block; }
+
+  .overlay { position: fixed; inset: 0; z-index: 30; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 24px; background: linear-gradient(160deg, rgba(6,59,55,0.96), rgba(3,38,35,0.97)); }
+  .overlay.hidden { display: none; }
+  .eyebrow { letter-spacing: 4px; font-weight: 800; color: #5eead4; font-size: 14px; }
+  h1 { font-size: clamp(38px,8.5vw,78px); margin: 6px 0; font-weight: 900; background: linear-gradient(90deg,#5eead4,#fcd34d,#fb923c); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .blurb { max-width: 540px; font-size: 18px; line-height: 1.5; opacity: 0.92; }
+  .diffs { display: flex; gap: 12px; margin: 14px 0 4px; flex-wrap: wrap; justify-content: center; }
+  .diff { background: rgba(6,59,55,0.6); border: 2px solid rgba(255,255,255,0.18); border-radius: 16px; padding: 12px 22px; font-weight: 800; cursor: pointer; }
+  .diff .sub { font-size: 11px; opacity: 0.7; font-weight: 600; }
+  .diff.sel { border-color: #5eead4; box-shadow: 0 0 16px rgba(94,234,212,0.6); }
+  button.big { margin-top: 16px; padding: 15px 44px; border: none; border-radius: 999px; background: linear-gradient(180deg,#2dd4bf,#0f766e); color: #042f2c; font-size: 23px; font-weight: 900; letter-spacing: 1px; cursor: pointer; box-shadow: 0 6px 0 #115e59; }
+  button.big:active { transform: translateY(4px); box-shadow: 0 2px 0 #115e59; }
+  button.big.alt { background: linear-gradient(180deg,#fcd34d,#d97706); box-shadow: 0 6px 0 #b45309; margin-top: 12px; color:#3b1206; }
+  #win-big { font-size: 56px; font-weight: 900; color: #fcd34d; margin: 4px 0; } #win-msg { font-size: 20px; font-weight: 800; }
+
+  #toast { position: fixed; left: 0; right: 0; top: 22%; z-index: 25; display: flex; justify-content: center; opacity: 0; transition: opacity 0.35s; pointer-events: none; }
+  #toast.show { opacity: 1; } #toast .pill { background: linear-gradient(180deg,#ccfbf1,#5eead4); color: #042f2c; font-weight: 900; font-size: 22px; padding: 12px 24px; border-radius: 999px; display: flex; align-items: center; gap: 10px; box-shadow: 0 8px 22px rgba(0,0,0,0.4); }
+  #toast .pill .ic { font-size: 30px; }
+
+  #clock-lesson, .clock-activity { touch-action: pan-y; }
+  #title :focus-visible { outline: 3px solid #fcd34d; outline-offset: 3px; }
+  .diff { font: inherit; font-weight: 800; color: inherit; }
+  .diff .sub { display: block; }
+  #clock-lesson { width: min(100%, 460px); padding: 8px 0; }
+  #clock-lesson summary { color: #99f6e4; cursor: pointer; padding: 7px 2px; font-weight: 700; }
+  .clock-activity { user-select: text; -webkit-user-select: text; text-align: left; background: #103f3b; border: 1px solid #487b74; border-radius: 14px; padding: 14px 16px; line-height: 1.45; }
+  .clock-activity h2 { font-size: 17px; margin: 12px 0 3px; color: #ccfbf1; }
+  .clock-activity p { margin: 0 0 8px; }
+  .clock-examples { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: 8px 0; }
+  .clock-examples figure { margin: 0; text-align: center; }
+  .clock-examples img { width: min(100%, 136px); height: auto; border-radius: 50%; display: block; margin: auto; }
+  .clock-examples figcaption { font-weight: 700; margin-top: 3px; }
+  #clock-practice { font: inherit; font-weight: 700; background: #ccfbf1; color: #042f2c; border: none; padding: 9px 18px; border-radius: 9px; cursor: pointer; }
+  .clock-activity a { display: inline-block; padding-block: 11px; scroll-margin-block: 10px; color: #99f6e4; }
+  @media (max-width: 450px), (max-height: 450px) {
+    #title { padding: 44px 12px 12px; }
+    #title h1 { font-size: 36px; }
+    #title .blurb { font-size: 16px; margin: 4px 0 8px; }
+    #title .diffs { flex-wrap: nowrap; gap: 8px; margin: 8px 0 4px; }
+    #title .diff { padding: 8px 12px; }
+    #title .big { margin-top: 6px; padding: 10px 36px; }
+  }
+  @media (orientation: landscape) and (max-height: 450px) {
+    #title { padding-top: 8px; }
+    #title h1 { font-size: 30px; }
+    #clock-lesson { padding: 0; }
+  }
+</style>
+
+
+<noscript><style>
+  #title { overflow-y: auto; justify-content: safe center; touch-action: pan-y; }
+  #title > * { flex-shrink: 0; }
+</style></noscript>
+<noscript><style>#start-btn, #title .diffs, #clock-practice { display: none; }</style></noscript>
+<style>
+  /* Keep Start in place when navigation arrives after the first paint. */
+  .start-row { display: contents; }
+  .start-row > #start-btn { flex-shrink: 0; min-height: 44px; }
+  #title.overlay { justify-content: safe center; overflow-y: auto; touch-action: pan-y; }
+  #title > * { flex-shrink: 0; }
+  @media (max-height: 760px) {
+    #title { padding: 10px 12px; }
+    #title h1 { font-size: 30px; margin: 4px 0; }
+    #title .blurb { font-size: 16px; line-height: 1.3; margin: 4px 0; }
+    #title .diffs { margin: 6px 0; gap: 6px; }
+    #title .diff { min-height: 44px; padding: 6px 10px; }
+  }
+  @media (max-height: 450px) {
+    #title .eyebrow { display: none; }
+    #title h1 { font-size: 26px; }
+    #title #start-btn { padding-block: 8px; margin-top: 6px; }
+  }
+  /* The fixed Games link overlaps a lesson opened directly from a guide. */
+  @media screen and (max-width: 560px) {
+    #clock-lesson:target[open] { padding-top: 52px; }
+  }
+</style>
+
+
+</head>
+<body>
+<div id="wrap"><canvas id="c"></canvas></div>
+
+<div id="hud">
+  <div class="card" id="score-card"><div class="label">★ TIMES</div><div class="val"><span id="hud-score">0</span>/<span id="hud-goal">6</span></div></div>
+  <div class="card" id="lvl-card"><div class="label">LIVES</div><div class="val" id="hud-lives">∞</div><div class="lvl" id="hud-lvl">level 1</div></div>
+</div>
+<div id="prompt"><div class="tag">what time is it?</div></div>
+<button id="snd-btn">🔊</button>
+<button id="home-btn">🏠 MENU</button>
+<div id="toast"><div class="pill"><span class="ic">⏰</span><span id="toast-text">Read the clock!</span></div></div>
+
+<div class="overlay" id="title">
+  <div class="eyebrow">THE TOWN CLOCK</div>
+  <h1>CLOCK AROUND</h1>
+  <p class="blurb">What time is it? Read the big clock, then tap the time that matches. Start with o'clock and half past, then work up to every five minutes.</p>
+  <noscript><p data-nosnippet>Turn on JavaScript and reload to play Clock Around. You can still browse the games below.</p></noscript>
+  <div class="diffs">
+    <button type="button" class="diff sel" data-mode="gentle" aria-pressed="true">O'CLOCK<span class="sub">start with whole hours</span></button>
+    <button type="button" class="diff" data-mode="brave" aria-pressed="false">FIVE MINUTES<span class="sub">read five-minute intervals</span></button>
+  </div>
+  <details id="clock-lesson">
+    <summary>Five-minute lesson on o’clock and half past</summary>
+    <div class="clock-activity">
+      <p>Can you tell which clock shows three o’clock and which shows half past three? Cover the labels and look at both hands.</p>
+      <div class="clock-examples">
+        <figure><img src="three-oclock.webp" width="420" height="420" loading="lazy" alt="Short hour hand on 3 and long minute hand on 12."><figcaption>3:00 · three o’clock</figcaption></figure>
+        <figure><img src="half-past-three.webp" width="420" height="420" loading="lazy" alt="Short hour hand halfway from 3 to 4 and long minute hand on 6."><figcaption>3:30 · half past three</figcaption></figure>
+      </div>
+      <h2>First minute · Compare the hands</h2>
+      <p>At 3:00 the long hand points to 12. At 3:30 it has gone halfway around to 6. Trace the shorter hand with your finger. It has moved halfway from 3 to 4.</p>
+      <h2>Next three minutes · Read and play</h2>
+      <p>Choose O’Clock. Say the hour, check the minutes, then tap the matching time. Match two clocks in a row on your first try to unlock half hours. When you reach the end or want to compare clocks again, choose Menu.</p>
+      <button id="clock-practice" type="button">Play O’Clock</button>
+      <h2 id="clock-exit" tabindex="-1">Last minute · Try a new clock</h2>
+      <p>The long hand points to 6. The short hand is between 7 and 8. What time is it? Explain how both hands helped you decide.</p>
+      <p></p>
+      <details><summary>Check your answer</summary><p>7:30, or half past seven. The long hand shows 30 minutes and the short hand is halfway from 7 to 8.</p></details>
+      <p>Ready for a harder round? Five Minutes starts with times such as 2:05 or 4:40. Count by fives around the clock face to read the minutes.</p>
+      
+    </div>
+  </details>
+  <div class="start-row">
+    <button class="big" id="start-btn">▶ START</button>
+  </div>
+
+</div>
+
+<div class="overlay hidden" id="win">
+  <div class="eyebrow" id="win-title">RIGHT ON TIME!</div>
+  <div id="win-big">⏰</div>
+  <div id="win-msg"></div>
+  <div id="win-best" style="font-size:18px;font-weight:800;margin:6px 0 2px;opacity:0.9;"></div>
+  <button class="big" id="again-btn">PLAY AGAIN</button>
+  <button class="big alt" id="win-home-btn">🏠 MENU</button>
+</div>
+
+<script>
+// =====================================================================
+// Clock Around (single file, no deps): a telling-time game. A drawn
+// analog clock shows a time; tap the matching digital time. The clock's
+// time is generated and the answer is recomputed from it, so exactly one
+// option is correct. Adaptive `level` raises the granularity from o'clock
+// to every five minutes. Speech for pre-readers. window._ck.
+// =====================================================================
+(function () {
+  const canvas = document.getElementById('c'); const ctx = canvas.getContext('2d');
+  const PW = 480, PH = 700;
+
+  // level -> { mins (allowed minute values), N (options) }
+  const FIVE = [0,5,10,15,20,25,30,35,40,45,50,55];
+  const LADDER = [
+    { mins:[0],            N:3 }, // 0  o'clock
+    { mins:[0,30],         N:3 }, // 1  o'clock + half past
+    { mins:[0,15,30,45],   N:4 }, // 2  quarters
+    { mins:FIVE,           N:4 }, // 3  every 5 minutes
+    { mins:FIVE,           N:4 }, // 4
+    { mins:FIVE,           N:5 }, // 5  closer field
+  ];
+  const MODES = {
+    gentle: { startLevel: 0, minLevel: 0, maxLevel: 2, goal: 6, lives: Infinity },
+    brave:  { startLevel: 3, minLevel: 3, maxLevel: 5, goal: 8, lives: 4 },
+  };
+  const UP_STREAK = 2;
+  const OCOL = ['#fb7185','#fbbf24','#34d399','#60a5fa','#a78bfa'];
+
+  let _seed = 7; function srand(){ _seed=(_seed*1664525+1013904223)>>>0; return _seed/4294967296; } function seed(s){ _seed=(s>>>0)||1; }
+  const ri = (a, b) => a + Math.floor(srand() * (b - a + 1));
+  const pick = arr => arr[(srand()*arr.length)|0];
+  const fmt = (h,m) => h + ':' + (m<10 ? '0'+m : m);
+  const spoken = (h,m) => m===0 ? (h + " o'clock") : m===30 ? ("half past " + h) : m===15 ? ("quarter past " + h) : m===45 ? ("quarter to " + (h===12?1:h+1)) : (h + " " + (m<10?('oh ' + m):m));
+
+  let chosenMode='gentle';
+  let started=false, won=false, over=false;
+  let level=0, cleanRound=true, upStreak=0;
+  let th=3, tm=0;   // target time
+  let score=0, goal=6, mistakes=0, lives=4;
+  let opts=[], bursts=[];
+
+  let soundOn = true;
+  function speak(text){ if(!soundOn) return; try { const u = new SpeechSynthesisUtterance(String(text)); u.rate = 0.92; u.pitch = 1.04; window.speechSynthesis.cancel(); window.speechSynthesis.speak(u); } catch(e){} }
+  let actx = null;
+  function blip(f, d, delay, type){ if(!soundOn) return; try { if(!actx) actx = new (window.AudioContext||window.webkitAudioContext)(); const t0 = actx.currentTime + (delay||0); const o = actx.createOscillator(), g = actx.createGain(); o.type=type||'sine'; o.frequency.value=f; g.gain.setValueAtTime(0.0001,t0); g.gain.exponentialRampToValueAtTime(0.1,t0+0.01); g.gain.exponentialRampToValueAtTime(0.0001,t0+d); o.connect(g); g.connect(actx.destination); o.start(t0); o.stop(t0+d+0.02); } catch(e){} }
+
+  function band(){ return MODES[chosenMode]; }
+  function knobs(){ return LADDER[level]; }
+  function levelUp(){ const bd=band(); if(level<bd.maxLevel){ level=Math.min(bd.maxLevel,level+1); showToast('⭐ Level up!'); blip(700,0.06); blip(1040,0.08,0.06); } }
+  function levelDown(){ const bd=band(); level=Math.max(bd.minLevel,level-1); }
+
+  function newRound(){
+    const k = knobs(); cleanRound = true;
+    th = ri(1,12); tm = pick(k.mins);
+    const used = new Set([th*60+tm]); const times = [{h:th,m:tm,target:true}];
+    let guard=0;
+    while (times.length < k.N && guard++<300){ const h=ri(1,12), m=pick(k.mins); const key=h*60+m; if(used.has(key)) continue; used.add(key); times.push({h,m,target:false}); }
+    for(let i=times.length-1;i>0;i--){ const j=(srand()*(i+1))|0; const t=times[i]; times[i]=times[j]; times[j]=t; }
+    opts = []; const n=times.length, lw=PW/(n+1);
+    for(let i=0;i<n;i++){ opts.push({ h:times[i].h, m:times[i].m, target:times[i].target, x:lw*(i+1), y:PH*0.70, col:OCOL[i%OCOL.length], hit:0 }); }
+    document.getElementById('hud-lvl').textContent = 'level ' + (level+1);
+    speak('What time is it?');
+    window.KiddoMetrics?.promptOpened?.(th * 60 + tm);
+  }
+
+  function tapOpt(o){
+    if (over) return;
+    if (o.target){
+      window.KiddoMetrics?.promptAnswer?.(true);
+      bursts.push({ x:o.x, y:o.y, t:0, good:true, col:o.col }); blip(660,0.07); blip(940,0.08,0.06);
+      score++; window.KiddoMetrics?.event("learning-point");  if(cleanRound){ upStreak++; if(upStreak>=UP_STREAK){ upStreak=0; levelUp(); } } else upStreak=0; updateHud();
+      speak("It's " + spoken(th,tm));
+      if (score>=goal){ finishWin(); return 'win'; }
+      newRound();
+      return 'right';
+    } else {
+      o.hit=0.001; mistakes++; window.KiddoMetrics?.setback?.(); cleanRound=false; levelDown(); bursts.push({ x:o.x, y:o.y, t:0, good:false }); blip(160,0.18,0,'sawtooth');
+      speak('Look at the hands again.');
+      if (lives!==Infinity){ lives--; window.KiddoMetrics?.event("life-lost");  updateHud(); if(lives<=0){ finishLose(); return 'wrong'; } }
+      return 'wrong';
+    }
+  }
+
+  function startRun(){
+    const bd=band(); level=bd.startLevel; upStreak=0;
+    score=0; mistakes=0; lives=bd.lives; goal=bd.goal; won=false; over=false; bursts=[];
+    newRound(); updateHud();
+  }
+
+  function update(dt){
+    if (!started||over) return;
+    for (const o of opts){ if(o.hit>0){ o.hit+=dt; if(o.hit>0.4) o.hit=0; } }
+    for (let i=bursts.length-1;i>=0;i--){ bursts[i].t+=dt; if(bursts[i].t>0.5) bursts.splice(i,1); }
+  }
+
+  function finishWin(){ window.KiddoMetrics?.end("win");
+    won=true; over=true; started=false; hideHud();
+    document.getElementById('win-title').textContent='RIGHT ON TIME!';
+    document.getElementById('win-big').textContent='⏰';
+    document.getElementById('win-msg').textContent='You read every clock! Slip-ups: ' + mistakes;
+    try { const key='ck_best_'+chosenMode; const prev=localStorage.getItem(key); const prevN=prev===null?null:parseInt(prev,10); const el=document.getElementById('win-best');
+      if (prevN===null||mistakes<prevN){ localStorage.setItem(key,String(mistakes)); el.innerHTML=prevN===null?'':'⭐ NEW BEST! ⭐'; el.style.color='#fcd34d'; }
+      else { el.innerHTML='Best: '+prevN+' slip-ups'; el.style.color=''; } } catch(e){}
+    document.getElementById('win').classList.remove('hidden'); blip(760,0.1); blip(990,0.12,0.08); speak('Right on time!');
+  }
+  function finishLose(){ window.KiddoMetrics?.end("loss");
+    over=true; started=false; hideHud();
+    document.getElementById('win-title').textContent='RAN OUT OF TIME!';
+    document.getElementById('win-big').textContent='⏰';
+    document.getElementById('win-msg').textContent='You read '+score+' of '+goal+'. Try again!';
+    document.getElementById('win-best').innerHTML='';
+    document.getElementById('win').classList.remove('hidden'); blip(170,0.2,0,'sawtooth');
+  }
+  function hideHud(){ ['hud','prompt','home-btn','snd-btn'].forEach(id=>document.getElementById(id).classList.remove('on')); }
+
+  function updateHud(){ document.getElementById('hud-score').textContent=score; document.getElementById('hud-goal').textContent=goal;
+    document.getElementById('hud-lives').textContent = lives===Infinity?'∞':'❤️'.repeat(Math.max(0,lives)); }
+  function showToast(txt){ const b=document.getElementById('toast'); document.getElementById('toast-text').textContent=txt; b.classList.add('show'); setTimeout(()=>b.classList.remove('show'),1300); }
+
+  // ---- layout + drawing ---------------------------------------------
+  let VW=0, VH=0, dpr=1, scale=1, offX=0, offY=0;
+  function layout(){ dpr=Math.min(window.devicePixelRatio||1,2); VW=window.innerWidth; VH=window.innerHeight;
+    canvas.style.width=VW+'px'; canvas.style.height=VH+'px'; canvas.width=Math.floor(VW*dpr); canvas.height=Math.floor(VH*dpr); ctx.setTransform(dpr,0,0,dpr,0,0);
+    scale=Math.min(VW/PW, VH/PH); offX=(VW-PW*scale)/2; offY=(VH-PH*scale)/2; }
+  window.addEventListener('resize', layout);
+
+  function roundRect(x,y,w,h,r){ ctx.beginPath(); ctx.moveTo(x+r,y); ctx.arcTo(x+w,y,x+w,y+h,r); ctx.arcTo(x+w,y+h,x,y+h,r); ctx.arcTo(x,y+h,x,y,r); ctx.arcTo(x,y,x+w,y,r); ctx.closePath(); }
+
+  const CX=PW/2, CY=PH*0.355, R=120;
+  function drawClock(){
+    // face
+    ctx.fillStyle='#0b3b37'; ctx.beginPath(); ctx.arc(CX,CY,R+12,0,7); ctx.fill();
+    ctx.fillStyle='#fff8ec'; ctx.beginPath(); ctx.arc(CX,CY,R,0,7); ctx.fill();
+    ctx.strokeStyle='#0f766e'; ctx.lineWidth=6; ctx.beginPath(); ctx.arc(CX,CY,R,0,7); ctx.stroke();
+    // ticks + numbers
+    for(let i=0;i<12;i++){ const a=-Math.PI/2 + i*Math.PI/6; const big=i%3===0;
+      ctx.strokeStyle='#0b3b37'; ctx.lineWidth=big?5:2; ctx.beginPath(); ctx.moveTo(CX+Math.cos(a)*(R-6),CY+Math.sin(a)*(R-6)); ctx.lineTo(CX+Math.cos(a)*(R-(big?20:13)),CY+Math.sin(a)*(R-(big?20:13))); ctx.stroke(); }
+    ctx.fillStyle='#0b3b37'; ctx.font='900 26px "Trebuchet MS",sans-serif'; ctx.textAlign='center'; ctx.textBaseline='middle';
+    for(let n=1;n<=12;n++){ const a=-Math.PI/2 + n*Math.PI/6; ctx.fillText(String(n), CX+Math.cos(a)*(R-40), CY+Math.sin(a)*(R-40)); }
+    // hands
+    const ma = -Math.PI/2 + tm*Math.PI/30;            // minute
+    const ha = -Math.PI/2 + ((th%12) + tm/60)*Math.PI/6; // hour
+    ctx.strokeStyle='#0b3b37'; ctx.lineCap='round';
+    ctx.lineWidth=9; ctx.beginPath(); ctx.moveTo(CX,CY); ctx.lineTo(CX+Math.cos(ha)*(R*0.52),CY+Math.sin(ha)*(R*0.52)); ctx.stroke();
+    ctx.strokeStyle='#0f766e'; ctx.lineWidth=6; ctx.beginPath(); ctx.moveTo(CX,CY); ctx.lineTo(CX+Math.cos(ma)*(R*0.78),CY+Math.sin(ma)*(R*0.78)); ctx.stroke();
+    ctx.fillStyle='#fb7185'; ctx.beginPath(); ctx.arc(CX,CY,8,0,7); ctx.fill();
+  }
+  function drawOpt(o){
+    const w=Math.min(94, PW/(opts.length+0.5)-12), h=66, x=o.x-w/2, y=o.y-h/2;
+    const hurt=o.hit>0?Math.max(0,1-o.hit/0.4):0;
+    ctx.fillStyle='#fff8ec'; roundRect(x,y,w,h,14); ctx.fill();
+    ctx.lineWidth=hurt>0?4:3; ctx.strokeStyle=hurt>0?'rgba(239,68,68,'+(0.4+0.6*hurt)+')':o.col; roundRect(x,y,w,h,14); ctx.stroke();
+    ctx.fillStyle='#0b3b37'; ctx.font='900 30px "Trebuchet MS",sans-serif'; ctx.textAlign='center'; ctx.textBaseline='middle'; ctx.fillText(fmt(o.h,o.m), o.x, o.y+1);
+  }
+  function draw(dt){
+    ctx.setTransform(dpr,0,0,dpr,0,0); ctx.clearRect(0,0,VW,VH);
+    const g=ctx.createLinearGradient(0,0,0,VH); g.addColorStop(0,'#14b8a6'); g.addColorStop(1,'#0f766e'); ctx.fillStyle=g; ctx.fillRect(0,0,VW,VH);
+    ctx.setTransform(dpr*scale,0,0,dpr*scale,offX*dpr,offY*dpr);
+    drawClock();
+    ctx.fillStyle='rgba(255,255,255,0.85)'; ctx.font='800 15px "Trebuchet MS",sans-serif'; ctx.textAlign='center'; ctx.fillText('tap the matching time', PW/2, PH*0.585);
+    for (const o of opts) drawOpt(o);
+    for (const b of bursts){ const k=b.t/0.5; if(b.good){ ctx.fillStyle=b.col||'#fcd34d'; for(let q=0;q<9;q++){ const ang=q/9*6.28; const r=12+k*38; ctx.globalAlpha=1-k; ctx.beginPath(); ctx.arc(b.x+Math.cos(ang)*r,b.y+Math.sin(ang)*r,4*(1-k)+1.5,0,7); ctx.fill(); } ctx.globalAlpha=1; }
+      else { ctx.strokeStyle='rgba(252,165,165,'+(1-k)+')'; ctx.lineWidth=4; ctx.beginPath(); ctx.arc(b.x,b.y,16+k*30,0,7); ctx.stroke(); } }
+  }
+
+  // ---- input --------------------------------------------------------
+  function toLogical(cx,cy){ return { x:(cx-offX)/scale, y:(cy-offY)/scale }; }
+  function onTap(cx,cy){ if(!started||won||over) return; const p=toLogical(cx,cy);
+    let best=null,bd=1e9; for(const o of opts){ const dx=o.x-p.x, dy=o.y-p.y, d=dx*dx+dy*dy; if(d<bd){ bd=d; best=o; } }
+    if (best && bd < 56*56) tapOpt(best); }
+  canvas.addEventListener('mousedown', e=>onTap(e.clientX,e.clientY));
+  canvas.addEventListener('touchstart', e=>{ e.preventDefault(); const t=e.touches[0]; onTap(t.clientX,t.clientY); }, {passive:false});
+
+  // ---- flow ---------------------------------------------------------
+  function startGame(){ window.KiddoMetrics?.start(chosenMode);  try{ if(!actx) actx=new (window.AudioContext||window.webkitAudioContext)(); }catch(e){}
+    started=true; layout(); startRun();
+    document.getElementById('title').classList.add('hidden'); document.getElementById('win').classList.add('hidden');
+    ['hud','prompt','home-btn','snd-btn'].forEach(id=>document.getElementById(id).classList.add('on')); }
+  const clockLesson = document.getElementById('clock-lesson');
+  let returnToLesson = false;
+  function goHome(){
+    window.KiddoMetrics?.leave(); started=false; won=false; over=false; hideHud();
+    document.getElementById('win').classList.add('hidden');
+    document.getElementById('title').classList.remove('hidden');
+    if (returnToLesson) {
+      returnToLesson = false;
+      clockLesson.open = true;
+      document.getElementById('clock-exit').focus();
+    }
+  }
+
+  const modeButtons = document.querySelectorAll('.diff');
+  function chooseMode(mode) {
+    chosenMode = mode;
+    for (const button of modeButtons) {
+      const selected = button.dataset.mode === mode;
+      button.classList.toggle('sel',selected);
+      button.setAttribute('aria-pressed',String(selected));
+    }
+  }
+  for (const button of modeButtons) {
+    button.addEventListener('click', () => chooseMode(button.dataset.mode));
+  }
+  document.getElementById('clock-practice').addEventListener('click', () => {
+    chooseMode('gentle');
+    returnToLesson = true;
+    startGame();
+  });
+  function openLinkedLesson() {
+    if (location.hash === '#clock-lesson') {
+      clockLesson.open = true;
+      clockLesson.scrollIntoView({block:'start'});
+    }
+  }
+  window.addEventListener('load', openLinkedLesson);
+  window.addEventListener('hashchange', openLinkedLesson);
+  document.getElementById('start-btn').addEventListener('click', startGame);
+  document.getElementById('again-btn').addEventListener('click', startGame);
+  document.getElementById('home-btn').addEventListener('click', goHome);
+  document.getElementById('win-home-btn').addEventListener('click', goHome);
+  document.getElementById('snd-btn').addEventListener('click', () => { soundOn=!soundOn; document.getElementById('snd-btn').textContent=soundOn?'🔊':'🔇'; if(!soundOn){ try{ window.speechSynthesis.cancel(); }catch(e){} } });
+
+  let lastT=0; function tick(now){ const dt=lastT?Math.min((now-lastT)/1000,0.05):0; lastT=now; update(dt); if(VW) draw(dt); requestAnimationFrame(tick); }
+  layout(); requestAnimationFrame(tick);
+
+  // ---- debug hooks --------------------------------------------------
+  window._ck = {
+    get state(){ return { started, won, over, mode: chosenMode, level, minLevel: band().minLevel, maxLevel: band().maxLevel,
+      th, tm, time: fmt(th,tm), score, goal, mistakes, lives: lives===Infinity?'inf':lives,
+      opts: opts.map(o=>({ t:fmt(o.h,o.m), target:o.target })) }; },
+    LADDER, MODES, seed, setMode(m){ chosenMode=m; },
+    forceStart(m, sd){ if(m) chosenMode=m; if(sd!=null) seed(sd); startGame(); },
+    optionData(){ const out=[]; for(let i=0;i<opts.length;i++){ out.push({ i, h:opts[i].h, m:opts[i].m, t:fmt(opts[i].h,opts[i].m), target:opts[i].target }); } return out; },
+    tapIndex(i){ const o=opts[i]; if(o) return tapOpt(o); },
+    step(dt){ update(dt||1/60); },
+    goHome, setSound(v){ soundOn=!!v; },
+    render(){ if(VW) draw(0); },
+    sample(){ const sw=32,sh=18; const t=document.createElement('canvas'); t.width=sw; t.height=sh; const tc=t.getContext('2d'); tc.drawImage(canvas,0,0,sw,sh); const d=tc.getImageData(0,0,sw,sh).data; let s=0; for(let i=0;i<d.length;i+=4) s+=0.2126*d[i]+0.7152*d[i+1]+0.0722*d[i+2]; return s/(sw*sh)/255; },
+    winVisible(){ return !document.getElementById('win').classList.contains('hidden'); },
+  };
+})();
+</script>
+
+<script>try{GH.ready()}catch(e){}</script>
+</body>
+</html>

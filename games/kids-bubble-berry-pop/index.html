@@ -1,0 +1,413 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<script src="../_shared/gh.js"></script><script src="../_shared/kidshim.js"></script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Bubble Berry Pop</title>
+
+<style>
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #241433;
+    font-family: "Trebuchet MS","Segoe UI",system-ui,sans-serif; color: #fff; user-select: none; -webkit-user-select: none; touch-action: none; }
+  #wrap { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; }
+  canvas { display: block; }
+
+  #hud { position: fixed; top: 14px; left: 14px; right: 14px; z-index: 10; display: none; justify-content: space-between; pointer-events: none; }
+  #hud.on { display: flex; }
+  .card { background: rgba(36,20,51,0.85); border-radius: 16px; padding: 10px 18px; font-weight: 800; line-height: 1.2; box-shadow: 0 4px 14px rgba(0,0,0,0.25); }
+  .card .label { font-size: 11px; letter-spacing: 1.5px; opacity: 0.8; }
+  .card .val { font-size: 26px; } #score-card .val { color: #ffd84d; } #left-card .val { color: #8ad6ff; }
+
+  #home-btn { position: fixed; bottom: 14px; left: 50%; transform: translateX(-50%); z-index: 20; display: none; height: 42px; padding: 0 18px; border-radius: 14px; line-height: 42px; border: 2px solid rgba(255,255,255,0.4); background: rgba(36,20,51,0.85); color: #fff; font-size: 17px; font-weight: 800; cursor: pointer; }
+  #home-btn.on { display: block; } #home-btn:active { transform: translateX(-50%) scale(0.95); }
+
+  .overlay { position: fixed; inset: 0; z-index: 30; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 24px; background: linear-gradient(160deg, rgba(40,22,58,0.96), rgba(28,18,46,0.96)); }
+  .overlay.hidden { display: none; }
+  .eyebrow { letter-spacing: 4px; font-weight: 800; color: #ff9ad0; font-size: 14px; }
+  h1 { font-size: clamp(34px,8vw,70px); margin: 6px 0; font-weight: 900; background: linear-gradient(90deg,#ff8ab0,#c08bff,#8ad6ff); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .blurb { max-width: 540px; font-size: 18px; line-height: 1.5; opacity: 0.92; }
+  .steps { display: flex; gap: 18px; margin: 18px 0 4px; flex-wrap: wrap; justify-content: center; }
+  .step { background: rgba(36,20,51,0.7); border-radius: 18px; padding: 12px 20px; display: flex; align-items: center; gap: 10px; font-size: 20px; font-weight: 800; }
+  .step .ic { font-size: 34px; }
+  .diffs { display: flex; gap: 12px; margin: 10px 0 4px; flex-wrap: wrap; justify-content: center; }
+  .diff { background: rgba(36,20,51,0.6); border: 2px solid rgba(255,255,255,0.18); border-radius: 16px; padding: 12px 22px; color: inherit; font: inherit; font-weight: 800; cursor: pointer; }
+  .diff .sub { display: block; font-size: 11px; opacity: 0.7; font-weight: 600; }
+  .diff.sel { border-color: #ff9ad0; box-shadow: 0 0 16px rgba(255,154,208,0.6); }
+  button:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
+  button.big { margin-top: 16px; padding: 15px 44px; border: none; border-radius: 999px; background: linear-gradient(180deg,#ff9ec0,#e85a90); color: #3a0e22; font-size: 23px; font-weight: 900; letter-spacing: 1px; cursor: pointer; box-shadow: 0 6px 0 #b83a6a; }
+  button.big:active { transform: translateY(4px); box-shadow: 0 2px 0 #b83a6a; }
+  button.big.alt { background: linear-gradient(180deg,#9fb6c8,#6f8aa0); box-shadow: 0 6px 0 #4a6072; margin-top: 12px; color:#fff; }
+  #win-big { font-size: 54px; font-weight: 900; margin: 4px 0; } #win-msg { font-size: 20px; font-weight: 800; }
+
+  #goal-banner { position: fixed; left: 0; right: 0; top: 22%; z-index: 25; display: flex; justify-content: center; opacity: 0; transition: opacity 0.4s; pointer-events: none; }
+  #goal-banner.show { opacity: 1; } #goal-banner .step { font-size: 24px; } #goal-banner .step .ic { font-size: 40px; }
+  /* Keep Start in reach with scrollable instructions on short screens. */
+  #title.overlay:has(> .steps) {
+    overflow-y: auto;
+    touch-action: pan-y;
+    justify-content: flex-start;
+    justify-content: safe center;
+  }
+  #title:has(> .steps) > * { flex-shrink: 0; }
+  @media (max-height: 760px) {
+    #title.overlay:has(> .steps) { padding: 10px 12px; }
+    #title:has(> .steps) > h1 { font-size: 30px; margin: 4px 0; }
+    #title:has(> .steps) > .blurb { font-size: 16px; line-height: 1.3; margin: 4px 0; }
+    #title > .steps { order: 1; gap: 6px; margin: 12px 0 4px; }
+    #title > .steps .step { padding: 5px 8px; font-size: 15px; }
+    #title:has(> .steps) .diffs { margin: 6px 0; gap: 6px; }
+    #title:has(> .steps) .diff { min-height: 44px; padding: 6px 10px; }
+  }
+  @media (max-height: 450px) {
+    #title:has(> .steps) > .eyebrow { display: none; }
+    #title:has(> .steps) > h1 { font-size: 26px; }
+  }
+</style>
+
+
+<style>
+  /* Keep the button in place when nav.js loads after the first paint. */
+  .start-row { display: contents; }
+  .start-row > #start-btn { flex-shrink: 0; min-height: 44px; }
+</style>
+<noscript><style>
+  #title .diffs, #title .start-row, #title .steps { display: none; }
+  #title noscript { width: min(100%, 26rem); line-height: 1.4; }
+  #title noscript p { margin: 6px 0; }
+  #title noscript summary { cursor: pointer; min-height: 44px; padding: 10px; text-decoration: underline; }
+</style></noscript>
+
+</head>
+<body>
+<div id="wrap"><canvas id="c" tabindex="-1" aria-label="Bubble Berry Pop. Aim with the left and right arrows. Press Space to shoot."></canvas></div>
+
+<div id="hud">
+  <div class="card" id="score-card"><div class="label">★ SCORE</div><div class="val" id="hud-score">0</div></div>
+  <div class="card" id="left-card"><div class="label">BERRIES</div><div class="val" id="hud-left">0</div></div>
+</div>
+<button id="home-btn">🏠 MENU</button>
+<div id="goal-banner"><div class="step"><span class="ic">🫐</span><span>Match 3 to pop!</span></div></div>
+
+<div class="overlay" id="title">
+  <div class="eyebrow">THE BRAMBLE PATCH</div>
+  <h1>BUBBLE BERRY POP</h1>
+  <p class="blurb">Clear the patch by matching three or more of one color. Aim a blue berry at two touching blue berries. All three pop, and berries that lose their connection to the top fall.</p>
+  <div class="steps">
+    <div class="step"><span class="ic">🎯</span><span>Click or tap a spot to shoot. On touch, you can also drag and lift.</span></div>
+    <div class="step"><span class="ic">⌨️</span><span>Aim with ← → and press Space to shoot</span></div>
+  </div>
+  <noscript>
+    <p>Turn on JavaScript and reload to play.</p>
+    <p><strong>Pick a target</strong></p>
+    <p>You have a blue berry. Aim for two touching blue berries or two touching red ones?</p>
+    <details><summary>Check your answer</summary><p>Aim for the blue pair. Your berry makes three of the same color, so they pop.</p></details>
+  </noscript>
+  <div class="diffs" role="group" aria-label="Choose a difficulty">
+    <button type="button" class="diff sel" data-mode="easy" aria-pressed="true">SWEET<span class="sub">4 colors</span></button>
+    <button type="button" class="diff" data-mode="hard" aria-pressed="false">WILD<span class="sub">5 colors</span></button>
+  </div>
+  <div class="start-row">
+    <button class="big" id="start-btn">▶ START</button>
+  </div>
+
+  
+</div>
+
+<div class="overlay hidden" id="win">
+  <div class="eyebrow" id="win-title">PATCH CLEARED!</div>
+  <div id="win-big">🫐</div>
+  <div id="win-msg"></div>
+  <div id="win-best" style="font-size:18px;font-weight:800;margin:6px 0 2px;opacity:0.9;"></div>
+  <button class="big" id="again-btn">PLAY AGAIN</button>
+  <button class="big alt" id="win-home-btn">🏠 MENU</button>
+</div>
+
+<script>
+// =====================================================================
+// Bubble Berry Pop  (single file, no deps): the bubble-shooter mechanic
+// re-skinned to berries in a bramble. Hex grid, wall-bounce aiming,
+// snap-to-grid, flood-fill match-3 pop, floating-cluster drop. Fully
+// evaluable headless via window._bp (traceShot/simulateShot/fire). See
+// EVAL_PLAYBOOK.md.
+// =====================================================================
+(function () {
+  const canvas = document.getElementById('c'); const ctx = canvas.getContext('2d');
+
+  const R = 18;                              // bubble radius (logical)
+  const COLS = 8;                            // cells in an even row
+  const ROWH = R * 1.732;                    // hex row height
+  const MAXR = 12;                           // grid rows
+  const PW = 2 * R * COLS;                   // playfield width
+  const TOP = R + 6;                         // y of row 0 centers
+  const LAUNCH_Y = TOP + (MAXR) * ROWH + 30; // launcher y
+  const PH = LAUNCH_Y + 40;
+  const DANGER_ROW = MAXR - 1;               // a berry here = lose
+  const SPEED = 560;                         // shot speed
+
+  const PAL = { easy: ['#ff6a8a','#ffd23a','#7ad06a','#5ab0ff'], hard: ['#ff6a8a','#ffd23a','#7ad06a','#5ab0ff','#c08bff'] };
+  let chosenMode = 'easy', colors = PAL.easy;
+
+  // ---- seeded RNG ----------------------------------------------------
+  let _seed = 13; function srand(){ _seed=(_seed*1664525+1013904223)>>>0; return _seed/4294967296; } function seed(s){ _seed=(s>>>0)||1; }
+  const pick = arr => arr[(srand()*arr.length)|0];
+
+  // ---- state ---------------------------------------------------------
+  let started=false, over=false, won=false, score=0;
+  let grid=[];                               // grid[r][c] = color | null
+  let cur=null, nextC=null;                  // current + next berry color
+  let angle=-Math.PI/2;                      // launcher angle (-PI/2 = straight up)
+  let shot=null;                             // {x,y,vx,vy,color} flying berry
+  let pops=[];                               // pop animations {x,y,c,t}
+
+  const rowLen = r => (r % 2 === 0) ? COLS : COLS - 1;
+  const cellX = (r,c) => (r % 2 === 0 ? R : 2*R) + c*2*R;
+  const cellY = r => TOP + r*ROWH;
+  function valid(r,c){ return r>=0 && r<MAXR && c>=0 && c<rowLen(r); }
+  function neighbors(r,c){ const out=[[r,c-1],[r,c+1]];
+    if (r%2===0){ out.push([r-1,c-1],[r-1,c],[r+1,c-1],[r+1,c]); } else { out.push([r-1,c],[r-1,c+1],[r+1,c],[r+1,c+1]); }
+    return out.filter(([rr,cc])=>valid(rr,cc)); }
+
+  function colorsOnBoard(){ const s=new Set(); for(let r=0;r<MAXR;r++) for(let c=0;c<rowLen(r);c++) if(grid[r][c]) s.add(grid[r][c]); return [...s]; }
+  function bubbleCount(){ let n=0; for(let r=0;r<MAXR;r++) for(let c=0;c<rowLen(r);c++) if(grid[r][c]) n++; return n; }
+
+  function reset(mode, sd) {
+    if (mode) chosenMode = mode; colors = PAL[chosenMode] || PAL.easy;
+    if (sd != null) seed(sd);
+    grid = []; for (let r=0;r<MAXR;r++){ grid.push(new Array(rowLen(r)).fill(null)); }
+    const initRows = 4;
+    for (let r=0;r<initRows;r++) for (let c=0;c<rowLen(r);c++) grid[r][c] = pick(colors);
+    score=0; over=false; won=false; shot=null; pops=[]; angle=-Math.PI/2;
+    cur = randExisting(); nextC = randExisting();
+  }
+  function randExisting(){ const on=colorsOnBoard(); return on.length ? on[(srand()*on.length)|0] : pick(colors); }
+
+  // ---- trajectory: where would a shot at `ang` land? (pure read) -----
+  function traceShot(ang) {
+    let x=PW/2, y=LAUNCH_Y, vx=Math.cos(ang)*SPEED, vy=Math.sin(ang)*SPEED;
+    const dt=1/160; let guard=0;
+    while (guard++ < 1600) {
+      x += vx*dt; y += vy*dt;
+      if (x < R){ x=R; vx=-vx; } else if (x > PW-R){ x=PW-R; vx=-vx; }
+      if (y <= TOP) return snapCell(x, TOP);                 // hit ceiling
+      // collision with an existing berry
+      for (let r=0;r<MAXR;r++) for (let c=0;c<rowLen(r);c++) if (grid[r][c]) {
+        const dx=x-cellX(r,c), dy=y-cellY(r); if (dx*dx+dy*dy < (2*R*0.86)*(2*R*0.86)) return snapCell(x, y);
+      }
+      if (y > LAUNCH_Y + 10) return null;                    // missed everything (shouldn't happen)
+    }
+    return null;
+  }
+  function snapCell(x, y) {                                  // nearest empty valid cell to (x,y)
+    let best=null, bd=1e9;
+    for (let r=0;r<MAXR;r++) for (let c=0;c<rowLen(r);c++) if (!grid[r][c]) {
+      const dx=x-cellX(r,c), dy=y-cellY(r), d=dx*dx+dy*dy; if (d<bd){ bd=d; best=[r,c]; }
+    }
+    return best;
+  }
+
+  // ---- match (flood fill same color) + floating drop ----------------
+  function matchGroup(r,c,color){ const seen=new Set([r+','+c]), stack=[[r,c]], grp=[[r,c]];
+    while(stack.length){ const [cr,cc]=stack.pop(); for(const [nr,nc] of neighbors(cr,cc)){ const k=nr+','+nc; if(!seen.has(k) && grid[nr][nc]===color){ seen.add(k); stack.push([nr,nc]); grp.push([nr,nc]); } } }
+    return grp; }
+  function dropFloating(){ const seen=new Set(), stack=[];
+    for (let c=0;c<rowLen(0);c++) if (grid[0][c]){ seen.add('0,'+c); stack.push([0,c]); }
+    while(stack.length){ const [cr,cc]=stack.pop(); for(const [nr,nc] of neighbors(cr,cc)){ const k=nr+','+nc; if(!seen.has(k) && grid[nr][nc]){ seen.add(k); stack.push([nr,nc]); } } }
+    let dropped=0; for (let r=0;r<MAXR;r++) for (let c=0;c<rowLen(r);c++) if (grid[r][c] && !seen.has(r+','+c)){ pops.push({x:cellX(r,c),y:cellY(r),c:grid[r][c],t:0,drop:true}); grid[r][c]=null; dropped++; }
+    return dropped; }
+
+  function applyShot(r,c,color){
+    grid[r][c]=color;
+    const grp = matchGroup(r,c,color);
+    let popped=0, dropped=0;
+    if (grp.length>=3){ for(const [pr,pc] of grp){ pops.push({x:cellX(pr,pc),y:cellY(pr),c:grid[pr][pc],t:0}); grid[pr][pc]=null; } popped=grp.length; dropped=dropFloating(); }
+    if (popped) window.KiddoMetrics?.progress?.();
+    score += popped + dropped*2; updateHud();
+    if (popped) blip(560+popped*30,0.06); else blip(300,0.05);
+    return { popped, dropped };
+  }
+
+  // hypothetical pop count for a candidate angle (for the reference aimer)
+  function simulateShot(ang){ const cell=traceShot(ang); if(!cell) return {cell:null,pops:0};
+    const [r,c]=cell; const color=cur; const seen=new Set([r+','+c]), stack=[[r,c]]; let n=1;
+    while(stack.length){ const [cr,cc]=stack.pop(); for(const [nr,nc] of neighbors(cr,cc)){ const k=nr+','+nc; if(!seen.has(k) && grid[nr][nc]===color){ seen.add(k); stack.push([nr,nc]); n++; } } }
+    return { cell:[r,c], pops: n>=3?n:0, landRow:r }; }
+
+  function fire(ang){
+    if (!started || over || won || shot) return false;
+    if (ang!=null) angle=ang;
+    shot = { x:PW/2, y:LAUNCH_Y, vx:Math.cos(angle)*SPEED, vy:Math.sin(angle)*SPEED, color:cur };
+    return true;
+  }
+
+  function afterLand(){
+    cur = nextC; nextC = randExisting();
+    if (bubbleCount()===0) return winGame();
+    // lose if any berry reached the danger row
+    for (let c=0;c<rowLen(DANGER_ROW);c++) if (grid[DANGER_ROW][c]) return endGame();
+  }
+  function winGame(){ window.KiddoMetrics?.end("win");  won=true; finish('PATCH CLEARED!', '🫐', 'You cleared the patch! Score ' + score); }
+  function endGame(){ window.KiddoMetrics?.end("loss");  over=true; finish('THE BRAMBLE WON', 'Score ' + score, 'A berry reached the danger line.'); }
+  function finish(title,big,msg){ started=false; document.getElementById('hud').classList.remove('on'); document.getElementById('home-btn').classList.remove('on');
+    document.getElementById('win-title').textContent=title; document.getElementById('win-big').textContent=big; document.getElementById('win-big').style.color=(typeof big==='number')?'#ffd84d':'#fff';
+    document.getElementById('win-msg').textContent=msg;
+    // Persistent best score per mode, shown on both endings.
+    try {
+      const key = 'bp_best_' + chosenMode;
+      const prev = parseInt(localStorage.getItem(key) || '0', 10);
+      const el = document.getElementById('win-best');
+      if (score > prev) {
+        localStorage.setItem(key, String(score));
+        el.innerHTML = prev > 0 ? '⭐ NEW BEST! ⭐' : '';
+        el.style.color = '#ffd84d';
+      } else {
+        el.innerHTML = prev > 0 ? 'Best: ' + prev : '';
+        el.style.color = '';
+      }
+    } catch (e) {}
+    document.getElementById('win').classList.remove('hidden'); }
+
+  // ---- per-frame update (flying shot + pop timers) -------------------
+  function update(dt){
+    for (let i=pops.length-1;i>=0;i--){ pops[i].t+=dt; if(pops[i].t>0.4) pops.splice(i,1); }
+    if (!shot) return;
+    const steps=Math.max(1,Math.ceil(SPEED*dt/4)); const h=dt/steps;
+    for (let s=0;s<steps;s++){
+      shot.x += shot.vx*h; shot.y += shot.vy*h;
+      if (shot.x < R){ shot.x=R; shot.vx=-shot.vx; } else if (shot.x > PW-R){ shot.x=PW-R; shot.vx=-shot.vx; }
+      let landed=false, lx=shot.x, ly=shot.y;
+      if (shot.y <= TOP){ landed=true; ly=TOP; }
+      else { for (let r=0;r<MAXR && !landed;r++) for (let c=0;c<rowLen(r);c++) if (grid[r][c]){ const dx=shot.x-cellX(r,c), dy=shot.y-cellY(r); if (dx*dx+dy*dy < (2*R*0.86)*(2*R*0.86)){ landed=true; break; } } }
+      if (landed){ const cell=snapCell(lx,ly); const color=shot.color; shot=null; if (cell) applyShot(cell[0],cell[1],color); afterLand(); break; }
+    }
+  }
+
+  // ---- audio ---------------------------------------------------------
+  let actx=null; function blip(f,d){ try{ if(!actx) actx=new (window.AudioContext||window.webkitAudioContext)(); const t0=actx.currentTime; const o=actx.createOscillator(),g=actx.createGain(); o.type='triangle'; o.frequency.value=f; g.gain.setValueAtTime(0.0001,t0); g.gain.exponentialRampToValueAtTime(0.1,t0+0.01); g.gain.exponentialRampToValueAtTime(0.0001,t0+d); o.connect(g); g.connect(actx.destination); o.start(t0); o.stop(t0+d+0.02);}catch(e){} }
+
+  // ---- layout + drawing ----------------------------------------------
+  let VW=0, VH=0, dpr=1, scale=1, offX=0, offY=0;
+  function layout(){ dpr=Math.min(window.devicePixelRatio||1,2); VW=window.innerWidth; VH=window.innerHeight;
+    canvas.style.width=VW+'px'; canvas.style.height=VH+'px'; canvas.width=Math.floor(VW*dpr); canvas.height=Math.floor(VH*dpr); ctx.setTransform(dpr,0,0,dpr,0,0);
+    scale=Math.min((VW-20)/PW,(VH-150)/PH); offX=(VW-PW*scale)/2; offY=(VH-PH*scale)/2; }
+  window.addEventListener('resize', layout);
+  const sx=x=>offX+x*scale, sy=y=>offY+y*scale, S=v=>v*scale;
+
+  function berry(x,y,color,rr){ rr=rr||R; ctx.fillStyle=color; ctx.beginPath(); ctx.arc(sx(x),sy(y),S(rr*0.92),0,7); ctx.fill();
+    ctx.fillStyle='rgba(255,255,255,0.30)'; ctx.beginPath(); ctx.arc(sx(x-rr*0.28),sy(y-rr*0.30),S(rr*0.30),0,7); ctx.fill();
+    ctx.fillStyle='rgba(0,0,0,0.12)'; ctx.beginPath(); ctx.arc(sx(x+rr*0.22),sy(y+rr*0.26),S(rr*0.4),0,7); ctx.fill(); }
+
+  function draw(dt){
+    if (!grid.length) return;
+    ctx.clearRect(0,0,VW,VH); ctx.fillStyle='#241433'; ctx.fillRect(0,0,VW,VH);
+    // play area
+    ctx.fillStyle='#2e1a44'; ctx.fillRect(offX, sy(0)-S(R), PW*scale, (PH)*scale);
+    // danger line
+    ctx.strokeStyle='rgba(255,120,150,0.5)'; ctx.lineWidth=Math.max(1,S(2)); ctx.setLineDash([S(8),S(6)]);
+    ctx.beginPath(); ctx.moveTo(offX, sy(cellY(DANGER_ROW)+R)); ctx.lineTo(offX+PW*scale, sy(cellY(DANGER_ROW)+R)); ctx.stroke(); ctx.setLineDash([]);
+    // grid berries
+    for (let r=0;r<MAXR;r++) for (let c=0;c<rowLen(r);c++) if (grid[r][c]) berry(cellX(r,c), cellY(r), grid[r][c]);
+    // pops
+    for (const p of pops){ const k=p.t/0.4; ctx.save(); ctx.globalAlpha=1-k;
+      if (p.drop){ berry(p.x, p.y + k*120, p.c, R*(1-k*0.3)); }
+      else { ctx.strokeStyle=p.c; ctx.lineWidth=Math.max(1,S(3)*(1-k)); ctx.beginPath(); ctx.arc(sx(p.x),sy(p.y),S(R*(0.6+k*0.9)),0,7); ctx.stroke();
+        ctx.fillStyle=p.c; for(let i=0;i<5;i++){ const a=i/5*Math.PI*2+k; const d=R*(0.4+k*1.1); ctx.beginPath(); ctx.arc(sx(p.x+Math.cos(a)*d),sy(p.y+Math.sin(a)*d),Math.max(1,S(R*0.18*(1-k))),0,7); ctx.fill(); } }
+      ctx.restore(); }
+    // launcher + aim guide
+    const lx=sx(PW/2), ly=sy(LAUNCH_Y);
+    if (!over && !won) { ctx.strokeStyle='rgba(255,255,255,0.25)'; ctx.lineWidth=Math.max(1,S(2)); ctx.setLineDash([S(5),S(7)]);
+      ctx.beginPath(); ctx.moveTo(lx,ly); ctx.lineTo(lx+Math.cos(angle)*S(90), ly+Math.sin(angle)*S(90)); ctx.stroke(); ctx.setLineDash([]); }
+    ctx.fillStyle='#5a3a72'; ctx.beginPath(); ctx.arc(lx,ly,S(R*1.3),0,7); ctx.fill();
+    if (shot) berry(shot.x, shot.y, shot.color); else if (cur && !over && !won) berry(PW/2, LAUNCH_Y, cur);
+    if (nextC && !over && !won) berry(PW/2 - R*2.2, LAUNCH_Y, nextC, R*0.7);
+  }
+
+  // ---- HUD / flow ----------------------------------------------------
+  function updateHud(){ document.getElementById('hud-score').textContent=score; document.getElementById('hud-left').textContent=bubbleCount(); }
+  function showGoalBanner(){ const b=document.getElementById('goal-banner'); b.classList.add('show'); setTimeout(()=>b.classList.remove('show'),2200); }
+  function startGame(event){
+    // Hand keyboard input to the board before the hidden button loses focus on the next frame.
+    if (document.activeElement === event.currentTarget) canvas.focus({preventScroll:true});
+    window.KiddoMetrics?.start(chosenMode);  reset(chosenMode, (Math.random()*1e9)>>>0); started=true; layout();
+    document.getElementById('title').classList.add('hidden'); document.getElementById('win').classList.add('hidden');
+    document.getElementById('hud').classList.add('on'); document.getElementById('home-btn').classList.add('on'); updateHud(); showGoalBanner(); }
+  function goHome(){ window.KiddoMetrics?.leave();  started=false; over=false; won=false; document.getElementById('hud').classList.remove('on'); document.getElementById('home-btn').classList.remove('on'); document.getElementById('win').classList.add('hidden'); document.getElementById('title').classList.remove('hidden'); }
+
+  // ---- input (aim toward pointer; tap/space to fire) -----------------
+  function aimTo(clientX, clientY){ const x=(clientX-offX)/scale, y=(clientY-offY)/scale; let a=Math.atan2(y-LAUNCH_Y, x-PW/2);
+    // clamp to upward arc
+    const min=-Math.PI+0.25, max=-0.25; if (a>max && a<Math.PI/2) a=max; if (a>=Math.PI/2 || a<min) a=min; angle=Math.max(min,Math.min(max,a)); }
+  canvas.addEventListener('mousemove', e=>{ if(started) aimTo(e.clientX,e.clientY); });
+  canvas.addEventListener('mousedown', e=>{ if(started){ aimTo(e.clientX,e.clientY); fire(); } });
+  canvas.addEventListener('touchmove', e=>{ e.preventDefault(); if(started) aimTo(e.touches[0].clientX,e.touches[0].clientY); }, {passive:false});
+  canvas.addEventListener('touchend', e => {
+    if (!started) return;
+    e.preventDefault();
+    const touch = e.changedTouches[0];
+    aimTo(touch.clientX, touch.clientY);
+    fire();
+  }, {passive:false});
+  addEventListener('keydown', e => {
+    if (!started || e.target.closest?.('button, a, summary')) return;
+    if (e.key === 'ArrowLeft') angle = Math.max(-Math.PI + 0.25, angle - 0.06);
+    else if (e.key === 'ArrowRight') angle = Math.min(-0.25, angle + 0.06);
+    else if (e.key === ' ' || e.key === 'ArrowUp') fire();
+    else return;
+    e.preventDefault();
+  });
+  const modeButtons = document.querySelectorAll('.diff');
+  for (const button of modeButtons) {
+    button.addEventListener('click', () => {
+      chosenMode = button.dataset.mode;
+      for (const choice of modeButtons) {
+        const selected = choice === button;
+        choice.classList.toggle('sel', selected);
+        choice.setAttribute('aria-pressed', String(selected));
+      }
+    });
+  }
+  document.getElementById('start-btn').addEventListener('click', startGame);
+  document.getElementById('again-btn').addEventListener('click', startGame);
+  document.getElementById('home-btn').addEventListener('click', goHome);
+  document.getElementById('win-home-btn').addEventListener('click', goHome);
+
+  // ---- main loop -----------------------------------------------------
+  let lastT=0; function tick(now){ const dt=lastT?Math.min((now-lastT)/1000,0.05):0; lastT=now; update(dt); draw(dt); requestAnimationFrame(tick); }
+  layout(); requestAnimationFrame(tick);
+
+  // ---- reference "ideal" aimer: sweep angles, pick the best pop ------
+  function suggestAngle(){
+    // prefer a pop; else build a same-color cluster (sets up future pops, clears singles); else place high (safe)
+    let best=null, bestKey=-1e9;
+    for (let a=-Math.PI+0.28; a<=-0.28; a+=0.045){ const cell=traceShot(a); if(!cell) continue; const [r,c]=cell;
+      const seen=new Set([r+','+c]), stack=[[r,c]]; let n=1;
+      while(stack.length){ const [cr,cc]=stack.pop(); for(const [nr,nc] of neighbors(cr,cc)){ const k=nr+','+nc; if(!seen.has(k)&&grid[nr][nc]===cur){ seen.add(k); stack.push([nr,nc]); n++; } } }
+      const pops = n>=3 ? n : 0;
+      let nb=0; for (const [nr,nc] of neighbors(r,c)) if (grid[nr][nc]===cur) nb++;
+      const key = pops*10000 + nb*100 - r;   // pops >> clustering >> higher placement
+      if (key>bestKey){ bestKey=key; best=a; }
+    }
+    return best==null ? -Math.PI/2 : best;
+  }
+
+  // ---- debug hooks (headless evals) ---------------------------------
+  window._bp = {
+    get state(){ return { started, over, won, score, left: bubbleCount(), cur, next: nextC, flying: !!shot, mode: chosenMode, MAXR, COLS }; },
+    seed, setMode(m){ chosenMode=m; },
+    forceStart(m, sd){ reset(m, sd); started=true; layout(); document.getElementById('title').classList.add('hidden'); document.getElementById('win').classList.add('hidden'); document.getElementById('hud').classList.add('on'); document.getElementById('home-btn').classList.add('on'); updateHud(); },
+    goHome, fire, traceShot, simulateShot, suggestAngle,
+    setAngle(a){ angle=a; }, getAngle(){ return angle; },
+    step(dt){ update(dt); },
+    settle(maxT){ let t=0; const dt=1/120; while(shot && t<(maxT||3)){ update(dt); t+=dt; } return !shot; },   // run until the flying berry lands
+    grid(){ return grid.map(row=>row.slice()); },
+    bubbleCount, colorsOnBoard,
+    render(){ draw(0); },
+    sample(){ const sw=32,sh=18; const t=document.createElement('canvas'); t.width=sw; t.height=sh; const tc=t.getContext('2d'); tc.drawImage(canvas,0,0,sw,sh); const d=tc.getImageData(0,0,sw,sh).data; let s=0; for(let i=0;i<d.length;i+=4) s+=0.2126*d[i]+0.7152*d[i+1]+0.0722*d[i+2]; return s/(sw*sh)/255; },
+    winVisible(){ return !document.getElementById('win').classList.contains('hidden'); },
+  };
+})();
+</script>
+
+<script>try{GH.ready()}catch(e){}</script>
+</body>
+</html>

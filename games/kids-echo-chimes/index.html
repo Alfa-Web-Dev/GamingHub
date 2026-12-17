@@ -1,0 +1,315 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<script src="../_shared/gh.js"></script><script src="../_shared/kidshim.js"></script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Echo Chimes</title>
+
+<style>
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #2a2342;
+    font-family: "Trebuchet MS","Segoe UI",system-ui,sans-serif; color: #fff; user-select: none; -webkit-user-select: none; touch-action: manipulation; }
+  #wrap { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; }
+  canvas { display: block; }
+
+  #hud { position: fixed; top: 14px; left: 14px; right: 14px; z-index: 10; display: none; justify-content: space-between; pointer-events: none; }
+  #hud.on { display: flex; }
+  #hud.on ~ .kg-back { top: auto; bottom: 16px; }
+  .card { background: rgba(30,24,52,0.82); border-radius: 16px; padding: 10px 18px; font-weight: 800; line-height: 1.2; box-shadow: 0 4px 14px rgba(0,0,0,0.25); }
+  .card .label { font-size: 11px; letter-spacing: 1.5px; opacity: 0.8; } .card .val { font-size: 26px; }
+  #round-card .val { color: #ffd84d; } #lives-card .val { color: #ff8ab0; letter-spacing: 2px; }
+  #status { position: fixed; top: 70px; left: 0; right: 0; text-align: center; z-index: 10; display: none; font-size: 22px; font-weight: 900; letter-spacing: 1px; text-shadow: 0 2px 8px rgba(0,0,0,0.4); }
+  #status.on { display: block; }
+  @media (max-height: 400px) { #status { top: 64px; font-size: 17px; } }
+
+  #home-btn { position: fixed; bottom: 16px; left: 50%; transform: translateX(-50%); z-index: 20; display: none; height: 44px; padding: 0 20px; border-radius: 14px; line-height: 44px; border: 2px solid rgba(255,255,255,0.4); background: rgba(30,24,52,0.82); color: #fff; font-size: 19px; font-weight: 800; cursor: pointer; }
+  #home-btn.on { display: block; } #home-btn:active { transform: translateX(-50%) scale(0.95); }
+  @media (max-width: 340px) {
+    #home-btn.on { left: auto; right: 12px; transform: none; }
+    #home-btn.on:active { transform: scale(0.95); }
+  }
+
+  .overlay { position: fixed; inset: 0; z-index: 30; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 24px; background: linear-gradient(160deg, rgba(40,30,66,0.96), rgba(30,28,58,0.96)); }
+  .overlay.hidden { display: none; }
+  .eyebrow { letter-spacing: 4px; font-weight: 800; color: #c4a8ff; font-size: 14px; }
+  h1 { font-size: clamp(38px,8.5vw,78px); margin: 6px 0; font-weight: 900; background: linear-gradient(90deg,#ff8ab0,#ffd84d,#8ad6ff); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .blurb { max-width: 540px; font-size: 18px; line-height: 1.5; opacity: 0.92; }
+  .steps { display: flex; gap: 18px; margin: 18px 0 6px; flex-wrap: wrap; justify-content: center; }
+  .step { background: rgba(30,24,52,0.7); border-radius: 18px; padding: 12px 20px; display: flex; align-items: center; gap: 10px; font-size: 20px; font-weight: 800; }
+  .step .ic { font-size: 34px; }
+  button.big { margin-top: 18px; padding: 15px 44px; border: none; border-radius: 999px; background: linear-gradient(180deg,#b48cf0,#7a4ad0); color: #fff; font-size: 23px; font-weight: 900; letter-spacing: 1px; cursor: pointer; box-shadow: 0 6px 0 #5a2ea8; }
+  button.big:active { transform: translateY(4px); box-shadow: 0 2px 0 #5a2ea8; }
+  button.big.alt { background: linear-gradient(180deg,#9fb6c8,#6f8aa0); box-shadow: 0 6px 0 #4a6072; margin-top: 12px; }
+  #win-big { font-size: 60px; font-weight: 900; color: #ffd84d; margin: 4px 0; } #win-msg { font-size: 20px; font-weight: 800; }
+
+</style>
+
+
+<style>
+  /* Keep Start in place when navigation arrives after the first paint. */
+  .start-row { display: contents; }
+  .start-row > #start-btn { flex-shrink: 0; min-height: 44px; }
+  #title.overlay { justify-content: safe center; overflow-y: auto; touch-action: pan-y; }
+  #title > * { flex-shrink: 0; }
+  @media (max-height: 760px) {
+    #title { padding: 10px 12px; }
+    #title h1 { font-size: 30px; margin: 4px 0; }
+    #title .blurb { font-size: 16px; line-height: 1.3; margin: 4px 0; }
+    #title .steps { order: 1; gap: 6px; margin: 12px 0 4px; }
+    #title .step { padding: 5px 8px; font-size: 15px; }
+  }
+  @media (max-height: 450px) {
+    #title .eyebrow { display: none; }
+    #title h1 { font-size: 26px; }
+    #title #start-btn { padding-block: 8px; margin-top: 6px; }
+  }
+</style>
+<noscript><style>#start-btn { display: none; }</style></noscript>
+
+</head>
+<body>
+<div id="wrap"><canvas id="c"></canvas></div>
+
+<div id="hud">
+  <div class="card" id="round-card"><div class="label">★ ROUND</div><div class="val" id="hud-round">1</div></div>
+  <div class="card" id="lives-card"><div class="label">CHANCES</div><div class="val" id="hud-lives">&#9829;&#9829;&#9829;</div></div>
+</div>
+<div id="status"></div>
+<button id="home-btn">🏠 MENU</button>
+
+<div class="overlay" id="title">
+  <div class="eyebrow">THE MAGIC CHIMES</div>
+  <h1>ECHO CHIMES</h1>
+  <p class="blurb">The enchanted chimes play a little tune. Watch which ones glow, then tap them back in the same order. Each round adds one more!</p>
+  <noscript><p data-nosnippet>Turn on JavaScript and reload to play Echo Chimes. You can still browse the games below.</p></noscript>
+  <div class="steps">
+    <div class="step"><span class="ic">👀</span><span>Watch the glow</span></div>
+    <div class="step"><span class="ic">👆</span><span>Tap it back</span></div>
+  </div>
+  <div class="start-row">
+    <button class="big" id="start-btn">▶ START</button>
+  </div>
+
+  
+</div>
+
+<div class="overlay hidden" id="win">
+  <div class="eyebrow" id="win-title">NICE EARS!</div>
+  <div id="win-big">0</div>
+  <div id="win-msg">chimes remembered</div>
+  <div id="win-best" style="font-size:18px;font-weight:800;margin:6px 0 2px;opacity:0.9;"></div>
+  <button class="big" id="again-btn">PLAY AGAIN</button>
+  <button class="big alt" id="win-home-btn">🏠 MENU</button>
+</div>
+
+<script>
+// =====================================================================
+// Echo Chimes  (single file, no deps): the Simon memory mechanic
+// re-skinned to magic chimes, tuned for young kids (3 chances, gentle
+// playback). update(dt) state machine so it is fully eval-able headless.
+// Debug hooks under window._ec. See EVAL_PLAYBOOK.md.
+// =====================================================================
+(function () {
+  const canvas = document.getElementById('c'); const ctx = canvas.getContext('2d');
+
+  // ---- pads (Simon-style 4, but with friendly chime colors + tones) --
+  const PADS = [
+    { color: '#ff5a7a', glow: '#ffd0db', tone: 392.0 },  // pink  G4
+    { color: '#ffd23a', glow: '#fff3c0', tone: 523.3 },  // gold  C5
+    { color: '#4ab0ff', glow: '#cfeaff', tone: 659.3 },  // blue  E5
+    { color: '#5ad6a0', glow: '#d2f7e6', tone: 784.0 },  // green G5
+  ];
+  // Playback timing (gentle so a young kid can follow each glow).
+  const TONE_ON = 0.55, TONE_GAP = 0.28, START_PAUSE = 0.5;
+  const LIVES_START = 3;
+
+  // ---- seeded RNG (deterministic sequences for evals) ----------------
+  let _seed = 9; function srand() { _seed = (_seed * 1664525 + 1013904223) >>> 0; return _seed / 4294967296; }
+  function seed(s) { _seed = (s >>> 0) || 1; }
+
+  // ---- state ---------------------------------------------------------
+  let started = false, phase = 'idle';   // idle | playback | input | over | win-anim
+  let seq = [], inputIdx = 0, lives = LIVES_START, best = 0;
+  let bestAtStart = 0;
+  let playPos = 0, playTimer = 0, litPad = -1, litT = 0;   // playback + glow animation
+  let statusMsg = '';
+
+  function storedScore(value) {
+    const score = Number(value);
+    return Number.isSafeInteger(score) && score > 0 ? score : 0;
+  }
+  function saveCompletedBest(completed) {
+    try {
+      // Older builds saved the length of the tune that ended the game.
+      const legacyBest = storedScore(localStorage.getItem('ec_best')) - 1;
+      const current = localStorage.getItem('ec_best_v2');
+      const record = Math.max(completed, legacyBest, storedScore(current));
+      if (current !== String(record)) localStorage.setItem('ec_best_v2', String(record));
+      return record;
+    } catch (e) { return completed; }
+  }
+  function reset(sd) { if (sd != null) seed(sd); seq = []; inputIdx = 0; lives = LIVES_START; best = 0; bestAtStart = saveCompletedBest(0); litPad = -1; phase = 'idle'; }
+  function addStep() { seq.push((srand() * PADS.length) | 0); }
+  function startPlayback() { phase = 'playback'; playPos = 0; playTimer = START_PAUSE; litPad = -1; inputIdx = 0; setStatus(seq.length === 1 ? 'Watch, then copy the tune!' : 'Watch...'); }
+  function nextRound() { addStep(); startPlayback(); updateHud(); }
+
+  function setStatus(m) { statusMsg = m; const el = document.getElementById('status'); el.textContent = m; el.classList.toggle('on', !!m && started); }
+
+  // ---- core update (rAF tick AND headless step share this) -----------
+  function update(dt) {
+    if (!started) return;
+    if (litT > 0) litT -= dt;
+    if (phase === 'playback') {
+      playTimer -= dt;
+      if (litPad >= 0) {                       // a pad is currently glowing
+        if (playTimer <= 0) { litPad = -1; playTimer = TONE_GAP; }    // turn it off, gap
+      } else {                                  // gap (or start): light the next pad
+        if (playTimer <= 0) {
+          if (playPos < seq.length) { litPad = seq[playPos++]; litT = TONE_ON; playTimer = TONE_ON; chime(litPad); }
+          else { phase = 'input'; inputIdx = 0; setStatus('Your turn!'); }
+        }
+      }
+    }
+  }
+
+  function tap(i) {
+    if (!started || phase !== 'input') return null;
+    litPad = i; litT = 0.28; chime(i);
+    if (i === seq[inputIdx]) {
+      inputIdx++;
+      if (inputIdx >= seq.length) {            // round complete
+        best = seq.length;
+        saveCompletedBest(best);
+        window.KiddoMetrics?.event('stage-clear');
+        setStatus('Yes!'); phase = 'pause'; scheduleNext = 0.7; litPad = -1; inputIdx = 0;
+        return 'correct-round';
+      }
+      return 'correct';
+    } else {                                    // wrong tap
+      window.KiddoMetrics?.setback?.("answer"); lives--; updateHud(); flashWrong();
+      window.KiddoMetrics?.event('life-lost');
+      if (lives <= 0) { endGame(); return 'over'; }
+      setStatus('Oops, watch again!'); replayTimer = 0.6; phase = 'replay';
+      return 'wrong';
+    }
+  }
+  // small timers for round transitions (kept in update so headless step works)
+  let scheduleNext = 0, replayTimer = 0;
+  const _origUpdate = update;
+  // wrap update to handle scheduleNext / replayTimer deterministically
+  function update2(dt) {
+    if (!started) return;
+    if (phase === 'pause') { scheduleNext -= dt; if (scheduleNext <= 0) { scheduleNext = 0; nextRound(); } return; }
+    if (phase === 'replay') { replayTimer -= dt; if (replayTimer <= 0) { startPlayback(); } return; }
+    _origUpdate(dt);
+  }
+
+  function endGame() { window.KiddoMetrics?.end("loss");
+    phase = 'over'; started = false; setStatus('');
+    document.getElementById('hud').classList.remove('on'); document.getElementById('home-btn').classList.remove('on'); document.getElementById('status').classList.remove('on');
+    document.getElementById('win-big').textContent = best;
+    document.getElementById('win-msg').textContent = best === 1 ? 'chime remembered' : 'chimes remembered';
+    document.getElementById('win-title').textContent = best >= 8 ? 'AMAZING EARS!' : (best >= 4 ? 'NICE EARS!' : 'GOOD TRY!');
+    const record = saveCompletedBest(best);
+    const el = document.getElementById('win-best');
+    const improved = best > bestAtStart && best === record;
+    if (improved) {
+      el.textContent = bestAtStart > 0 ? '⭐ NEW BEST! ⭐' : '';
+    } else {
+      el.textContent = record > 0 ? 'Best: ' + record : '';
+    }
+    el.style.color = improved ? '#ffd84d' : '';
+    document.getElementById('win').classList.remove('hidden');
+  }
+
+  // ---- audio ---------------------------------------------------------
+  let actx = null;
+  function chime(i) { try { if (!actx) actx = new (window.AudioContext || window.webkitAudioContext)(); const t0 = actx.currentTime;
+    const o = actx.createOscillator(), g = actx.createGain(); o.type = 'sine'; o.frequency.value = PADS[i].tone;
+    g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(0.18, t0 + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.5);
+    o.connect(g); g.connect(actx.destination); o.start(t0); o.stop(t0 + 0.55); } catch (e) {} }
+  let wrongFlash = 0; function flashWrong() { wrongFlash = 0.3; }
+
+  // ---- layout + draw -------------------------------------------------
+  let W=0,H=0,dpr=1, cx=0, cy=0, R=0, gap=0;
+  function layout() { dpr = Math.min(window.devicePixelRatio||1,2); W=window.innerWidth; H=window.innerHeight;
+    canvas.style.width=W+'px'; canvas.style.height=H+'px'; canvas.width=Math.floor(W*dpr); canvas.height=Math.floor(H*dpr); ctx.setTransform(dpr,0,0,dpr,0,0);
+    R = Math.min(W, H-150)*0.42; cx = W/2; cy = (H-150)/2 + 75; gap = R*0.06; }
+  window.addEventListener('resize', layout); layout();
+
+  // pad i is a quadrant of a ring: 0=TL,1=TR,2=BR,3=BL
+  function padPath(i) {
+    const a0 = [Math.PI, -Math.PI/2, 0, Math.PI/2][i];
+    const a1 = a0 + Math.PI/2;
+    ctx.beginPath();
+    ctx.arc(cx, cy, R, a0 + 0.03, a1 - 0.03);
+    ctx.arc(cx, cy, R*0.42, a1 - 0.03, a0 + 0.03, true);
+    ctx.closePath();
+  }
+  function draw(dt) {
+    if (wrongFlash > 0) wrongFlash -= dt;
+    ctx.clearRect(0,0,W,H);
+    // background, slight red wash on a wrong tap (brief, gentle)
+    ctx.fillStyle = '#2a2342'; ctx.fillRect(0,0,W,H);
+    if (wrongFlash > 0) { ctx.fillStyle = `rgba(255,80,80,${0.18*(wrongFlash/0.3)})`; ctx.fillRect(0,0,W,H); }
+    for (let i=0;i<4;i++) {
+      const on = (litPad === i) && litT > 0;
+      padPath(i);
+      ctx.fillStyle = on ? PADS[i].glow : PADS[i].color;
+      ctx.globalAlpha = on ? 1 : 0.78; ctx.fill(); ctx.globalAlpha = 1;
+      if (on) { ctx.save(); padPath(i); ctx.shadowColor = PADS[i].glow; ctx.shadowBlur = 30; ctx.fill(); ctx.restore(); }
+    }
+    // center hub
+    ctx.fillStyle = '#1c1730'; ctx.beginPath(); ctx.arc(cx, cy, R*0.40, 0, 7); ctx.fill();
+    ctx.fillStyle = '#c4a8ff'; ctx.font = `900 ${R*0.18}px "Trebuchet MS",sans-serif`; ctx.textAlign='center'; ctx.textBaseline='middle';
+    ctx.fillText('🔔', cx, cy - R*0.02);
+  }
+
+  // ---- HUD / flow ----------------------------------------------------
+  function updateHud() { document.getElementById('hud-round').textContent = seq.length || 1; document.getElementById('hud-lives').textContent = '♥'.repeat(Math.max(0,lives)) || '-'; }
+
+  function startGame() { window.KiddoMetrics?.start("default");  reset((Math.random()*1e9)>>>0); started = true;
+    document.getElementById('title').classList.add('hidden'); document.getElementById('win').classList.add('hidden');
+    document.getElementById('hud').classList.add('on'); document.getElementById('home-btn').classList.add('on');
+    updateHud(); nextRound(); }
+  function goHome() { window.KiddoMetrics?.leave();  started = false; phase='idle'; setStatus('');
+    document.getElementById('hud').classList.remove('on'); document.getElementById('home-btn').classList.remove('on'); document.getElementById('status').classList.remove('on');
+    document.getElementById('win').classList.add('hidden'); document.getElementById('title').classList.remove('hidden'); }
+
+  // ---- input ---------------------------------------------------------
+  function padAt(px, py) { const dx=px-cx, dy=py-cy, d=Math.hypot(dx,dy); if (d < R*0.42 || d > R) return -1;
+    let a = Math.atan2(dy, dx); // quadrant: 0=TL,1=TR,2=BR,3=BL
+    if (a >= -Math.PI && a < -Math.PI/2) return 0; if (a >= -Math.PI/2 && a < 0) return 1; if (a >= 0 && a < Math.PI/2) return 2; return 3; }
+  function onPointer(e) { const rect=canvas.getBoundingClientRect(); const t=e.touches?e.touches[0]:e; const i=padAt(t.clientX-rect.left, t.clientY-rect.top); if (i>=0) tap(i); }
+  canvas.addEventListener('mousedown', onPointer);
+  canvas.addEventListener('touchstart', e=>{ e.preventDefault(); onPointer(e); }, { passive:false });
+  document.getElementById('start-btn').addEventListener('click', startGame);
+  document.getElementById('again-btn').addEventListener('click', startGame);
+  document.getElementById('home-btn').addEventListener('click', goHome);
+  document.getElementById('win-home-btn').addEventListener('click', goHome);
+
+  // ---- main loop -----------------------------------------------------
+  let lastT = 0;
+  function tick(now) { const dt = lastT ? Math.min((now-lastT)/1000, 0.05) : 0; lastT = now; update2(dt); draw(dt); requestAnimationFrame(tick); }
+  requestAnimationFrame(tick);
+
+  // ---- debug hooks (headless evals) ---------------------------------
+  window._ec = {
+    get state() { return { started, phase, round: seq.length, lives, best, inputIdx, litPad, expectedNext: phase==='input'?seq[inputIdx]:null }; },
+    PADS_N: PADS.length, TONE_ON, TONE_GAP, seed,
+    forceStart(sd) { reset(sd); started = true;
+      document.getElementById('title').classList.add('hidden'); document.getElementById('win').classList.add('hidden');
+      document.getElementById('hud').classList.add('on'); document.getElementById('home-btn').classList.add('on'); updateHud(); nextRound(); },
+    goHome,
+    step(dt) { update2(dt); },
+    tap,
+    sequence() { return seq.slice(); },     // debug reveal for a solver
+    winVisible() { return !document.getElementById('win').classList.contains('hidden'); },
+  };
+})();
+</script>
+
+<script>try{GH.ready()}catch(e){}</script>
+</body>
+</html>

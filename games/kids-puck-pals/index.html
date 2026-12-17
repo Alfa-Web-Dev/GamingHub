@@ -1,0 +1,369 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<script src="../_shared/gh.js"></script><script src="../_shared/kidshim.js"></script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Puck Pals</title>
+
+<style>
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #0d1b2a;
+    font-family: "Trebuchet MS","Segoe UI",system-ui,sans-serif; color: #fff; user-select: none; -webkit-user-select: none; touch-action: none; }
+  #wrap { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; }
+  canvas { display: block; }
+
+  #hud { position: fixed; top: 14px; left: 14px; right: 14px; z-index: 10; display: none; justify-content: space-between; pointer-events: none; }
+  #hud.on { display: flex; }
+  .card { background: rgba(13,27,42,0.82); border-radius: 16px; padding: 8px 18px; font-weight: 800; line-height: 1.1; text-align: center; box-shadow: 0 4px 14px rgba(0,0,0,0.3); }
+  .card .label { font-size: 10px; letter-spacing: 1.5px; opacity: 0.75; }
+  .card .val { font-size: 30px; } #ai-card .val { color: #ff7b7b; } #you-card .val { color: #6fe0ff; }
+
+  #btns { position: fixed; bottom: 14px; left: 50%; transform: translateX(-50%); z-index: 20; display: none; gap: 10px; }
+  #btns.on { display: flex; }
+  .tb { height: 42px; padding: 0 18px; border-radius: 14px; line-height: 40px; border: 2px solid rgba(255,255,255,0.4); background: rgba(13,27,42,0.82); color: #fff; font-size: 15px; font-weight: 800; cursor: pointer; }
+  .tb:active { transform: scale(0.95); }
+
+  .overlay { position: fixed; inset: 0; z-index: 30; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 24px; background: linear-gradient(160deg, rgba(13,27,42,0.96), rgba(8,16,28,0.97)); }
+  .overlay.hidden { display: none; }
+  .eyebrow { letter-spacing: 4px; font-weight: 800; color: #6fe0ff; font-size: 14px; }
+  h1 { font-size: clamp(40px,9vw,82px); margin: 6px 0; font-weight: 900; background: linear-gradient(90deg,#6fe0ff,#a98bff,#ff7bd0); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .blurb { max-width: 540px; font-size: 18px; line-height: 1.5; opacity: 0.92; }
+  .steps { display: flex; gap: 18px; margin: 18px 0 6px; flex-wrap: wrap; justify-content: center; }
+  .step { background: rgba(255,255,255,0.06); border-radius: 18px; padding: 12px 20px; display: flex; align-items: center; gap: 10px; font-size: 18px; font-weight: 800; }
+  .step .ic { font-size: 30px; }
+  .diffs { display: flex; gap: 12px; margin: 10px 0 4px; flex-wrap: wrap; justify-content: center; }
+  .diff { background: rgba(255,255,255,0.05); border: 2px solid rgba(255,255,255,0.18); border-radius: 16px; padding: 12px 22px; font-weight: 800; cursor: pointer; }
+  .diff .sub { font-size: 11px; opacity: 0.7; font-weight: 600; }
+  .diff.sel { border-color: #6fe0ff; box-shadow: 0 0 16px rgba(111,224,255,0.6); }
+  button.big { margin-top: 16px; padding: 15px 44px; border: none; border-radius: 999px; background: linear-gradient(180deg,#7fe6ff,#2aa6d8); color: #042130; font-size: 23px; font-weight: 900; letter-spacing: 1px; cursor: pointer; box-shadow: 0 6px 0 #1a7aa0; }
+  button.big:active { transform: translateY(4px); box-shadow: 0 2px 0 #1a7aa0; }
+  button.big.alt { background: linear-gradient(180deg,#9fb6c8,#6f8aa0); box-shadow: 0 6px 0 #4a6072; margin-top: 12px; color:#fff; }
+  #win-big { font-size: 58px; font-weight: 900; margin: 4px 0; } #win-msg { font-size: 21px; font-weight: 800; }
+  #hud { left: 112px; }
+  .diff { color: inherit; font: inherit; font-weight: 800; }
+  .diff span { display: block; }
+  :focus-visible { outline: 3px solid #ffd966; outline-offset: 2px; }
+  canvas:focus-visible { outline-offset: -3px; }
+  @media (max-width: 400px) {
+    #hud { left: 106px; right: 8px; top: 8px; }
+    .card { padding: 6px 10px; }
+    .card .val { font-size: 24px; }
+  }
+  @media (orientation: landscape) and (min-width: 440px) and (max-height: 500px) {
+    #hud { left: 12px; right: 12px; top: 54px; }
+    #btns { left: auto; right: 10px; bottom: 10px; transform: none; flex-direction: column; gap: 6px; }
+    .tb { padding: 0 10px; }
+  }
+</style>
+
+
+<style>
+  /* Keep Start in place when navigation arrives after the first paint. */
+  .start-row { display: contents; }
+  .start-row > #start-btn { flex-shrink: 0; min-height: 44px; }
+  #title.overlay { justify-content: safe center; overflow-y: auto; touch-action: pan-y; }
+  #title > * { flex-shrink: 0; }
+  @media (max-height: 760px) {
+    #title { padding: 10px 12px; }
+    #title h1 { font-size: 30px; margin: 4px 0; }
+    #title .blurb { font-size: 16px; line-height: 1.3; margin: 4px 0; }
+    #title .steps { order: 1; gap: 6px; margin: 12px 0 4px; }
+    #title .step { padding: 5px 8px; font-size: 15px; }
+    #title .diffs { margin: 6px 0; gap: 6px; }
+    #title .diff { min-height: 44px; padding: 6px 10px; }
+  }
+  @media (max-height: 450px) {
+    #title .eyebrow { display: none; }
+    #title h1 { font-size: 26px; }
+    #title #start-btn { padding-block: 8px; margin-top: 6px; }
+  }
+</style>
+<noscript><style>#title .diffs, #start-btn { display: none; }</style></noscript>
+
+</head>
+<body>
+<div id="wrap"><canvas id="c" tabindex="0" aria-label="Air hockey rink. Drag or use the arrow keys to move your blue paddle."></canvas></div>
+
+<div id="hud">
+  <div class="card" id="ai-card"><div class="label">🦊 FOX</div><div class="val" id="hud-ai">0</div></div>
+  <div class="card" id="you-card"><div class="label">YOU 🦫</div><div class="val" id="hud-you">0</div></div>
+</div>
+<div id="btns">
+  <button class="tb" id="new-btn">⟳ NEW</button>
+  <button class="tb" id="menu-btn">🏠 MENU</button>
+</div>
+
+<div class="overlay" id="title">
+  <div class="eyebrow">GARDEN AIR HOCKEY</div>
+  <h1>PUCK PALS</h1>
+  <p class="blurb">Drag your blue paddle or use the arrow keys. Protect the bottom goal and shoot into the fox’s goal at the top.</p>
+  <noscript><p data-nosnippet>Turn on JavaScript and reload to play Puck Pals. You can still browse the games below.</p></noscript>
+  <div class="steps">
+    <div class="step"><span class="ic">👆</span><span>Drag your paddle</span></div>
+    <div class="step"><span class="ic">🥅</span><span>Score in the top goal</span></div>
+  </div>
+  <div class="diffs">
+    <button class="diff sel" type="button" data-mode="gentle" aria-pressed="true"><span>GENTLE</span><span class="sub">first to 5</span></button>
+    <button class="diff" type="button" data-mode="brave" aria-pressed="false"><span>BRAVE</span><span class="sub">first to 7</span></button>
+  </div>
+  <div class="start-row">
+    <button class="big" id="start-btn">▶ PLAY</button>
+  </div>
+
+  
+</div>
+
+<div class="overlay hidden" id="win">
+  <div class="eyebrow" id="win-title">MATCH OVER</div>
+  <div id="win-big">🏆</div>
+  <div id="win-msg"></div>
+  <div id="win-best" style="font-size:18px;font-weight:800;margin:6px 0 2px;opacity:0.9;"></div>
+  <button class="big" id="again-btn">PLAY AGAIN</button>
+  <button class="big alt" id="win-home-btn">🏠 MENU</button>
+</div>
+
+<script>
+// =====================================================================
+// Puck Pals  (single file, no deps): top-down air hockey vs a fox AI.
+// Substepped circle physics (no tunnelling), speed clamp + anti-stall so
+// the puck never escapes the rink or gets stuck. window._pp hooks.
+// Logical rink is W x H units, scaled to fit the screen. See EVAL_PLAYBOOK.md
+// =====================================================================
+(function () {
+  const canvas = document.getElementById('c'); const ctx = canvas.getContext('2d');
+  // logical rink
+  const W=300, H=540, PR=13, MR=26, GW=140;   // rink, puck radius, paddle radius, goal width
+  const WALL_REST=0.94, PAD_REST=0.96, PUSH=0.92, PLAYER_MAX=14;
+  const MODES = {
+    gentle: { puckMax: 9.5, serve: 5.5, aiSpd: 5.0, aiErr: 22, target: 5 },
+    brave:  { puckMax: 13.5, serve: 7.5, aiSpd: 7.4, aiErr: 9, target: 7 },
+  };
+  let chosenMode='gentle';
+  const clamp=(v,a,b)=> v<a?a : v>b?b : v;
+
+  let _seed=91; function srand(){ _seed=(_seed*1664525+1013904223)>>>0; return _seed/4294967296; } function seed(s){ _seed=(s>>>0)||1; }
+
+  // ---- state ---------------------------------------------------------
+  let started=false, over=false, winner='', pScore=0, aScore=0;
+  let puck={x:W/2,y:H/2,vx:0,vy:0};
+  let player={x:W/2,y:H*0.82,px:W/2,py:H*0.82,vx:0,vy:0};
+  let ai={x:W/2,y:H*0.16,px:W/2,py:H*0.16,vx:0,vy:0};
+  let target={x:W/2,y:H*0.82};   // where the player paddle wants to be (set by input or eval)
+  let serveTimer=0;              // brief freeze after a goal
+  let rallyT=0;                  // frames since the last serve/goal (drives the "hot puck" rally accelerator)
+  const RALLY_GRACE=150;         // ~2.5s of volley, then the berry-puck heats up and speeds toward a goal
+  function rallyHeat(){ return Math.min(3, Math.pow(1.006, Math.max(0, rallyT-RALLY_GRACE))); }   // 1x .. 3x
+
+  function serve(dir){ window.KiddoMetrics?.hockey?.("serve"); puck.x=W/2; puck.y=H/2; const m=MODES[chosenMode]; puck.vx=(srand()-0.5)*m.serve*0.7; puck.vy=dir*m.serve; serveTimer=28; rallyT=0; }
+  function curMax(){ return MODES[chosenMode].puckMax * rallyHeat(); }
+  function reset(mode, sd){ if(mode) chosenMode=mode; if(sd!=null) seed(sd); over=false; winner=''; pScore=0; aScore=0;
+    player={x:W/2,y:H*0.82,px:W/2,py:H*0.82,vx:0,vy:0}; ai={x:W/2,y:H*0.16,px:W/2,py:H*0.16,vx:0,vy:0}; target={x:W/2,y:H*0.82}; serve(srand()<0.5?-1:1); }
+
+  function clampSpeed(){ const mx=curMax(); const s=Math.hypot(puck.vx,puck.vy); if(s>mx){ const k=mx/s; puck.vx*=k; puck.vy*=k; } }
+  function antiStall(){ const m=MODES[chosenMode]; let s=Math.hypot(puck.vx,puck.vy); const min=m.serve*0.55;
+    if(s<0.01){ puck.vy=(puck.y<H/2?1:-1)*min; puck.vx=(srand()-0.5)*min*0.4; s=Math.hypot(puck.vx,puck.vy); }
+    else if(s<min){ const k=min/s; puck.vx*=k; puck.vy*=k; s=min; }
+    // avoid horizontal lock between side walls: keep some vertical motion
+    if(Math.abs(puck.vy) < 0.14*s){ puck.vy = (puck.vy>=0?1:-1)*0.14*s; const ns=Math.hypot(puck.vx,puck.vy)||1; const k=s/ns; puck.vx*=k; puck.vy*=k; } }
+
+  function collidePaddle(pad){ const dx=puck.x-pad.x, dy=puck.y-pad.y; const rsum=PR+MR; const d2=dx*dx+dy*dy;
+    if(d2 < rsum*rsum){ if(pad===player) window.KiddoMetrics?.hockey?.("contact"); const d=Math.sqrt(d2)||0.0001; const nx=dx/d, ny=dy/d;
+      puck.x=clamp(pad.x+nx*rsum, PR, W-PR); puck.y=clamp(pad.y+ny*rsum, PR, H-PR);   // push out, but never outside the rink
+      const vn=puck.vx*nx+puck.vy*ny; if(vn<0){ puck.vx-=2*vn*nx; puck.vy-=2*vn*ny; }
+      puck.vx*=PAD_REST; puck.vy*=PAD_REST;
+      const pvn=pad.vx*nx+pad.vy*ny; if(pvn>0){ puck.vx+=pvn*nx*PUSH; puck.vy+=pvn*ny*PUSH; }
+      clampSpeed(); blip(360+Math.random()*120,0.03); } }
+
+  function stepPuck(dtf){ const m=MODES[chosenMode]; const spd=Math.hypot(puck.vx,puck.vy);
+    const maxStep=PR*0.5; const nSub=Math.max(1, Math.ceil(spd*dtf/maxStep)); const sub=dtf/nSub;
+    for(let k=0;k<nSub;k++){
+      puck.x+=puck.vx*sub; puck.y+=puck.vy*sub;
+      if(puck.x<PR){ puck.x=PR; puck.vx=Math.abs(puck.vx)*WALL_REST; }
+      else if(puck.x>W-PR){ puck.x=W-PR; puck.vx=-Math.abs(puck.vx)*WALL_REST; }
+      const inMouth = Math.abs(puck.x-W/2) < GW/2 - PR*0.4;
+      if(puck.y<PR){ if(inMouth){ if(puck.y<=0){ goalScored('you'); return; } } else { puck.y=PR; puck.vy=Math.abs(puck.vy)*WALL_REST; } }
+      if(puck.y>H-PR){ if(inMouth){ if(puck.y>=H){ goalScored('fox'); return; } } else { puck.y=H-PR; puck.vy=-Math.abs(puck.vy)*WALL_REST; } }
+      collidePaddle(player); collidePaddle(ai);
+    }
+    clampSpeed(); antiStall();
+  }
+
+  function goalScored(who){ window.KiddoMetrics?.hockey?.(who === "you" ? "goal-for" : "goal-against"); if(who==='you') { pScore++; window.KiddoMetrics?.progress?.(); } else { aScore++; window.KiddoMetrics?.setback?.("opponent"); } blip(who==='you'?760:200,0.18);
+    const m=MODES[chosenMode]; if(pScore>=m.target||aScore>=m.target){ finish(); return; }
+    flash=8; serve(who==='you'? 1 : -1);   // serve toward the conceding side
+  }
+  function finish(){ window.KiddoMetrics?.end(pScore > aScore ? "win" : "loss");  over=true; winner = pScore>aScore?'you':'fox'; started=false;
+    document.getElementById('hud').classList.remove('on'); document.getElementById('btns').classList.remove('on');
+    document.getElementById('win-title').textContent = winner==='you'?'YOU WIN!':'THE FOX WINS';
+    document.getElementById('win-big').textContent = winner==='you'?'🏆':'🦊';
+    document.getElementById('win-msg').textContent = 'Final score  You '+pScore+'  -  '+aScore+'  Fox';
+    // Persistent win streak per mode: beating the fox in a row is the brag.
+    try {
+      const sKey = 'pp_streak_' + chosenMode, bKey = 'pp_beststreak_' + chosenMode;
+      let streak = parseInt(localStorage.getItem(sKey) || '0', 10);
+      const prevBest = parseInt(localStorage.getItem(bKey) || '0', 10);
+      streak = winner === 'you' ? streak + 1 : 0;
+      localStorage.setItem(sKey, String(streak));
+      const el = document.getElementById('win-best');
+      if (winner === 'you' && streak > prevBest) {
+        localStorage.setItem(bKey, String(streak));
+        el.innerHTML = prevBest > 0 ? '⭐ BEST STREAK: ' + streak + '! ⭐' : (streak > 1 ? 'Win streak: ' + streak : '');
+        el.style.color = '#ffd84d';
+      } else if (winner === 'you' && streak > 1) {
+        el.innerHTML = 'Win streak: ' + streak + ' · best ' + Math.max(prevBest, streak);
+        el.style.color = '';
+      } else {
+        el.innerHTML = prevBest > 0 ? 'Best streak: ' + prevBest : '';
+        el.style.color = '';
+      }
+    } catch (e) {}
+    document.getElementById('win').classList.remove('hidden'); }
+
+  function foldRange(x, lo, hi){ const span=hi-lo; if(span<=0) return lo; let t=(((x-lo)%(2*span))+2*span)%(2*span); if(t>span) t=2*span-t; return lo+t; }
+  // Shared attack/defend brain. ownTop=true is the fox (top goal); false is the player (bottom goal).
+  // DEFEND: intercept where the puck will cross the defensive line, nudged sideways so the block
+  // deflects toward the OPEN corner (this breaks the degenerate straight-up/down vertical rally).
+  // ATTACK: when the puck is loose in my half, swing in behind it aiming at an open corner.
+  function controller(ownTop, defLine, predictive){
+    const towardOwn = ownTop ? puck.vy < -0.05 : puck.vy > 0.05;
+    const inMyHalf  = ownTop ? puck.y < H*0.50 : puck.y > H*0.50;
+    const defend = towardOwn && (ownTop ? puck.y < H*0.66 : puck.y > H*0.34);   // cover the goal whenever the puck heads my way
+    const opp = ownTop ? player : ai;                 // aim away from the opponent paddle
+    const aimSign = (opp.x >= W/2) ? -1 : 1;
+    const oppGoalY = ownTop ? H : 0;
+    if(defend){                                       // DEFEND: intercept at the goal line, nudge the block toward the open corner
+      let aimX = puck.x;
+      if(predictive && Math.abs(puck.vy)>0.1){ const tt=(defLine-puck.y)/puck.vy; if(tt>0) aimX = foldRange(puck.x + puck.vx*tt, PR, W-PR); }
+      return { x: clamp(aimX + aimSign*MR*0.45, MR, W-MR), y: defLine, act:'d' };
+    } else if(inMyHalf){                              // ATTACK: swing behind the puck and drive it at the open corner
+      const cornerX = W/2 + aimSign*(GW*0.30);
+      const ax=cornerX-puck.x, ay=oppGoalY-puck.y, al=Math.hypot(ax,ay)||1;
+      return { x: puck.x-(ax/al)*(MR+PR)*0.82, y: puck.y-(ay/al)*(MR+PR)*0.82, act:'a' };
+    }
+    return { x: W/2 + (puck.x-W/2)*0.45, y: defLine, act:'r' };   // ready position, shaded toward the puck
+  }
+  function idealTarget(){ const t=controller(false, H*0.84, true); return {x:clamp(t.x,MR,W-MR), y:clamp(t.y,H/2+MR*0.3,H-MR)}; }
+  function aiUpdate(dtf){ const m=MODES[chosenMode]; const t=controller(true, H*0.15, false);
+    const tx=t.x + (srand()-0.5)*m.aiErr;             // small aim wobble keeps it beatable
+    moveTo(ai, tx, t.y, m.aiSpd*dtf, MR, H*0.04, H/2 - MR*0.4, dtf); }
+  function moveTo(pad, tx, ty, maxStep, lo, yLo, yHi, dtf){ pad.px=pad.x; pad.py=pad.y;
+    tx=clamp(tx, lo, W-lo); ty=clamp(ty, yLo, yHi); let dx=tx-pad.x, dy=ty-pad.y; const d=Math.hypot(dx,dy);
+    if(d>maxStep){ dx*=maxStep/d; dy*=maxStep/d; } pad.x+=dx; pad.y+=dy; pad.vx=(pad.x-pad.px)/Math.max(dtf,0.0001); pad.vy=(pad.y-pad.py)/Math.max(dtf,0.0001); }
+
+  function step(dtf){ if(!started||over) return; dtf=Math.min(dtf||1, 2.2);
+    if (heldArrows.size) {
+      const dx=Number(heldArrows.has('ArrowRight'))-Number(heldArrows.has('ArrowLeft'));
+      const dy=Number(heldArrows.has('ArrowDown'))-Number(heldArrows.has('ArrowUp'));
+      const distance=7*dtf/(Math.hypot(dx,dy)||1);
+      target.x=clamp(target.x+dx*distance, MR, W-MR);
+      target.y=clamp(target.y+dy*distance, H/2+MR*0.3, H-MR);
+    }
+    if(serveTimer>0){ serveTimer-=dtf; moveTo(player, target.x, target.y, PLAYER_MAX*dtf, MR, H/2+MR*0.3, H-MR, dtf); aiUpdate(dtf); if(serveTimer>0) return; }
+    moveTo(player, target.x, target.y, PLAYER_MAX*dtf, MR, H/2+MR*0.3, H-MR, dtf);
+    aiUpdate(dtf);
+    rallyT += dtf;
+    if(rallyT > RALLY_GRACE){ const g=Math.pow(1.006, dtf); puck.vx*=g; puck.vy*=g; }   // hot puck: a long volley speeds up until someone scores (snappy points, never a stalemate)
+    stepPuck(dtf);
+    if(flash>0) flash-=dtf;
+    updateHud();
+  }
+
+  let flash=0;
+  let actx=null; function blip(f,d){ try{ if(!actx) actx=new (window.AudioContext||window.webkitAudioContext)(); const t0=actx.currentTime; const o=actx.createOscillator(),g=actx.createGain(); o.type='triangle'; o.frequency.value=f; g.gain.setValueAtTime(0.0001,t0); g.gain.exponentialRampToValueAtTime(0.08,t0+0.01); g.gain.exponentialRampToValueAtTime(0.0001,t0+d); o.connect(g); g.connect(actx.destination); o.start(t0); o.stop(t0+d+0.02);}catch(e){} }
+
+  // ---- layout + drawing ----------------------------------------------
+  let VW=0, VH=0, dpr=1, scale=1, rx=0, ry=0;
+  function layout(){ dpr=Math.min(window.devicePixelRatio||1,2); VW=window.innerWidth; VH=window.innerHeight;
+    canvas.style.width=VW+'px'; canvas.style.height=VH+'px'; canvas.width=Math.floor(VW*dpr); canvas.height=Math.floor(VH*dpr); ctx.setTransform(dpr,0,0,dpr,0,0);
+    const sideControls=window.matchMedia('(orientation: landscape) and (min-width: 440px) and (max-height: 500px)').matches;
+    const top=sideControls ? 8 : 80, bottom=sideControls ? 8 : 66;
+    scale=Math.max(0.1,Math.min((VW-(sideControls ? 224 : 24))/W, (VH-top-bottom)/H));
+    rx=(VW-W*scale)/2; ry=top+(VH-top-bottom-H*scale)/2; }
+  window.addEventListener('resize', layout);
+  function S(v){ return v*scale; }
+  function disc(cx,cy,r,col,ring){ ctx.beginPath(); ctx.arc(rx+S(cx), ry+S(cy), S(r), 0, 7); ctx.fillStyle=col; ctx.fill(); if(ring){ ctx.lineWidth=S(4); ctx.strokeStyle=ring; ctx.stroke(); } }
+  function draw(){
+    ctx.clearRect(0,0,VW,VH); ctx.fillStyle='#0d1b2a'; ctx.fillRect(0,0,VW,VH);
+    // rink floor
+    ctx.fillStyle='#13314a'; ctx.fillRect(rx, ry, S(W), S(H));
+    // center line + circle
+    ctx.strokeStyle='rgba(255,255,255,0.22)'; ctx.lineWidth=S(2);
+    ctx.beginPath(); ctx.moveTo(rx, ry+S(H/2)); ctx.lineTo(rx+S(W), ry+S(H/2)); ctx.stroke();
+    ctx.beginPath(); ctx.arc(rx+S(W/2), ry+S(H/2), S(46), 0, 7); ctx.stroke();
+    // goals (mouths)
+    const gx0=rx+S(W/2-GW/2), gw=S(GW);
+    ctx.fillStyle='rgba(255,123,123,0.30)'; ctx.fillRect(gx0, ry-S(3), gw, S(8));        // top (fox) goal
+    ctx.fillStyle='rgba(111,224,255,0.30)'; ctx.fillRect(gx0, ry+S(H)-S(5), gw, S(8));   // bottom (you) goal
+    ctx.strokeStyle='#ff7b7b'; ctx.lineWidth=S(4); ctx.beginPath(); ctx.moveTo(gx0,ry); ctx.lineTo(gx0+gw,ry); ctx.stroke();
+    ctx.strokeStyle='#6fe0ff'; ctx.beginPath(); ctx.moveTo(gx0,ry+S(H)); ctx.lineTo(gx0+gw,ry+S(H)); ctx.stroke();
+    // rink border
+    ctx.strokeStyle='rgba(255,255,255,0.5)'; ctx.lineWidth=S(3); ctx.strokeRect(rx,ry,S(W),S(H));
+    // paddles
+    disc(ai.x, ai.y, MR, '#ff7b7b', '#ffd0d0');
+    disc(player.x, player.y, MR, '#6fe0ff', '#d0f4ff');
+    // puck (berry) - glows hotter as the rally heats up
+    const heat=(rallyHeat()-1)/2;                 // 0 (cool) .. 1 (max heat)
+    if(heat>0.04){ disc(puck.x, puck.y, PR + heat*12, 'rgba(255,150,40,'+(0.18+heat*0.5).toFixed(3)+')'); }
+    if(flash>0){ disc(puck.x, puck.y, PR+5, 'rgba(255,255,255,0.5)'); }
+    disc(puck.x, puck.y, PR, heat>0.02?'rgb('+Math.round(192+heat*63)+','+Math.round(56+heat*40)+','+Math.round(122-heat*80)+')':'#c0387a', heat>0.5?'#ffe080':'#ff8ad0');
+    ctx.fillStyle='#7ad06a'; ctx.beginPath(); ctx.arc(rx+S(puck.x), ry+S(puck.y-PR*0.5), S(2.5),0,7); ctx.fill();
+  }
+
+  // ---- HUD / flow ----------------------------------------------------
+  function updateHud(){ document.getElementById('hud-ai').textContent=aScore; document.getElementById('hud-you').textContent=pScore; }
+  function startGame(){ heldArrows.clear(); window.KiddoMetrics?.start(chosenMode);  reset(chosenMode, (Math.random()*1e9)>>>0); started=true; layout();
+    document.getElementById('title').classList.add('hidden'); document.getElementById('win').classList.add('hidden');
+    document.getElementById('hud').classList.add('on'); document.getElementById('btns').classList.add('on'); updateHud(); canvas.focus({preventScroll:true}); }
+  function goHome(){ window.KiddoMetrics?.leave();  started=false; over=false; document.getElementById('hud').classList.remove('on'); document.getElementById('btns').classList.remove('on'); document.getElementById('win').classList.add('hidden'); document.getElementById('title').classList.remove('hidden'); }
+
+  // ---- input ---------------------------------------------------------
+  const heldArrows=new Set();
+  canvas.addEventListener('keydown', e=>{
+    if(!started || !['ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.key)) return;
+    e.preventDefault();
+    if(!e.repeat) window.KiddoMetrics?.hockey?.('keyboard');
+    heldArrows.add(e.key);
+  });
+  window.addEventListener('keyup', e=>heldArrows.delete(e.key));
+  canvas.addEventListener('blur', ()=>heldArrows.clear());
+  window.addEventListener('blur', ()=>heldArrows.clear());
+  function aim(clientX, clientY, input){ heldArrows.clear(); window.KiddoMetrics?.hockey?.(input); const gx=(clientX-rx)/scale, gy=(clientY-ry)/scale; target.x=clamp(gx, MR, W-MR); target.y=clamp(gy, H/2+MR*0.3, H-MR); }
+  canvas.addEventListener('mousedown', e=>{ if(started) aim(e.clientX,e.clientY,"mouse"); });
+  canvas.addEventListener('mousemove', e=>{ if(started && (e.buttons&1)) aim(e.clientX,e.clientY,"mouse"); });
+  canvas.addEventListener('touchstart', e=>{ e.preventDefault(); if(started){ const t=e.touches[0]; aim(t.clientX,t.clientY,"touch");} }, {passive:false});
+  canvas.addEventListener('touchmove', e=>{ e.preventDefault(); if(started){ const t=e.touches[0]; aim(t.clientX,t.clientY,"touch");} }, {passive:false});
+  document.querySelectorAll('.diff').forEach(d => d.addEventListener('click', () => { document.querySelectorAll('.diff').forEach(x=>{x.classList.toggle('sel',x===d); x.setAttribute('aria-pressed',String(x===d));}); chosenMode=d.dataset.mode; }));
+  document.getElementById('start-btn').addEventListener('click', startGame);
+  document.getElementById('again-btn').addEventListener('click', startGame);
+  document.getElementById('new-btn').addEventListener('click', startGame);
+  document.getElementById('menu-btn').addEventListener('click', goHome);
+  document.getElementById('win-home-btn').addEventListener('click', goHome);
+
+  // ---- main loop -----------------------------------------------------
+  let last=0; function tick(now){ const dtf=last? Math.min((now-last)/16.667, 2.2):1; last=now; if(started&&!over) step(dtf); draw(); requestAnimationFrame(tick); }
+  layout(); requestAnimationFrame(tick);
+
+  // ---- debug hooks (headless evals) ---------------------------------
+  window._pp = {
+    get state(){ return { started, over, winner, pScore, aScore, mode:chosenMode, serveTimer:+serveTimer.toFixed(1) }; },
+    seed, setMode(m){ chosenMode=m; }, _tune(spd,err){ const M=MODES[chosenMode]; M.aiSpd=spd; M.aiErr=err; }, get rallyT(){ return rallyT; },
+    forceStart(m, sd){ reset(m, sd); started=true; over=false; layout(); document.getElementById('title').classList.add('hidden'); document.getElementById('win').classList.add('hidden'); document.getElementById('hud').classList.add('on'); document.getElementById('btns').classList.add('on'); updateHud(); },
+    step, setTarget(x,y){ target.x=clamp(x, MR, W-MR); target.y=clamp(y, H/2+MR*0.3, H-MR); },
+    setPuck(x,y,vx,vy){ puck.x=x; puck.y=y; puck.vx=vx; puck.vy=vy; serveTimer=0; },
+    placePaddle(which,x,y){ const p = which==='ai'?ai:player; p.x=x; p.y=y; p.px=x; p.py=y; p.vx=0; p.vy=0; },
+    idealTarget, goHome,
+    puck(){ return {x:+puck.x.toFixed(2), y:+puck.y.toFixed(2), vx:+puck.vx.toFixed(3), vy:+puck.vy.toFixed(3), spd:+Math.hypot(puck.vx,puck.vy).toFixed(3)}; },
+    player(){ return {x:+player.x.toFixed(2), y:+player.y.toFixed(2)}; }, ai(){ return {x:+ai.x.toFixed(2), y:+ai.y.toFixed(2)}; },
+    rink(){ return {W,H,PR,MR,GW,puckMax:MODES[chosenMode].puckMax}; },
+    inBounds(){ return puck.x>=PR-0.6 && puck.x<=W-PR+0.6 && puck.y>=-PR && puck.y<=H+PR; },
+    freeze(){ started=false; }, render(){ draw(); },
+    sample(){ const sw=32,sh=18; const t=document.createElement('canvas'); t.width=sw; t.height=sh; const tc=t.getContext('2d'); tc.drawImage(canvas,0,0,sw,sh); const d=tc.getImageData(0,0,sw,sh).data; let s=0; for(let i=0;i<d.length;i+=4) s+=0.2126*d[i]+0.7152*d[i+1]+0.0722*d[i+2]; return s/(sw*sh)/255; },
+    winVisible(){ return !document.getElementById('win').classList.contains('hidden'); },
+  };
+})();
+</script>
+
+<script>try{GH.ready()}catch(e){}</script>
+</body>
+</html>

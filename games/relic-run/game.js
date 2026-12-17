@@ -562,6 +562,7 @@ window.__rr = { W, get far() { return far; }, get P() { return P; }, get R() { r
 
 /* ───────────── boot ───────────── */
 (async function boot() {
+  try { GH.ready(); } catch (e) {} // the game shows its own loading screen
   try {
     const stored = await new Promise((res) => { try { GH.load((d) => res(d)); } catch (e) { res(null); } });
     if (stored && typeof stored === "object") { SAVE = Object.assign(SAVE, stored); SAVE.up = Object.assign({ mag: 0, shd: 0, dsh: 0, mul: 0 }, stored.up || {}); SAVE.stats = Object.assign({ runs: 0, coins: 0, dist: 0, jumps: 0, slides: 0, turns: 0, power: 0 }, stored.stats || {}); if (!Array.isArray(SAVE.own) || SAVE.own.length < 4) SAVE.own = [1, 0, 0, 0]; if (!Array.isArray(SAVE.miss)) SAVE.miss = []; SAVE.miss = SAVE.miss.filter((m) => mdef(m.id)); }
@@ -572,5 +573,4 @@ window.__rr = { W, get far() { return far; }, get P() { return P; }, get R() { r
   far = W.makeFarRing(); scene.add(far.group); initFx(); applyQ();
   buildHero(); buildChasers(); goMenu();
   $("lbar").firstElementChild.style.width = "100%"; setTimeout(() => { $("load").classList.add("off"); }, 200);
-  try { GH.ready(); } catch (e) {}
 })().catch((e) => { console.error(e); $("ltxt").textContent = "ERROR: " + e.message; window.__rrErr = String(e && e.stack || e); });

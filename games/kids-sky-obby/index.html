@@ -1,0 +1,1949 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<script src="../_shared/gh.js"></script><script src="../_shared/kidshim.js"></script>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" />
+<title>Sky Obby</title>
+
+<style>
+  html, body {
+    margin: 0;
+    padding: 0;
+    overflow: hidden;
+    height: 100%;
+    background: linear-gradient(
+      to bottom,
+      #2c5fa8 0%,
+      #5e9dd8 25%,
+      #93c5ec 50%,
+      #f9d4a0 75%,
+      #f9a878 92%,
+      #e87a64 100%
+    );
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    color: #fff;
+    user-select: none;
+    -webkit-user-select: none;
+    touch-action: none;
+  }
+  canvas { display: block; }
+
+  #game-status {
+    position: fixed;
+    inset: 12px 12px auto 112px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    gap: 4px 10px;
+    pointer-events: none;
+  }
+  #hud {
+    background: rgba(0,0,0,0.35);
+    padding: 10px 16px;
+    border-radius: 14px;
+    font-size: 16px;
+    font-weight: 700;
+    line-height: 1.5;
+    pointer-events: none;
+    backdrop-filter: blur(6px);
+    text-shadow: 0 2px 4px rgba(0,0,0,0.4);
+  }
+  #hud .row { display: flex; gap: 16px; align-items: center; }
+  #hud .coin-icon {
+    display: inline-block;
+    width: 14px; height: 14px;
+    background: #ffd84d;
+    border: 2px solid #c9a325;
+    border-radius: 50%;
+    margin-right: 4px;
+    vertical-align: middle;
+  }
+
+  #title {
+    order: 1;
+    background: linear-gradient(135deg, #ff6b6b, #ffaa5b);
+    padding: 8px 18px;
+    border-radius: 999px;
+    font-size: 14px;
+    font-weight: 800;
+    letter-spacing: 2px;
+    pointer-events: none;
+    box-shadow: 0 4px 14px rgba(0,0,0,0.25);
+  }
+
+  #message {
+    position: fixed;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    background: rgba(20,20,40,0.7);
+    padding: 36px 48px;
+    border-radius: 24px;
+    text-align: center;
+    font-size: 30px;
+    font-weight: 800;
+    display: none;
+    backdrop-filter: blur(10px);
+    box-shadow: 0 30px 80px rgba(0,0,0,0.4);
+    border: 2px solid rgba(255,255,255,0.15);
+  }
+  #message .msg-buttons {
+    margin-top: 20px;
+    display: flex;
+    gap: 12px;
+    justify-content: center;
+    flex-wrap: wrap;
+  }
+  #message button {
+    padding: 14px 24px;
+    color: #fff;
+    border: none;
+    border-radius: 999px;
+    font-size: 17px;
+    font-weight: 800;
+    cursor: pointer;
+    letter-spacing: 1px;
+  }
+  #restart-btn {
+    background: linear-gradient(180deg, #ff8a6b 0%, #ff5b4d 100%);
+    box-shadow: 0 6px 0 #b73a2f, 0 12px 20px rgba(0,0,0,0.25);
+  }
+  #restart-btn:active { transform: translateY(4px); box-shadow: 0 2px 0 #b73a2f, 0 6px 12px rgba(0,0,0,0.2); }
+  #next-btn {
+    background: linear-gradient(180deg, #6bcf7f 0%, #4caf60 100%);
+    box-shadow: 0 6px 0 #2e7c3e, 0 12px 20px rgba(0,0,0,0.25);
+  }
+  #next-btn:active { transform: translateY(4px); box-shadow: 0 2px 0 #2e7c3e, 0 6px 12px rgba(0,0,0,0.2); }
+
+  #controls-hint {
+    position: fixed;
+    bottom: 14px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: rgba(0,0,0,0.4);
+    padding: 8px 16px;
+    border-radius: 999px;
+    font-size: 13px;
+    font-weight: 600;
+    pointer-events: none;
+    backdrop-filter: blur(6px);
+  }
+
+  #start-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(20,30,60,0.55);
+    backdrop-filter: blur(8px);
+    display: flex;
+    align-items: center;
+    flex-direction: column;
+    z-index: 50;
+    text-align: center;
+    padding: 20px;
+    box-sizing: border-box;
+    justify-content: flex-start;
+    overflow-y: auto;
+    touch-action: pan-y;
+  }
+  #start-overlay[hidden] { display: none; }
+  #start-overlay:not([hidden]) ~ :is(#game-status, #touch-controls, #controls-hint) { visibility: hidden; }
+  #start-overlay:has(#sky-guide[open]) :is(.steps, .control-tip) { display: none; }
+  #start-overlay h1 {
+    font-size: 64px;
+    margin: 0 0 8px;
+    background: linear-gradient(180deg, #fff 0%, #ffd6a0 100%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    -webkit-text-fill-color: transparent;
+    text-shadow: 0 6px 20px rgba(0,0,0,0.3);
+    letter-spacing: 2px;
+    font-weight: 900;
+  }
+  #start-overlay p { font-size: 16px; max-width: 380px; line-height: 1.5; margin: 8px 0; opacity: 0.9; }
+  #start-overlay .steps { display: flex; gap: 12px; margin: 14px 0 4px; flex-wrap: wrap; justify-content: center; }
+  #start-overlay .step {
+    background: rgba(255,255,255,0.14);
+    border: 2px solid rgba(255,255,255,0.25);
+    border-radius: 16px;
+    padding: 10px 16px;
+    display: flex; align-items: center; gap: 8px;
+    font-size: 15px; font-weight: 800;
+  }
+  #start-overlay .step .ic { font-size: 24px; }
+  #start-btn {
+    margin-top: 20px;
+    padding: 16px 36px;
+    background: linear-gradient(180deg, #6bcf7f 0%, #4caf60 100%);
+    color: #fff;
+    border: none;
+    border-radius: 999px;
+    font-size: 22px;
+    font-weight: 800;
+    cursor: pointer;
+    box-shadow: 0 8px 0 #2e7c3e, 0 16px 30px rgba(0,0,0,0.25);
+    letter-spacing: 2px;
+  }
+  #start-btn:active { transform: translateY(5px); box-shadow: 0 3px 0 #2e7c3e, 0 8px 16px rgba(0,0,0,0.2); }
+
+  #sky-guide {
+    width: min(100%, 32rem);
+    margin-top: 14px;
+    background: #20344c;
+    border-radius: 12px;
+    text-align: left;
+    touch-action: pan-y;
+  }
+  #sky-guide summary {
+    padding: 12px 16px;
+    cursor: pointer;
+    font-weight: 700;
+    text-align: center;
+  }
+  #sky-guide .guide-body {
+    max-height: min(48vh, 20rem);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    touch-action: pan-y;
+    padding: 0 16px 12px;
+    line-height: 1.5;
+  }
+  /* Let WebKit scroll links to quoted instructions inside the guide. */
+  #sky-guide .guide-body > :is(h2, p) { -webkit-user-select: text; user-select: text; }
+  #sky-guide h2 { font-size: 1.1rem; margin: 14px 0 4px; }
+  #sky-guide p { max-width: none; opacity: 1; }
+  #sky-guide img { display: block; width: 100%; height: auto; margin: 10px 0; border-radius: 6px; }
+  #sky-guide a { display: inline-block; color: #bfe9ff; padding: 4px; }
+  #sky-guide :focus-visible, #start-btn:focus-visible { outline: 3px solid #ffe585; outline-offset: -3px; }
+  @media (max-width: 460px) {
+    #start-overlay { padding-top: 52px; }
+  }
+  @media (max-height: 400px) {
+    #start-overlay { padding: 8px 16px; }
+    #start-btn { margin-top: 8px; padding: 10px 28px; }
+    #sky-guide { margin-top: 10px; }
+    #start-overlay:has(#sky-guide[open]) h1 { font-size: 32px; }
+    #start-overlay:has(#sky-guide[open]) > p { display: none; }
+  }
+
+  #touch-controls {
+    position: fixed;
+    bottom: 0; left: 0; right: 0;
+    pointer-events: none;
+    display: none;
+  }
+  .touch-btn {
+    position: absolute;
+    width: 70px; height: 70px;
+    border-radius: 50%;
+    background: rgba(255,255,255,0.25);
+    border: 3px solid rgba(255,255,255,0.6);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 30px;
+    font-weight: 800;
+    pointer-events: auto;
+    color: #fff;
+    text-shadow: 0 2px 4px rgba(0,0,0,0.4);
+    backdrop-filter: blur(4px);
+  }
+  .touch-btn.active { background: rgba(255,255,255,0.55); transform: scale(0.92); }
+  #btn-left  { bottom: 30px; left: 20px; }
+  #btn-right { bottom: 30px; left: 110px; }
+  #btn-jump  { bottom: 30px; right: 30px; width: 96px; height: 96px; font-size: 18px;
+              background: linear-gradient(180deg, rgba(255,200,100,0.55), rgba(255,140,60,0.55));
+              border-color: rgba(255,220,150,0.9); }
+
+  @media (hover: none) and (pointer: coarse) {
+    #touch-controls { display: block; }
+    #controls-hint { display: none; }
+    #start-overlay h1 { font-size: 48px; }
+  }
+
+  @media (orientation: landscape) and (max-height: 420px) {
+    #btn-jump {
+      bottom: max(8px, env(safe-area-inset-bottom));
+      right: max(14px, env(safe-area-inset-right));
+      width: clamp(68px, 23vh, 96px);
+      height: clamp(68px, 23vh, 96px);
+    }
+  }
+
+  /* Damage flash overlay */
+  #flash {
+    position: fixed;
+    inset: 0;
+    background: #ff3030;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.18s ease-out;
+    z-index: 30;
+  }
+</style>
+<noscript><style>
+  #start-overlay { overflow-y: auto; justify-content: flex-start; touch-action: pan-y; }
+  #start-overlay .steps, #start-overlay .control-tip, #start-btn { display: none; }
+</style></noscript>
+<link rel="modulepreload" href="../../vendor/three-0.160/three.module.min.js">
+<script src="../_shared/three-game-loader.js" data-start="#start-btn" onerror="document.addEventListener('DOMContentLoaded', () => { const button = document.querySelector('#start-btn'); button.textContent = 'Game couldn’t load · Retry'; button.onclick = () => location.reload(); })"></script>
+
+
+<style>
+  /* A dedicated Start row keeps nav.js from regrouping the menu after first paint. */
+  .start-row { display: contents; }
+  .start-row > * { flex-shrink: 0; }
+  #start-overlay > * { flex-shrink: 0; }
+  @media (max-width: 360px) {
+    #start-overlay h1 { font-size: 38px; }
+    #start-overlay .steps { gap: 6px; margin-top: 8px; }
+    #start-overlay .step { font-size: 14px; padding: 6px; gap: 4px; }
+  }
+  @media (min-width: 800px) and (min-height: 540px) {
+    #start-overlay { justify-content: safe center; }
+  }
+  @media (max-height: 450px) {
+    #start-overlay h1 { font-size: 34px; margin: 4px 0; }
+    #start-overlay p { margin: 4px 0; }
+    #start-overlay .steps { order: 1; }
+  }
+</style>
+
+</head>
+<body>
+
+<div id="start-overlay">
+  <h1>SKY OBBY</h1>
+  <p>Hop the platforms and reach the flag!</p>
+  <div class="steps">
+    <div class="step"><span class="ic">◀▶</span><span>move</span></div>
+    <div class="step"><span class="ic">⬆⬆</span><span>double jump</span></div>
+    <div class="step"><span class="ic">🪙</span><span>grab coins</span></div>
+    <div class="step"><span class="ic">🚩</span><span>reach the flag</span></div>
+  </div>
+  <p class="control-tip" style="font-size: 14px">
+    Move with A/D or the arrow keys and jump with Space.<br>
+    On a touchscreen, use the arrows and JUMP.
+  </p>
+  <div class="start-row">
+    <button id="start-btn">START</button>
+  </div>
+
+  <noscript><p>Turn on JavaScript to play Sky Obby.</p></noscript>
+  <details id="sky-guide">
+    <summary>How to play Sky Obby</summary>
+    <div class="guide-body" tabindex="0" role="region" aria-label="Sky Obby instructions">
+      <h2>Your first jump in Tutorial Hills</h2>
+      <p>Run right toward the edge of the first grassy island. Jump just before the gap and keep moving right to land on the island with the gold coin.</p>
+      <img src="first-jump.webp" width="720" height="297" loading="lazy" decoding="async" alt="The Sky Obby character jumps across the first gap toward a gold coin on the next island.">
+      <h2>How do I double-jump?</h2>
+      <p>Hold the right arrow or D with one hand and press Space with the other. For a second jump, release Space and press it again while you’re still in the air. On a touchscreen, hold ▶ with one thumb and tap JUMP with the other. Lift that thumb and tap JUMP again for more height.</p>
+      <h2>Where do I restart if I fall?</h2>
+      <p>Land on a purple checkpoint to set your restart spot. If you fall or land on red lava, you return to the last checkpoint you reached in this run. Until you reach the first one, you restart on the opening island.</p>
+      
+    </div>
+  </details>
+</div>
+
+<div id="game-status">
+<div id="title">SKY OBBY · <span id="level-name">Tutorial Hills</span></div>
+<div id="hud">
+  <div class="row">
+    <div>LVL <span id="level-num">1</span>/<span id="level-total">3</span></div>
+    <div><span class="coin-icon"></span><span id="coins">0</span>/<span id="coins-total">0</span></div>
+    <div>💀 <span id="deaths">0</span></div>
+  </div>
+</div>
+</div>
+<div id="controls-hint">A/D or ← → · SPACE to jump · double jump available</div>
+
+<div id="message">
+  <div id="message-text">You won!</div>
+  <div class="msg-buttons">
+    <button id="next-btn">Next Level →</button>
+    <button id="restart-btn">Play Again</button>
+  </div>
+</div>
+
+<div id="touch-controls">
+  <div id="btn-left" class="touch-btn">◀</div>
+  <div id="btn-right" class="touch-btn">▶</div>
+  <div id="btn-jump" class="touch-btn">JUMP</div>
+</div>
+
+<div id="flash"></div>
+
+<script>
+// Keep the guide and the exact link on this history entry. Cloud Pony appears twice.
+(() => {
+  const menu = document.getElementById('start-overlay');
+  const guide = document.getElementById('sky-guide');
+  const links = [...menu.querySelectorAll('nav a[href]')];
+  for (const link of links) {
+    link.addEventListener('click', event => {
+      if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey ||
+          event.shiftKey || event.altKey || link.target || link.hasAttribute('download')) return;
+      const skyMenu = {
+        path: link.pathname, inGuide: guide.contains(link),
+        open: guide.open, keyboard: event.detail === 0
+      };
+      try { history.replaceState({ ...history.state, skyMenu }, ''); } catch { /* optional */ }
+    });
+  }
+
+  const saved = history.state?.skyMenu;
+  if (!saved) return;
+  const state = { ...history.state };
+  delete state.skyMenu;
+  try { history.replaceState(state, ''); } catch { /* optional */ }
+  if (performance.getEntriesByType('navigation')[0]?.type !== 'back_forward' ||
+      menu.hidden || menu.matches(':focus-within')) return;
+  const link = links.find(a => a.pathname === saved.path && guide.contains(a) === saved.inGuide);
+  if (!link) return;
+  guide.open = saved.open;
+
+  const events = new AbortController();
+  const stop = () => events.abort();
+  for (const type of ['pointerdown', 'touchstart', 'wheel', 'keydown', 'pagehide', 'hashchange']) {
+    window.addEventListener(type, stop, { passive: true, signal: events.signal });
+  }
+  function reveal() {
+    if (events.signal.aborted || menu.hidden || !link.getClientRects().length) return;
+    if (saved.keyboard && document.activeElement === document.body) link.focus({ preventScroll: true });
+    link.scrollIntoView({ block: 'nearest', behavior: 'instant' });
+  }
+  requestAnimationFrame(reveal);
+  window.addEventListener('pageshow', () => requestAnimationFrame(() => {
+    reveal();
+    stop();
+  }), { once: true, signal: events.signal });
+})();
+</script>
+
+<script type="module">
+window.Kiddo3D?.load(THREE => {
+
+// ===================== Scene setup =====================
+const scene = new THREE.Scene();
+scene.fog = new THREE.Fog(0xa6c8e0, 80, 240);
+
+const camera = new THREE.PerspectiveCamera(55, window.innerWidth / window.innerHeight, 0.1, 500);
+function fitCourseView() {
+  camera.aspect = window.innerWidth / window.innerHeight;
+  // Keep the next landing visible at takeoff, including across the long tutorial lava jump.
+  camera.zoom = Math.min(1, camera.aspect / 1.45);
+  camera.updateProjectionMatrix();
+}
+fitCourseView();
+const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+renderer.setSize(window.innerWidth, window.innerHeight);
+renderer.setClearColor(0x000000, 0);
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+document.body.appendChild(renderer.domElement);
+
+// ===================== Lighting =====================
+scene.add(new THREE.AmbientLight(0xffe9c8, 0.6));
+
+const sun = new THREE.DirectionalLight(0xfff0c8, 1.2);
+sun.position.set(30, 60, 30);
+sun.castShadow = true;
+sun.shadow.mapSize.set(2048, 2048);
+sun.shadow.camera.left = -60;
+sun.shadow.camera.right = 60;
+sun.shadow.camera.top = 60;
+sun.shadow.camera.bottom = -60;
+sun.shadow.camera.near = 1;
+sun.shadow.camera.far = 200;
+scene.add(sun);
+
+// Warm fill from the horizon
+const horizonFill = new THREE.HemisphereLight(0xffd49b, 0x4a6080, 0.5);
+scene.add(horizonFill);
+
+// ===================== Scenery (parallax background) =====================
+// Far mountains
+function makeMountainRange(z, count, color, baseY, hMin, hMax, wMin, wMax, opacity = 1) {
+  const group = new THREE.Group();
+  for (let i = 0; i < count; i++) {
+    const w = wMin + Math.random() * (wMax - wMin);
+    const h = hMin + Math.random() * (hMax - hMin);
+    const x = -40 + i * 20 + Math.random() * 6;
+    const shape = new THREE.Shape();
+    const tilt = (Math.random() - 0.5) * w * 0.2;
+    shape.moveTo(-w/2, 0);
+    shape.lineTo(w/2, 0);
+    shape.lineTo(tilt, h);
+    shape.closePath();
+    const geom = new THREE.ShapeGeometry(shape);
+    const mat = new THREE.MeshBasicMaterial({ color, transparent: opacity < 1, opacity, fog: true });
+    const mesh = new THREE.Mesh(geom, mat);
+    mesh.position.set(x, baseY, z);
+    group.add(mesh);
+
+    // Snow cap
+    if (h > 14) {
+      const snowShape = new THREE.Shape();
+      const snowH = h * 0.3;
+      const snowW = w * 0.4;
+      snowShape.moveTo(-snowW/2, h - snowH);
+      snowShape.lineTo(snowW/2, h - snowH);
+      snowShape.lineTo(tilt, h);
+      snowShape.closePath();
+      const snowGeom = new THREE.ShapeGeometry(snowShape);
+      const snowMat = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: opacity < 1, opacity, fog: true });
+      const snow = new THREE.Mesh(snowGeom, snowMat);
+      snow.position.set(x, baseY, z + 0.05);
+      group.add(snow);
+    }
+  }
+  scene.add(group);
+  return group;
+}
+
+makeMountainRange(-80, 14, 0x6b7fb8, -10, 18, 32, 22, 38, 0.7);
+makeMountainRange(-55, 12, 0x5879b3, -15, 14, 26, 18, 32, 0.85);
+makeMountainRange(-35, 10, 0x4a6a9e, -20, 10, 20, 14, 26, 1);
+
+// Hills
+function makeHill(x, z, w, h, color) {
+  const geom = new THREE.SphereGeometry(w, 16, 8, 0, Math.PI * 2, 0, Math.PI / 2);
+  const mat = new THREE.MeshStandardMaterial({ color, roughness: 0.95 });
+  const m = new THREE.Mesh(geom, mat);
+  m.position.set(x, -2, z);
+  m.scale.y = h / w;
+  m.receiveShadow = true;
+  scene.add(m);
+}
+for (let i = 0; i < 16; i++) {
+  makeHill(-20 + i * 16 + Math.random() * 6, -18 - Math.random() * 6, 8 + Math.random() * 6, 4 + Math.random() * 3, 0x4a7a4e);
+}
+
+// Trees in mid distance
+function makeTree(x, z) {
+  const trunk = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.3, 0.4, 1.4, 6),
+    new THREE.MeshStandardMaterial({ color: 0x5a3a22, roughness: 0.9 })
+  );
+  trunk.position.set(x, -0.5, z);
+  trunk.castShadow = true;
+  scene.add(trunk);
+
+  const foliage = new THREE.Mesh(
+    new THREE.ConeGeometry(1.6, 4, 7),
+    new THREE.MeshStandardMaterial({ color: 0x2f7a3d, roughness: 0.9 })
+  );
+  foliage.position.set(x, 1.5, z);
+  foliage.castShadow = true;
+  scene.add(foliage);
+
+  const foliageTop = new THREE.Mesh(
+    new THREE.ConeGeometry(1.1, 2.6, 7),
+    new THREE.MeshStandardMaterial({ color: 0x3a8a4d, roughness: 0.9 })
+  );
+  foliageTop.position.set(x, 3, z);
+  foliageTop.castShadow = true;
+  scene.add(foliageTop);
+}
+for (let i = 0; i < 24; i++) {
+  makeTree(-15 + i * 10 + Math.random() * 5, -10 - Math.random() * 5);
+}
+
+// Clouds
+function makeCloud(x, y, z, scale) {
+  const cloud = new THREE.Group();
+  const mat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 1, emissive: 0xfff5e0, emissiveIntensity: 0.1 });
+  for (let i = 0; i < 6; i++) {
+    const s = (0.7 + Math.random() * 0.7) * scale;
+    const ball = new THREE.Mesh(new THREE.SphereGeometry(s, 8, 6), mat);
+    ball.position.set((Math.random() - 0.5) * scale * 5, (Math.random() - 0.5) * scale * 0.6, (Math.random() - 0.5) * scale * 1.5);
+    cloud.add(ball);
+  }
+  cloud.position.set(x, y, z);
+  scene.add(cloud);
+  return cloud;
+}
+const clouds = [];
+for (let i = 0; i < 18; i++) {
+  clouds.push({
+    mesh: makeCloud(
+      -30 + i * 12 + Math.random() * 6,
+      14 + Math.random() * 18,
+      -25 - Math.random() * 20,
+      1.5 + Math.random() * 2.5
+    ),
+    drift: 0.2 + Math.random() * 0.5,
+  });
+}
+
+// Sun disc
+const sunDisc = new THREE.Mesh(
+  new THREE.CircleGeometry(8, 32),
+  new THREE.MeshBasicMaterial({ color: 0xffeacb, transparent: true, opacity: 0.9, fog: false })
+);
+sunDisc.position.set(40, 32, -70);
+scene.add(sunDisc);
+const sunGlow = new THREE.Mesh(
+  new THREE.CircleGeometry(14, 32),
+  new THREE.MeshBasicMaterial({ color: 0xffd09a, transparent: true, opacity: 0.35, fog: false })
+);
+sunGlow.position.set(40, 32, -70.1);
+scene.add(sunGlow);
+
+// ===================== Level =====================
+const platforms = [];
+
+function addPlatform(opts) {
+  const p = Object.assign({ w: 6, h: 1, d: 4, color: 0x6fc26d, type: 'normal' }, opts);
+  platforms.push(p);
+
+  const fills = {
+    normal: { color: 0x6fc26d, top: 0x82d877 },
+    stone:  { color: 0x9aa3ab, top: 0xb0b9c1 },
+    lava:   { color: 0xff3b30, top: 0xff7a3e },
+    ice:    { color: 0xb0e0ff, top: 0xd6f0ff },
+    bouncy: { color: 0xff9a55, top: 0xffd24a },
+    finish: { color: 0xffd84d, top: 0xffeb8c },
+    checkpoint: { color: 0xb35cff, top: 0xd790ff },
+  };
+  const f = fills[p.type];
+
+  // Group sits at the platform's world position; everything inside is local.
+  // This lets moving platforms animate by adjusting group.position only.
+  const group = new THREE.Group();
+  group.position.set(p.x, p.y, p.z);
+  scene.add(group);
+
+  // Body + top trim: shrink the body by topThickness so the trim sits on top
+  // without overlapping. Combined height = p.h, so collision math is unchanged.
+  const topThickness = 0.18;
+  const body = new THREE.Mesh(
+    new THREE.BoxGeometry(p.w, p.h - topThickness, p.d),
+    new THREE.MeshStandardMaterial({
+      color: f.color,
+      roughness: p.type === 'ice' ? 0.15 : 0.85,
+      metalness: p.type === 'ice' ? 0.4 : 0,
+      emissive: p.type === 'lava' ? 0xff3300 : (p.type === 'checkpoint' ? 0x6a1cb3 : 0x000000),
+      emissiveIntensity: p.type === 'lava' ? 0.55 : (p.type === 'checkpoint' ? 0.2 : 0),
+      transparent: p.type === 'ice',
+      opacity: p.type === 'ice' ? 0.85 : 1,
+    })
+  );
+  body.castShadow = true;
+  body.receiveShadow = true;
+  body.position.y = -topThickness / 2;
+  group.add(body);
+
+  const top = new THREE.Mesh(
+    new THREE.BoxGeometry(p.w, topThickness, p.d),
+    new THREE.MeshStandardMaterial({
+      color: f.top,
+      roughness: p.type === 'ice' ? 0.1 : 0.7,
+      emissive: p.type === 'lava' ? 0xff5500 : 0x000000,
+      emissiveIntensity: p.type === 'lava' ? 0.6 : 0,
+    })
+  );
+  top.castShadow = true;
+  top.receiveShadow = true;
+  top.position.set(0, p.h / 2 - topThickness / 2, 0);
+  group.add(top);
+
+  // Bouncy stripes
+  if (p.type === 'bouncy') {
+    for (let i = 0; i < 3; i++) {
+      const stripe = new THREE.Mesh(
+        new THREE.BoxGeometry(p.w * 0.95, 0.1, p.d * 0.95),
+        new THREE.MeshStandardMaterial({ color: i % 2 ? 0xffe66b : 0xff7a3e, roughness: 0.6 })
+      );
+      stripe.position.set(0, p.h / 2 - topThickness - 0.15 * (i + 1), 0);
+      group.add(stripe);
+    }
+    const spring = new THREE.Mesh(
+      new THREE.CylinderGeometry(p.w * 0.3, p.w * 0.4, p.h, 12),
+      new THREE.MeshStandardMaterial({ color: 0xc05a25, roughness: 0.7 })
+    );
+    group.add(spring);
+  }
+
+  if (p.type === 'checkpoint') {
+    const ring = new THREE.Mesh(
+      new THREE.TorusGeometry(0.8, 0.1, 8, 16),
+      new THREE.MeshStandardMaterial({ color: 0xd790ff, emissive: 0xb35cff, emissiveIntensity: 0.8 })
+    );
+    ring.position.set(0, p.h / 2 + 1.2, 0);
+    ring.rotation.x = Math.PI / 2;
+    group.add(ring);
+    p.ring = ring;
+  }
+
+  if (p.type === 'finish') {
+    const pole = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.12, 0.12, 5, 8),
+      new THREE.MeshStandardMaterial({ color: 0x6b4f2a, roughness: 0.8 })
+    );
+    pole.position.set(-0.5, 3, 0);
+    pole.castShadow = true;
+    group.add(pole);
+
+    const flag = new THREE.Mesh(
+      new THREE.BoxGeometry(1.8, 1.2, 0.08),
+      new THREE.MeshStandardMaterial({ color: 0xff3366, roughness: 0.7, side: THREE.DoubleSide })
+    );
+    flag.position.set(0.4, 4.8, 0);
+    flag.castShadow = true;
+    group.add(flag);
+    p.flag = flag;
+
+    const starShape = new THREE.Shape();
+    const points = 5;
+    const outer = 0.5, inner = 0.22;
+    for (let i = 0; i < points * 2; i++) {
+      const r = i % 2 === 0 ? outer : inner;
+      const a = (i / (points * 2)) * Math.PI * 2 - Math.PI / 2;
+      const x = Math.cos(a) * r;
+      const y = Math.sin(a) * r;
+      if (i === 0) starShape.moveTo(x, y); else starShape.lineTo(x, y);
+    }
+    starShape.closePath();
+    const star = new THREE.Mesh(
+      new THREE.ExtrudeGeometry(starShape, { depth: 0.15, bevelEnabled: false }),
+      new THREE.MeshStandardMaterial({ color: 0xffd84d, emissive: 0xffaa00, emissiveIntensity: 0.5, roughness: 0.3, metalness: 0.6 })
+    );
+    star.position.set(-0.5, 5.6, 0);
+    star.castShadow = true;
+    group.add(star);
+    p.star = star;
+  }
+
+  if (p.type === 'lava') {
+    p.bubbleTimer = 0;
+  }
+
+  p.group = group;
+  p.mesh = body;
+  p.baseX = p.x;
+  p.baseY = p.y;
+  p.baseZ = p.z;
+  return p;
+}
+
+// ===================== Level data =====================
+const LEVELS = [
+  {
+    name: 'Tutorial Hills',
+    spawn: [0, 0.6],
+    platforms: [
+      { x: 0,    y: 0,   z: 0, w: 12, h: 1.2, d: 6 },
+      { x: 10,   y: 0,   z: 0, w: 6,  h: 1,   d: 4 },
+      { x: 17,   y: 0.3, z: 0, w: 5,  h: 1,   d: 4 },
+      { x: 24,   y: 0.5, z: 0, w: 5,  h: 1,   d: 4 },
+      { x: 31,   y: 0.7, z: 0, w: 5,  h: 1,   d: 4 },
+      { x: 35.5, y: 0.7, z: 0, w: 4,  h: 1,   d: 4, type: 'bouncy' },
+      { x: 45,   y: 4,   z: 0, w: 8,  h: 1,   d: 4 },
+      { x: 53,   y: 4,   z: 0, w: 5,  h: 1,   d: 4, type: 'checkpoint' },
+      { x: 59,   y: 4,   z: 0, w: 4,  h: 1,   d: 4 },
+      { x: 63,   y: 4,   z: 0, w: 3,  h: 1,   d: 4, type: 'lava' },
+      { x: 67,   y: 4,   z: 0, w: 4,  h: 1,   d: 4 },
+      { x: 73,   y: 4,   z: 0, w: 3,  h: 1,   d: 4, type: 'stone', moving: { axis: 'x', amp: 2, speed: 1 } },
+      { x: 79,   y: 4,   z: 0, w: 4,  h: 1,   d: 4, type: 'checkpoint' },
+      { x: 85,   y: 4,   z: 0, w: 4,  h: 1,   d: 4, type: 'ice' },
+      { x: 91,   y: 4,   z: 0, w: 4,  h: 1,   d: 4, type: 'ice' },
+      { x: 97,   y: 4.5, z: 0, w: 4,  h: 1,   d: 4, type: 'checkpoint' },
+      { x: 102,  y: 5.5, z: 0, w: 5,  h: 1,   d: 4 },
+      { x: 108,  y: 5.5, z: 0, w: 5,  h: 1,   d: 4, type: 'lava' },
+      { x: 116,  y: 5.5, z: 0, w: 5,  h: 1,   d: 4 },
+      { x: 122,  y: 5.5, z: 0, w: 3,  h: 1,   d: 4, type: 'bouncy' },
+      { x: 130,  y: 9.5, z: 0, w: 4,  h: 1,   d: 4, type: 'stone', moving: { axis: 'y', amp: 2, speed: 1.2 } },
+      { x: 136,  y: 9.5, z: 0, w: 3,  h: 1,   d: 4 },
+      { x: 141,  y: 9.5, z: 0, w: 5,  h: 1,   d: 4, type: 'checkpoint' },
+      { x: 147,  y: 9.5, z: 0, w: 3,  h: 1,   d: 4, type: 'ice' },
+      { x: 152,  y: 9.5, z: 0, w: 3,  h: 1,   d: 4, type: 'bouncy' },
+      { x: 161,  y: 13.5,z: 0, w: 4,  h: 1,   d: 4 },
+      { x: 168,  y: 13.5,z: 0, w: 7,  h: 1,   d: 6, type: 'finish' },
+    ],
+    coins: [
+      [10, 2], [17, 2.3], [31, 2.7], [35.5, 4], [45, 8], [53, 6.5],
+      [63, 6.5], [73, 6.5], [85, 6.5], [108, 8.5], [122, 8],
+      [130, 12.5], [147, 12], [168, 17],
+    ],
+  },
+
+  {
+    name: 'The Gauntlet',
+    spawn: [0, 0.6],
+    platforms: [
+      { x: 0,   y: 0,   z: 0, w: 10, h: 1.2, d: 6 },
+      { x: 8,   y: 0,   z: 0, w: 4,  h: 1,   d: 4, gauntletTarget: 'step1' },
+      { x: 14,  y: 0.5, z: 0, w: 4,  h: 1,   d: 4, gauntletTarget: 'step2' },
+      { x: 20,  y: 1,   z: 0, w: 3,  h: 1,   d: 4, gauntletTarget: 'step3' },
+      { x: 25,  y: 2,   z: 0, w: 3,  h: 1,   d: 4, type: 'bouncy', gauntletTarget: 'spring' },
+      { x: 32,  y: 6,   z: 0, w: 3,  h: 1,   d: 4, gauntletTarget: 'ledge' },
+      { x: 37,  y: 6,   z: 0, w: 4,  h: 1,   d: 4, type: 'lava' },
+      { x: 43,  y: 6,   z: 0, w: 3,  h: 1,   d: 4, gauntletTarget: 'lava1' },
+      { x: 48,  y: 6,   z: 0, w: 3,  h: 1,   d: 4, type: 'lava' },
+      { x: 53,  y: 6,   z: 0, w: 4,  h: 1,   d: 4, type: 'checkpoint', gauntletTarget: 'flag' },
+      { x: 59,  y: 6,   z: 0, w: 3,  h: 1,   d: 4, type: 'ice' },
+      { x: 64,  y: 6,   z: 0, w: 3,  h: 1,   d: 4, type: 'stone', moving: { axis: 'x', amp: 3, speed: 1.4 } },
+      { x: 70,  y: 6,   z: 0, w: 3,  h: 1,   d: 4, type: 'ice' },
+      { x: 75,  y: 7,   z: 0, w: 3,  h: 1,   d: 4 },
+      { x: 80,  y: 8,   z: 0, w: 3,  h: 1,   d: 4, type: 'lava' },
+      { x: 85,  y: 8,   z: 0, w: 3,  h: 1,   d: 4, type: 'bouncy' },
+      { x: 90,  y: 12,  z: 0, w: 3,  h: 1,   d: 4, type: 'stone', moving: { axis: 'y', amp: 3, speed: 1.5 } },
+      { x: 96,  y: 12,  z: 0, w: 4,  h: 1,   d: 4, type: 'checkpoint' },
+      { x: 102, y: 12,  z: 0, w: 3,  h: 1,   d: 4 },
+      { x: 106, y: 12,  z: 0, w: 4,  h: 1,   d: 4, type: 'lava' },
+      { x: 112, y: 12,  z: 0, w: 3,  h: 1,   d: 4, type: 'ice' },
+      { x: 117, y: 12,  z: 0, w: 3,  h: 1,   d: 4, type: 'ice' },
+      { x: 122, y: 12,  z: 0, w: 3,  h: 1,   d: 4, type: 'bouncy' },
+      { x: 127, y: 16,  z: 0, w: 3,  h: 1,   d: 4 },
+      { x: 132, y: 16,  z: 0, w: 5,  h: 1,   d: 4, type: 'lava' },
+      { x: 140, y: 16,  z: 0, w: 3,  h: 1,   d: 4 },
+      { x: 145, y: 16,  z: 0, w: 3,  h: 1,   d: 4, type: 'stone', moving: { axis: 'x', amp: 2.5, speed: 1.6 } },
+      { x: 151, y: 16,  z: 0, w: 4,  h: 1,   d: 4, type: 'checkpoint' },
+      { x: 157, y: 16,  z: 0, w: 3,  h: 1,   d: 4 },
+      { x: 162, y: 16,  z: 0, w: 7,  h: 1,   d: 6, type: 'finish' },
+    ],
+    coins: [
+      [8, 2], [25, 5], [32, 9], [43, 8.5], [53, 8.5], [64, 8.5],
+      [75, 9.5], [85, 10.5], [96, 14.5], [106, 14.5], [117, 14.5],
+      [127, 18.5], [140, 18.5], [162, 19.5],
+    ],
+  },
+
+  {
+    name: 'The Tower',
+    spawn: [0, 0.6],
+    platforms: [
+      { x: 0,  y: 0,   z: 0, w: 10, h: 1.2, d: 6 },
+      { x: 6,  y: 0,   z: 0, w: 3,  h: 1,   d: 4, type: 'bouncy' },
+      { x: 6,  y: 7,   z: 0, w: 4,  h: 1,   d: 4 },
+      { x: 11, y: 7,   z: 0, w: 3,  h: 1,   d: 4 },
+      { x: 15, y: 7,   z: 0, w: 3,  h: 1,   d: 4, type: 'bouncy' },
+      { x: 15, y: 14,  z: 0, w: 4,  h: 1,   d: 4 },
+      { x: 10, y: 14,  z: 0, w: 3,  h: 1,   d: 4, type: 'ice' },
+      { x: 5,  y: 14,  z: 0, w: 3,  h: 1,   d: 4, type: 'ice' },
+      { x: 0,  y: 14,  z: 0, w: 3,  h: 1,   d: 4, type: 'bouncy' },
+      { x: 0,  y: 21,  z: 0, w: 5,  h: 1,   d: 4, type: 'checkpoint' },
+      { x: 5,  y: 21,  z: 0, w: 3,  h: 1,   d: 4 },
+      { x: 9,  y: 21,  z: 0, w: 3,  h: 1,   d: 4, type: 'lava' },
+      { x: 14, y: 21,  z: 0, w: 3,  h: 1,   d: 4 },
+      { x: 19, y: 21,  z: 0, w: 3,  h: 1,   d: 4, type: 'bouncy' },
+      { x: 19, y: 28,  z: 0, w: 3,  h: 1,   d: 4 },
+      { x: 15, y: 28,  z: 0, w: 3,  h: 1,   d: 4, type: 'stone', moving: { axis: 'x', amp: 2, speed: 1.3 } },
+      { x: 10, y: 28,  z: 0, w: 3,  h: 1,   d: 4, type: 'lava' },
+      { x: 5,  y: 28,  z: 0, w: 3,  h: 1,   d: 4 },
+      { x: 0,  y: 28,  z: 0, w: 3,  h: 1,   d: 4, type: 'bouncy' },
+      { x: 0,  y: 35,  z: 0, w: 5,  h: 1,   d: 4, type: 'checkpoint' },
+      { x: 5,  y: 35,  z: 0, w: 3,  h: 1,   d: 4, type: 'ice' },
+      { x: 10, y: 35,  z: 0, w: 4,  h: 1,   d: 4, type: 'lava' },
+      { x: 15, y: 35,  z: 0, w: 3,  h: 1,   d: 4 },
+      { x: 20, y: 35,  z: 0, w: 3,  h: 1,   d: 4, type: 'bouncy' },
+      { x: 20, y: 42,  z: 0, w: 4,  h: 1,   d: 4 },
+      { x: 15, y: 42,  z: 0, w: 3,  h: 1,   d: 4, type: 'stone', moving: { axis: 'y', amp: 2, speed: 1.3 } },
+      { x: 10, y: 42,  z: 0, w: 4,  h: 1,   d: 4 },
+      { x: 5,  y: 42,  z: 0, w: 7,  h: 1,   d: 6, type: 'finish' },
+    ],
+    coins: [
+      [6, 5], [11, 9.5], [15, 16.5], [5, 16.5], [0, 23.5], [9, 23.5],
+      [19, 30.5], [10, 30.5], [0, 37.5], [10, 37.5], [15, 37.5],
+      [20, 44.5], [10, 44.5], [5, 44.5],
+    ],
+  },
+];
+
+// Level building functions are defined later (after coins, addCoin, SPAWN, player, etc.
+// are all declared) — see "Level system" section below.
+let currentLevel = 0;
+
+// ===================== Coins =====================
+const coins = [];
+function addCoin(x, y) {
+  const geom = new THREE.CylinderGeometry(0.45, 0.45, 0.12, 18);
+  const mat = new THREE.MeshStandardMaterial({
+    color: 0xffd84d,
+    metalness: 0.8,
+    roughness: 0.25,
+    emissive: 0xffaa00,
+    emissiveIntensity: 0.4,
+  });
+  const mesh = new THREE.Mesh(geom, mat);
+  mesh.rotation.z = Math.PI / 2;
+  mesh.position.set(x, y, 0);
+  mesh.castShadow = true;
+
+  // Inner highlight
+  const inner = new THREE.Mesh(
+    new THREE.CircleGeometry(0.3, 16),
+    new THREE.MeshBasicMaterial({ color: 0xfff2a0 })
+  );
+  inner.position.x = 0.07;
+  mesh.add(inner);
+
+  scene.add(mesh);
+  coins.push({ mesh, x, y, collected: false });
+}
+// Coins are added by buildLevel() based on the LEVELS data above.
+
+// ===================== Player =====================
+// player.position.y represents the FEET (so landing on a platform = position.y = top).
+// All body-part meshes sit inside playerVisuals, offset up by leg-length so the
+// model rests on top of the player's origin instead of sinking through it.
+const player = new THREE.Group();
+const playerVisuals = new THREE.Group();
+const FEET_TO_BODY = 0.825; // matches the leg geometry (leg.y=-0.4, leg height=0.85)
+playerVisuals.position.y = FEET_TO_BODY;
+player.add(playerVisuals);
+
+// === Materials (rockstar werewolf palette) ===
+const furMat       = new THREE.MeshStandardMaterial({ color: 0x3a3530, roughness: 0.9 });
+const darkFurMat   = new THREE.MeshStandardMaterial({ color: 0x242020, roughness: 0.95 });
+const lightFurMat  = new THREE.MeshStandardMaterial({ color: 0x5a5048, roughness: 0.9 });
+const jacketMat    = new THREE.MeshStandardMaterial({ color: 0x141414, roughness: 0.45, metalness: 0.3 });
+const jeanMat      = new THREE.MeshStandardMaterial({ color: 0x1a1f3a, roughness: 0.85 });
+const bootMat      = new THREE.MeshStandardMaterial({ color: 0x0a0a0a, roughness: 0.4, metalness: 0.2 });
+const mohawkMat    = new THREE.MeshStandardMaterial({ color: 0xff2050, roughness: 0.5, emissive: 0xc01030, emissiveIntensity: 0.35 });
+const innerEarMat  = new THREE.MeshStandardMaterial({ color: 0xff8aa0, roughness: 0.7 });
+const sunglassesMat= new THREE.MeshStandardMaterial({ color: 0x050505, roughness: 0.05, metalness: 0.9 });
+const eyeMat       = new THREE.MeshStandardMaterial({ color: 0xff3300, emissive: 0xff2200, emissiveIntensity: 1.8 });
+const teethMat     = new THREE.MeshStandardMaterial({ color: 0xfff5dd, roughness: 0.3 });
+const tongueMat    = new THREE.MeshStandardMaterial({ color: 0xa83050, roughness: 0.7 });
+const clawMat      = new THREE.MeshStandardMaterial({ color: 0xf0e8d0, roughness: 0.4 });
+const studMat      = new THREE.MeshStandardMaterial({ color: 0xcccccc, roughness: 0.15, metalness: 0.95 });
+const noseMat      = new THREE.MeshStandardMaterial({ color: 0x080808, roughness: 0.3 });
+const buckleMat    = new THREE.MeshStandardMaterial({ color: 0xddbb55, roughness: 0.2, metalness: 0.95 });
+const beltMat      = new THREE.MeshStandardMaterial({ color: 0x2a1a0a, roughness: 0.8 });
+const wristMat     = new THREE.MeshStandardMaterial({ color: 0x141414, roughness: 0.5 });
+const tearMat      = new THREE.MeshStandardMaterial({ color: 0x080808, roughness: 0.9 });
+
+// === Torso: leather jacket, exposed chest fur, shoulder studs, belt ===
+const torso = new THREE.Mesh(new THREE.BoxGeometry(0.95, 1.0, 0.7), jacketMat);
+torso.position.y = 0.7;
+torso.castShadow = true;
+playerVisuals.add(torso);
+
+const chestFur = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.7, 0.05), lightFurMat);
+chestFur.position.set(0, 0.75, 0.36);
+playerVisuals.add(chestFur);
+
+for (let side = -1; side <= 1; side += 2) {
+  for (let i = 0; i < 4; i++) {
+    const stud = new THREE.Mesh(new THREE.ConeGeometry(0.05, 0.1, 6), studMat);
+    stud.position.set(side * 0.45, 1.16, -0.22 + i * 0.13);
+    stud.rotation.x = Math.PI;
+    playerVisuals.add(stud);
+  }
+}
+
+const belt = new THREE.Mesh(new THREE.BoxGeometry(0.98, 0.15, 0.72), beltMat);
+belt.position.y = 0.18;
+playerVisuals.add(belt);
+
+const buckle = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.16, 0.05), buckleMat);
+buckle.position.set(0, 0.18, 0.38);
+playerVisuals.add(buckle);
+
+// === Head: wolf with snout, fangs, ears, mohawk, sunglasses ===
+const head = new THREE.Group();
+head.position.y = 1.75;
+playerVisuals.add(head);
+
+const headBox = new THREE.Mesh(new THREE.BoxGeometry(0.85, 0.78, 0.7), furMat);
+headBox.castShadow = true;
+head.add(headBox);
+
+const snout = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.4, 0.45), furMat);
+snout.position.set(0, -0.13, 0.55);
+snout.castShadow = true;
+head.add(snout);
+
+const muzzleTop = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.1, 0.4), darkFurMat);
+muzzleTop.position.set(0, 0.04, 0.58);
+head.add(muzzleTop);
+
+const nose = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.16, 0.16), noseMat);
+nose.position.set(0, 0.0, 0.82);
+head.add(nose);
+
+const mouthInside = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.1, 0.4), tongueMat);
+mouthInside.position.set(0, -0.25, 0.6);
+head.add(mouthInside);
+
+for (let i = 0; i < 4; i++) {
+  const tooth = new THREE.Mesh(new THREE.ConeGeometry(0.04, 0.12, 4), teethMat);
+  tooth.position.set(-0.13 + i * 0.087, -0.18, 0.78);
+  tooth.rotation.x = Math.PI;
+  head.add(tooth);
+}
+for (let side = -1; side <= 1; side += 2) {
+  const fang = new THREE.Mesh(new THREE.ConeGeometry(0.055, 0.16, 4), teethMat);
+  fang.position.set(side * 0.13, -0.35, 0.78);
+  head.add(fang);
+}
+
+function addEar(side) {
+  const earGroup = new THREE.Group();
+  earGroup.position.set(side * 0.3, 0.42, -0.05);
+  earGroup.rotation.z = side * 0.2;
+
+  const ear = new THREE.Mesh(new THREE.ConeGeometry(0.16, 0.4, 4), furMat);
+  ear.castShadow = true;
+  earGroup.add(ear);
+
+  const inner = new THREE.Mesh(new THREE.ConeGeometry(0.09, 0.28, 4), innerEarMat);
+  inner.position.z = 0.03;
+  earGroup.add(inner);
+
+  head.add(earGroup);
+}
+addEar(-1);
+addEar(1);
+
+// Mohawk: 7 spikes splayed left/right so the crest reads from any angle,
+// not just in profile. Each spike is anchored at its BASE on the head top
+// using a group, so the tilt rotates the spike around its root.
+const mohawkSpikes = [
+  { x:  0.00, z: -0.28, tilt:  0.00, h: 0.50 },
+  { x: -0.11, z: -0.16, tilt:  0.55, h: 0.48 },
+  { x:  0.11, z: -0.08, tilt: -0.55, h: 0.48 },
+  { x: -0.05, z:  0.04, tilt:  0.28, h: 0.60 },
+  { x:  0.05, z:  0.14, tilt: -0.28, h: 0.55 },
+  { x: -0.10, z:  0.22, tilt:  0.50, h: 0.42 },
+  { x:  0.10, z:  0.24, tilt: -0.50, h: 0.42 },
+];
+for (const m of mohawkSpikes) {
+  const spikeBase = new THREE.Group();
+  spikeBase.position.set(m.x, 0.39, m.z);
+  spikeBase.rotation.z = m.tilt;
+  const spike = new THREE.Mesh(new THREE.ConeGeometry(0.075, m.h, 4), mohawkMat);
+  spike.position.y = m.h / 2; // anchor pivot at the base (head top)
+  spike.castShadow = true;
+  spikeBase.add(spike);
+  head.add(spikeBase);
+}
+
+const glasses = new THREE.Mesh(new THREE.BoxGeometry(0.78, 0.2, 0.08), sunglassesMat);
+glasses.position.set(0, 0.1, 0.36);
+head.add(glasses);
+
+const bridge = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.05, 0.06), sunglassesMat);
+bridge.position.set(0, 0.1, 0.41);
+head.add(bridge);
+
+const eyeDotL = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.08, 0.02), eyeMat);
+eyeDotL.position.set(-0.2, 0.12, 0.41);
+head.add(eyeDotL);
+const eyeDotR = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.08, 0.02), eyeMat);
+eyeDotR.position.set(0.2, 0.12, 0.41);
+head.add(eyeDotR);
+
+// === Arms: sleeve + studded wristband + furry hand + claws ===
+function makeArm(side) {
+  const armGroup = new THREE.Group();
+  armGroup.position.set(side * 0.62, 0.75, 0);
+
+  const sleeve = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.5, 0.35), jacketMat);
+  sleeve.position.y = 0.225;
+  sleeve.castShadow = true;
+  armGroup.add(sleeve);
+
+  const wristband = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.1, 0.36), wristMat);
+  wristband.position.y = -0.075;
+  armGroup.add(wristband);
+
+  for (let i = 0; i < 3; i++) {
+    const stud = new THREE.Mesh(new THREE.ConeGeometry(0.025, 0.05, 4), studMat);
+    stud.position.set(0, -0.075, -0.14 + i * 0.14);
+    stud.rotation.x = Math.PI / 2;
+    armGroup.add(stud);
+  }
+
+  const hand = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.25, 0.34), furMat);
+  hand.position.y = -0.25;
+  hand.castShadow = true;
+  armGroup.add(hand);
+
+  for (let i = 0; i < 3; i++) {
+    const claw = new THREE.Mesh(new THREE.ConeGeometry(0.035, 0.1, 4), clawMat);
+    claw.position.set(-0.085 + i * 0.085, -0.42, 0.13);
+    claw.rotation.x = Math.PI / 2 + 0.2;
+    armGroup.add(claw);
+  }
+  return armGroup;
+}
+const armL = makeArm(-1);
+const armR = makeArm(1);
+playerVisuals.add(armL);
+playerVisuals.add(armR);
+
+// === Legs: ripped jeans + combat boots ===
+function makeLeg(side) {
+  const legGroup = new THREE.Group();
+  legGroup.position.set(side * 0.22, -0.4, 0);
+
+  const thigh = new THREE.Mesh(new THREE.BoxGeometry(0.4, 0.65, 0.42), jeanMat);
+  thigh.position.y = 0.1;
+  thigh.castShadow = true;
+  legGroup.add(thigh);
+
+  const tear = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.18, 0.06), tearMat);
+  tear.position.set(side * 0.17, 0.06, 0.22);
+  legGroup.add(tear);
+
+  const boot = new THREE.Mesh(new THREE.BoxGeometry(0.45, 0.2, 0.5), bootMat);
+  boot.position.set(0, -0.325, 0.04);
+  boot.castShadow = true;
+  legGroup.add(boot);
+
+  return legGroup;
+}
+const legL = makeLeg(-1);
+const legR = makeLeg(1);
+playerVisuals.add(legL);
+playerVisuals.add(legR);
+
+// === Tail ===
+const tailGroup = new THREE.Group();
+tailGroup.position.set(0, 0.45, -0.35);
+tailGroup.rotation.x = 0.6;
+
+const tail = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.05, 0.6, 8), furMat);
+tail.position.y = -0.3;
+tail.castShadow = true;
+tailGroup.add(tail);
+
+const tailTip = new THREE.Mesh(new THREE.ConeGeometry(0.07, 0.18, 6), darkFurMat);
+tailTip.position.y = -0.68;
+tailGroup.add(tailTip);
+
+playerVisuals.add(tailGroup);
+
+scene.add(player);
+
+// Start platform top is at y=0.6 (y=0, h=1.2). Feet sit on top.
+const SPAWN = new THREE.Vector3(0, 0.6, 0);
+const checkpoint = SPAWN.clone();
+player.position.copy(SPAWN);
+
+const velocity = new THREE.Vector3();
+let grounded = false;
+let standingOn = null;
+let activeRide = null;
+let tutorialGaps = [];
+let activeGap = null;
+let gauntletTargets = [];
+let gauntletApproach = null;
+let onIce = false;
+let canDoubleJump = false;
+let coinsCollected = 0;
+let deaths = 0;
+let won = false;
+let facing = 1;
+let started = false;
+let prevGrounded = false;
+let coyoteTimer = 0;     // small grace period after walking off
+let jumpBuffer = 0;      // press-jump-just-before-landing buffer
+let simT = 0;            // dt-accumulated sim clock (drives platform motion)
+// The checkpoint index follows the authored layout, even when a checkpoint is skipped.
+let checkpointIndex = 0;
+let failedAtCheckpoint = false;
+let usedControls = false;
+function levelEvent(name) {
+  window.KiddoMetrics?.event('sky-v2.l' + (currentLevel + 1) + '.' + name);
+}
+function checkpointEvent(name) {
+  levelEvent('c' + checkpointIndex + '.' + name);
+}
+// A ride continues through a jump until the next distinct landing or a death.
+function finishRide(result) {
+  if (!activeRide) return;
+  window.KiddoMetrics?.event(activeRide.ridePrefix + result);
+  activeRide = null;
+}
+function finishGap(result) {
+  if (!activeGap) return;
+  window.KiddoMetrics?.event(activeGap.prefix + result);
+  activeGap = null;
+}
+function enterGap(previousX, x) {
+  if (activeGap || x <= previousX) return;
+  for (const gap of tutorialGaps) {
+    if (previousX < gap.entryX && x >= gap.entryX) {
+      const view = window.innerHeight > window.innerWidth ? 'tall' : 'wide';
+      activeGap = { lavaOrder: gap.lavaOrder, prefix: gap.prefix + view + '.' };
+      window.KiddoMetrics?.event(activeGap.prefix + 'attempt');
+      return;
+    }
+  }
+}
+// Each life follows the furthest safe landing it has reached before the first flag.
+function beginGauntletApproach(target) {
+  const view = window.innerHeight > window.innerWidth ? 'tall' : 'wide';
+  const prefix = 'sky-gauntlet-v1.' + target.name + '.' + view + '.';
+  gauntletApproach = {order: target.order, prefix};
+  window.KiddoMetrics?.event(prefix + 'attempt');
+}
+function finishGauntletApproach(outcome) {
+  window.KiddoMetrics?.event(gauntletApproach.prefix + outcome);
+  gauntletApproach = null;
+}
+function recordLanding(platform) {
+  if (gauntletApproach && platform.order >= gauntletApproach.order) {
+    finishGauntletApproach('clear');
+    const next = gauntletTargets.find(target => target.order > platform.order);
+    if (next) beginGauntletApproach(next);
+  }
+  if (activeGap && platform.order > activeGap.lavaOrder) finishGap('clear');
+  else if (activeGap && platform.order < activeGap.lavaOrder - 1) finishGap('back');
+  if (platform === activeRide) return;
+  if (activeRide) finishRide(platform.order > activeRide.order ? 'ahead' : 'back');
+  if (platform.ridePrefix) {
+    activeRide = platform;
+    window.KiddoMetrics?.event(platform.ridePrefix + 'board');
+  }
+}
+
+function enterCheckpoint(index) {
+  checkpointIndex = index;
+  failedAtCheckpoint = false;
+  checkpointEvent('reach');
+  if (index === 0 && gauntletTargets.length) beginGauntletApproach(gauntletTargets[0]);
+}
+let deathsAtLevelStart = 0; // deaths are cumulative; this gives per-level deaths
+
+// ===================== Level system =====================
+function clearLevel() {
+  for (const p of platforms) scene.remove(p.group);
+  platforms.length = 0;
+  for (const c of coins) if (!c.collected) scene.remove(c.mesh);
+  coins.length = 0;
+}
+
+function buildLevel(index) {
+  clearLevel();
+  const L = LEVELS[index];
+  currentLevel = index;
+  let number = 0;
+  let rideNumber = 0;
+  tutorialGaps = [];
+  activeGap = null;
+  gauntletTargets = [];
+  gauntletApproach = null;
+  for (const pdef of L.platforms) {
+    const platform = addPlatform(pdef);
+    platform.order = platforms.length - 1;
+    if (pdef.gauntletTarget) gauntletTargets.push({order: platform.order, name: pdef.gauntletTarget});
+    if (pdef.type === 'checkpoint') platform.checkpointIndex = ++number;
+    if (index === 0 && pdef.type === 'lava') {
+      const takeoff = platforms[platform.order - 1];
+      tutorialGaps.push({ lavaOrder: platform.order, entryX: takeoff.baseX - takeoff.w / 2,
+        prefix: 'sky-gap-v1.c' + number + '.' });
+    }
+    if (pdef.moving) platform.ridePrefix = 'sky-ride-v1.l' + (index + 1) + '.m' + (++rideNumber) + '.';
+  }
+  activeRide = null;
+  standingOn = null;
+  grounded = false;
+  jumpBuffer = 0;
+  coyoteTimer = 0;
+  usedControls = false;
+  for (const [cx, cy] of L.coins) addCoin(cx, cy);
+  SPAWN.set(L.spawn[0], L.spawn[1], 0);
+  checkpoint.copy(SPAWN);
+  player.position.copy(SPAWN);
+  velocity.set(0, 0, 0);
+  coinsCollected = 0;
+  won = false;
+  player._dying = false;
+  simT = 0;
+  deathsAtLevelStart = deaths;
+  document.getElementById('coins').textContent = 0;
+  document.getElementById('coins-total').textContent = coins.length;
+  document.getElementById('level-name').textContent = L.name;
+  document.getElementById('level-num').textContent = (index + 1);
+  document.getElementById('level-total').textContent = LEVELS.length;
+  document.getElementById('message').style.display = 'none';
+}
+
+buildLevel(0);
+
+// ===================== Particles =====================
+const PARTICLE_GEOM = new THREE.SphereGeometry(0.12, 6, 4);
+class Particles {
+  constructor() { this.list = []; this.pool = []; }
+  spawn(x, y, z, opts) {
+    let p;
+    if (this.pool.length) {
+      p = this.pool.pop();
+      scene.add(p.mesh);
+    } else {
+      const mat = new THREE.MeshBasicMaterial({ transparent: true });
+      p = { mesh: new THREE.Mesh(PARTICLE_GEOM, mat) };
+      scene.add(p.mesh);
+    }
+    p.mesh.material.color.set(opts.color || 0xffffff);
+    p.mesh.material.opacity = 1;
+    p.mesh.scale.setScalar(opts.size || 1);
+    p.mesh.position.set(x, y, z);
+    p.vx = opts.vx || 0;
+    p.vy = opts.vy || 0;
+    p.vz = opts.vz || 0;
+    p.life = opts.life || 0.6;
+    p.maxLife = p.life;
+    p.gravity = opts.gravity !== undefined ? opts.gravity : -15;
+    p.fade = opts.fade !== false;
+    p.shrink = opts.shrink !== false;
+    p.startSize = opts.size || 1;
+    this.list.push(p);
+  }
+  burst(x, y, z, count, opts) {
+    for (let i = 0; i < count; i++) {
+      const a = Math.random() * Math.PI * 2;
+      const s = (opts.speedMin || 2) + Math.random() * ((opts.speedMax || 6) - (opts.speedMin || 2));
+      const upBias = opts.upBias !== undefined ? opts.upBias : 3;
+      this.spawn(x, y, z, {
+        ...opts,
+        vx: Math.cos(a) * s,
+        vy: (Math.random() - 0.2) * s + upBias,
+        vz: Math.sin(a) * s * 0.4,
+      });
+    }
+  }
+  update(dt) {
+    for (let i = this.list.length - 1; i >= 0; i--) {
+      const p = this.list[i];
+      p.life -= dt;
+      if (p.life <= 0) {
+        scene.remove(p.mesh);
+        this.list.splice(i, 1);
+        this.pool.push(p);
+        continue;
+      }
+      p.vy += p.gravity * dt;
+      p.mesh.position.x += p.vx * dt;
+      p.mesh.position.y += p.vy * dt;
+      p.mesh.position.z += p.vz * dt;
+      const t = p.life / p.maxLife;
+      if (p.fade) p.mesh.material.opacity = t;
+      if (p.shrink) p.mesh.scale.setScalar(p.startSize * Math.max(t, 0.2));
+    }
+  }
+}
+const particles = new Particles();
+
+// ===================== Sound (Web Audio) =====================
+let audioCtx = null;
+function ensureAudio() {
+  if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+}
+function tone(freq, dur = 0.1, type = 'square', vol = 0.08, delay = 0) {
+  if (!audioCtx) return;
+  const now = audioCtx.currentTime + delay;
+  const o = audioCtx.createOscillator();
+  const g = audioCtx.createGain();
+  o.type = type;
+  o.frequency.setValueAtTime(freq, now);
+  g.gain.setValueAtTime(vol, now);
+  g.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+  o.connect(g).connect(audioCtx.destination);
+  o.start(now);
+  o.stop(now + dur);
+}
+function tonePitch(f1, f2, dur = 0.15, type = 'square', vol = 0.08) {
+  if (!audioCtx) return;
+  const now = audioCtx.currentTime;
+  const o = audioCtx.createOscillator();
+  const g = audioCtx.createGain();
+  o.type = type;
+  o.frequency.setValueAtTime(f1, now);
+  o.frequency.exponentialRampToValueAtTime(f2, now + dur);
+  g.gain.setValueAtTime(vol, now);
+  g.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+  o.connect(g).connect(audioCtx.destination);
+  o.start(now);
+  o.stop(now + dur);
+}
+const sfx = {
+  jump:   () => tonePitch(380, 720, 0.12, 'square', 0.06),
+  doubleJump: () => { tonePitch(540, 920, 0.14, 'triangle', 0.08); tone(1200, 0.06, 'sine', 0.05, 0.06); },
+  coin:   () => { tone(988, 0.06, 'sine', 0.1); tone(1318, 0.12, 'sine', 0.1, 0.05); },
+  bounce: () => tonePitch(440, 1100, 0.18, 'sine', 0.1),
+  land:   () => tone(180, 0.08, 'sawtooth', 0.05),
+  death:  () => { tonePitch(400, 80, 0.5, 'sawtooth', 0.12); },
+  checkpoint: () => { tone(660, 0.08, 'square', 0.08); tone(880, 0.08, 'square', 0.08, 0.08); tone(1100, 0.14, 'square', 0.08, 0.16); },
+  win: () => {
+    [523, 659, 784, 1047, 1319].forEach((f, i) => tone(f, 0.18, 'square', 0.1, i * 0.13));
+  },
+};
+
+// ===================== Input =====================
+const keys = {};
+const touch = { left: false, right: false, jump: false };
+const jumpKeys = new Set(['Space', 'KeyW', 'ArrowUp']);
+function holdingJump() { return keys.Space || keys.KeyW || keys.ArrowUp || touch.jump; }
+function rememberJumpPress() {
+  // Keep a quick press that starts and ends between two physics updates.
+  if (started && !won && !holdingJump()) jumpBuffer = JUMP_BUFFER_TIME;
+}
+document.addEventListener('keydown', e => {
+  if (!started) return;
+  if (jumpKeys.has(e.code) && !e.repeat) rememberJumpPress();
+  keys[e.code] = true;
+  if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.code)) e.preventDefault();
+});
+document.addEventListener('keyup', e => { keys[e.code] = false; });
+
+function bindBtn(id, key) {
+  const el = document.getElementById(id);
+  const down = ev => {
+    ev.preventDefault();
+    if (key === 'jump') rememberJumpPress();
+    touch[key] = true;
+    el.classList.add('active');
+  };
+  const up   = ev => { ev.preventDefault(); touch[key] = false; el.classList.remove('active'); };
+  el.addEventListener('touchstart', down, { passive: false });
+  el.addEventListener('touchend',   up,   { passive: false });
+  el.addEventListener('touchcancel', up,  { passive: false });
+  el.addEventListener('mousedown', down);
+  el.addEventListener('mouseup', up);
+  el.addEventListener('mouseleave', up);
+}
+bindBtn('btn-left',  'left');
+bindBtn('btn-right', 'right');
+bindBtn('btn-jump',  'jump');
+
+// ===================== Physics =====================
+const GRAVITY = -55;
+const MOVE_SPEED = 11;
+const JUMP_VEL = 17;
+const DOUBLE_JUMP_VEL = 15;
+const BOUNCE_VEL = 28;
+const ACCEL = 90;
+const FRICTION = 28;
+const ICE_ACCEL = 18;
+const ICE_FRICTION = 2.5;
+const COYOTE_TIME = 0.10;
+const JUMP_BUFFER_TIME = 0.10;
+
+const PLAYER_HALF_W = 0.5;
+const PLAYER_BOTTOM_OFFSET = 0.85; // player.position.y is the feet position (legs go down 0.85 from origin)
+
+function platformTopY(p) { return p.group.position.y + p.h / 2; }
+function platformOverlapsX(p, x) {
+  const px = p.group.position.x;
+  return x > px - p.w / 2 - PLAYER_HALF_W + 0.05 && x < px + p.w / 2 + PLAYER_HALF_W - 0.05;
+}
+
+function canLandOn(platform, previousY, previousSupport) {
+  if (!platformOverlapsX(platform, player.position.x)) return false;
+  const top = platformTopY(platform);
+  // Compare both surfaces at the previous instant when descending onto a rising lift.
+  const oldTop = platform.moving && previousSupport !== platform ? platform.previousTop : top;
+  return previousY >= oldTop - 0.05 && player.position.y <= top + 0.05;
+}
+
+let cameraTargetX = 0;
+let cameraTargetY = 0;
+let cameraShake = 0;
+const clock = new THREE.Clock();
+
+function shake(amount) { cameraShake = Math.max(cameraShake, amount); }
+
+function flashScreen() {
+  const f = document.getElementById('flash');
+  f.style.opacity = '0.5';
+  setTimeout(() => { f.style.opacity = '0'; }, 60);
+}
+
+function die(cause) {
+  // Guard: gravity + fall-off check fires every frame, so without this guard
+  // a single fall would tick the death counter 6-10 times before respawn.
+  if (player._dying) return;
+  player._dying = true;
+
+  if (gauntletApproach) {
+    finishGauntletApproach(cause);
+    beginGauntletApproach(gauntletTargets[0]);
+  }
+  finishGap(cause);
+  finishRide(cause);
+  standingOn = null;
+  grounded = false;
+  window.KiddoMetrics?.setback?.('hazard');
+  checkpointEvent(cause);
+  if (!failedAtCheckpoint) checkpointEvent('failed-run');
+  failedAtCheckpoint = true;
+  deaths++;
+  document.getElementById('deaths').textContent = deaths;
+  particles.burst(player.position.x, player.position.y + 1, 0, 22, {
+    color: 0xff3030, size: 1.2, speedMin: 3, speedMax: 9, life: 0.7, upBias: 4
+  });
+  particles.burst(player.position.x, player.position.y + 1, 0, 10, {
+    color: 0xff8030, size: 0.9, speedMin: 2, speedMax: 6, life: 0.5, upBias: 5
+  });
+  shake(0.7);
+  flashScreen();
+  sfx.death();
+
+  // Respawn immediately; the death effects already played at the death location.
+  player.position.copy(checkpoint);
+  velocity.set(0, 0, 0);
+  canDoubleJump = true;
+  player._dying = false;
+}
+
+function win() {
+  if (won) return;
+  won = true;
+  sfx.win();
+  const isLast = currentLevel >= LEVELS.length - 1;
+  if (failedAtCheckpoint) checkpointEvent('recovered');
+  if (deaths === deathsAtLevelStart) levelEvent('clean');
+  levelEvent('clear');
+  window.KiddoMetrics?.event("stage-clear");
+  if (isLast) window.KiddoMetrics?.end("win");
+  document.getElementById('next-btn').style.display = isLast ? 'none' : 'inline-block';
+  const headline = isLast
+    ? `🏆 ALL LEVELS BEATEN! 🏆`
+    : `🏆 Level ${currentLevel + 1} cleared! 🏆`;
+  // Per-level best (fewest deaths, then most coins), kept in localStorage so
+  // there is always something to beat next time.
+  const levelDeaths = deaths - deathsAtLevelStart;
+  let bestLine = '';
+  try {
+    const key = 'so_best_' + currentLevel;
+    const saved = JSON.parse(localStorage.getItem(key) || 'null');
+    // Earlier builds could save a negative death count after Play Again.
+    const prev = Number.isInteger(saved?.d) && saved.d >= 0 ? saved : null;
+    const better = !prev || levelDeaths < prev.d || (levelDeaths === prev.d && coinsCollected > prev.c);
+    if (better) {
+      localStorage.setItem(key, JSON.stringify({ d: levelDeaths, c: coinsCollected }));
+      if (prev) bestLine = `<br><span style="font-size:20px;font-weight:900;color:#ffd84d;">⭐ NEW BEST! ⭐</span>`;
+    } else {
+      bestLine = `<br><span style="font-size:15px;font-weight:600;opacity:0.75;">Best: ${prev.d} deaths · ${prev.c}/${coins.length} coins</span>`;
+    }
+  } catch (e) {}
+  document.getElementById('message-text').innerHTML =
+    `${headline}<br><span style="font-size:18px;font-weight:600;opacity:0.85;">Coins: ${coinsCollected}/${coins.length} · Deaths: ${levelDeaths}</span>${bestLine}`;
+  document.getElementById('message').style.display = 'block';
+  // Confetti
+  for (let i = 0; i < 60; i++) {
+    setTimeout(() => {
+      const colors = [0xff5b6b, 0xffd84d, 0x6bcf7f, 0x6bb6ff, 0xd790ff, 0xffaa55];
+      particles.spawn(
+        player.position.x + (Math.random() - 0.5) * 8,
+        player.position.y + 8,
+        (Math.random() - 0.5) * 4,
+        {
+          color: colors[Math.floor(Math.random() * colors.length)],
+          size: 1.2,
+          vx: (Math.random() - 0.5) * 4,
+          vy: -1 - Math.random() * 2,
+          vz: (Math.random() - 0.5) * 2,
+          life: 2.5,
+          gravity: -8,
+          fade: true,
+          shrink: false,
+        }
+      );
+    }, i * 50);
+  }
+}
+
+function update(dt) {
+  if (!started || won) {
+    // Keep win confetti falling: without this the burst froze mid-air the
+    // moment the win screen appeared, because the early return skipped
+    // particle integration.
+    if (won) particles.update(dt);
+    renderer.render(scene, camera);
+    return;
+  }
+
+  // Sim time accumulates only while playing, so moving platforms are
+  // deterministic per level (steppable headlessly) and do not snap to a
+  // new phase after the menu or the win screen.
+  simT += dt;
+  const t = simT;
+
+  // Move platforms (everything inside the group is local, so just shift the group)
+  for (const p of platforms) {
+    if (!p.moving) continue;
+    const position = p.group.position;
+    const oldX = position.x, oldY = position.y;
+    const offset = Math.sin(t * p.moving.speed) * p.moving.amp;
+    position.x = p.baseX + (p.moving.axis === 'x' ? offset : 0);
+    position.y = p.baseY + (p.moving.axis === 'y' ? offset : 0);
+    p.previousTop = oldY + p.h / 2;
+    if (standingOn === p) {
+      player.position.x += position.x - oldX;
+      player.position.y += position.y - oldY;
+    }
+  }
+
+  // Lava bubble particles
+  for (const p of platforms) {
+    if (p.type !== 'lava') continue;
+    p.bubbleTimer -= dt;
+    if (p.bubbleTimer <= 0) {
+      p.bubbleTimer = 0.1 + Math.random() * 0.15;
+      const px = p.group.position.x + (Math.random() - 0.5) * p.w * 0.8;
+      const py = p.group.position.y + p.h / 2;
+      const pz = (Math.random() - 0.5) * p.d * 0.6;
+      particles.spawn(px, py, pz, {
+        color: Math.random() > 0.5 ? 0xff7a3e : 0xffd24a,
+        size: 0.7 + Math.random() * 0.5,
+        vx: (Math.random() - 0.5) * 1,
+        vy: 1.5 + Math.random() * 2,
+        vz: 0,
+        life: 0.6 + Math.random() * 0.4,
+        gravity: -3,
+      });
+    }
+  }
+
+  // Input
+  let ix = 0;
+  if (keys['KeyA'] || keys['ArrowLeft']  || touch.left)  ix -= 1;
+  if (keys['KeyD'] || keys['ArrowRight'] || touch.right) ix += 1;
+
+  const accel = onIce ? ICE_ACCEL : ACCEL;
+  const friction = onIce ? ICE_FRICTION : FRICTION;
+
+  if (ix !== 0) {
+    velocity.x += ix * accel * dt;
+    velocity.x = Math.max(-MOVE_SPEED, Math.min(MOVE_SPEED, velocity.x));
+    if (Math.abs(velocity.x) > 0.2) facing = velocity.x > 0 ? 1 : -1;
+  } else {
+    const sign = Math.sign(velocity.x);
+    const newSpeed = Math.max(0, Math.abs(velocity.x) - friction * dt);
+    velocity.x = sign * newSpeed;
+  }
+
+  // Jump buffering and coyote time
+  const jumpPressed = holdingJump();
+  if (!usedControls && (ix || jumpPressed || jumpBuffer > 0)) {
+    usedControls = true;
+    levelEvent('input');
+  }
+  if (jumpPressed && !player._jumpHeld) {
+    jumpBuffer = JUMP_BUFFER_TIME;
+    player._jumpHeld = true;
+  }
+  if (!jumpPressed) player._jumpHeld = false;
+
+  if (jumpBuffer > 0 && (grounded || coyoteTimer > 0)) {
+    velocity.y = JUMP_VEL;
+    grounded = false;
+    canDoubleJump = true;
+    coyoteTimer = 0;
+    jumpBuffer = 0;
+    sfx.jump();
+    particles.burst(player.position.x, player.position.y + 0.05, 0, 8, {
+      color: 0xffffff, size: 0.7, speedMin: 1, speedMax: 3, life: 0.35, upBias: -1, gravity: -10
+    });
+  } else if (jumpBuffer > 0 && !grounded && canDoubleJump && coyoteTimer <= 0) {
+    velocity.y = DOUBLE_JUMP_VEL;
+    canDoubleJump = false;
+    jumpBuffer = 0;
+    sfx.doubleJump();
+    particles.burst(player.position.x, player.position.y + 0.2, 0, 14, {
+      color: 0x90e0ff, size: 0.9, speedMin: 2, speedMax: 5, life: 0.4, upBias: 0, gravity: -6
+    });
+  }
+  jumpBuffer -= dt;
+  if (grounded) coyoteTimer = COYOTE_TIME; else coyoteTimer -= dt;
+
+  // Gravity
+  velocity.y += GRAVITY * dt;
+  if (velocity.y < -45) velocity.y = -45;
+
+  // Movement
+  const previousX = player.position.x;
+  player.position.x += velocity.x * dt;
+  if (tutorialGaps.length) enterGap(previousX, player.position.x);
+  const prevY = player.position.y;
+  player.position.y += velocity.y * dt;
+
+  const previousSupport = standingOn;
+  standingOn = null;
+  prevGrounded = grounded;
+  grounded = false;
+  onIce = false;
+
+  if (velocity.y <= 0) {
+    // At a dock the fixed ledge and ferry can overlap. Keep a rider on the ferry
+    // until they step off its deck, even when the ledge comes first in the level.
+    const p = previousSupport?.moving && canLandOn(previousSupport, prevY, previousSupport)
+      ? previousSupport : platforms.find(candidate => canLandOn(candidate, prevY, previousSupport));
+    if (p) {
+      const top = platformTopY(p);
+      player.position.y = top;
+
+      if (p.type === 'lava') {
+        die('lava');
+        return;
+      }
+
+      if (previousSupport !== p) recordLanding(p);
+      grounded = true;
+      canDoubleJump = true;
+
+      if (p.type === 'bouncy') {
+        velocity.y = BOUNCE_VEL;
+        grounded = false;
+        sfx.bounce();
+        particles.burst(p.group.position.x, top + 0.1, 0, 12, {
+          color: 0xffd24a, size: 0.7, speedMin: 2, speedMax: 4, life: 0.4, upBias: 4
+        });
+      } else {
+        velocity.y = 0;
+        standingOn = p;
+      }
+
+      if (p.type === 'ice') onIce = true;
+
+      if (p.type === 'checkpoint' && !p._touched) {
+        if (failedAtCheckpoint) checkpointEvent('recovered');
+        enterCheckpoint(p.checkpointIndex);
+        p._touched = true;
+        checkpoint.set(p.group.position.x, top, 0);
+        sfx.checkpoint();
+        if (p.ring) {
+          p.ring.material.color.set(0x90ff90);
+          p.ring.material.emissive.set(0x4af04a);
+        }
+        particles.burst(p.group.position.x, top + 1.4, 0, 18, {
+          color: 0xd790ff, size: 1, speedMin: 2, speedMax: 5, life: 0.7, upBias: 4
+        });
+      }
+
+      if (p.type === 'finish') {
+        win();
+      }
+
+      // Landing puff
+      if (!prevGrounded && Math.abs(velocity.y) < 0.5 && p.type !== 'bouncy') {
+        sfx.land();
+        particles.burst(player.position.x, top + 0.05, 0, 6, {
+          color: 0xeeeeee, size: 0.7, speedMin: 1.5, speedMax: 3, life: 0.3, upBias: -1, gravity: -8
+        });
+      }
+    }
+  }
+
+  // Fall off world
+  if (player.position.y < -10) die('fall');
+
+  // Coin collection
+  for (const c of coins) {
+    if (c.collected) continue;
+    c.mesh.rotation.x += dt * 4;
+    c.mesh.position.y = c.y + Math.sin(t * 3 + c.x * 0.3) * 0.18;
+    const dx = c.mesh.position.x - player.position.x;
+    const dy = c.mesh.position.y - (player.position.y + 1.5);
+    if (dx * dx + dy * dy < 1.4 * 1.4) {
+      c.collected = true;
+      scene.remove(c.mesh);
+      coinsCollected++;
+      document.getElementById('coins').textContent = coinsCollected;
+      sfx.coin();
+      particles.burst(c.mesh.position.x, c.mesh.position.y, 0, 14, {
+        color: 0xffe66b, size: 0.7, speedMin: 2, speedMax: 5, life: 0.5, upBias: 3, gravity: -10
+      });
+      particles.burst(c.mesh.position.x, c.mesh.position.y, 0, 6, {
+        color: 0xffffff, size: 0.6, speedMin: 1, speedMax: 3, life: 0.4, upBias: 2, gravity: -5
+      });
+    }
+  }
+
+  // Particles
+  particles.update(dt);
+
+  // Player visuals: face direction, squash/stretch, walk cycle
+  const speed = Math.abs(velocity.x);
+  let targetScaleY = 1, targetScaleX = 1;
+
+  if (!grounded) {
+    if (velocity.y > 1) { targetScaleY = 1.2; targetScaleX = 0.85; }
+    else if (velocity.y < -1) { targetScaleY = 1.1; targetScaleX = 0.92; }
+  } else if (!prevGrounded) {
+    // Just landed
+    targetScaleY = 0.75;
+    targetScaleX = 1.22;
+  }
+
+  player.scale.y += (targetScaleY - player.scale.y) * 0.25;
+  const flipX = facing * targetScaleX;
+  player.scale.x += (flipX - player.scale.x) * 0.25;
+
+  // Walk cycle
+  if (grounded && speed > 0.5) {
+    const swing = Math.sin(t * 14) * 0.6;
+    legL.rotation.x = swing;
+    legR.rotation.x = -swing;
+    armL.rotation.x = -swing * 0.7;
+    armR.rotation.x = swing * 0.7;
+    // Subtle vertical bob through head
+    head.position.y = 1.75 + Math.abs(Math.sin(t * 14)) * 0.04;
+  } else if (!grounded) {
+    // Jumping: arms up
+    armL.rotation.x = THREE.MathUtils.lerp(armL.rotation.x, -0.7, 0.2);
+    armR.rotation.x = THREE.MathUtils.lerp(armR.rotation.x, -0.7, 0.2);
+    legL.rotation.x = THREE.MathUtils.lerp(legL.rotation.x, 0.3, 0.2);
+    legR.rotation.x = THREE.MathUtils.lerp(legR.rotation.x, -0.3, 0.2);
+    head.position.y = 1.75;
+  } else {
+    legL.rotation.x *= 0.8;
+    legR.rotation.x *= 0.8;
+    armL.rotation.x *= 0.8;
+    armR.rotation.x *= 0.8;
+    head.position.y = 1.75;
+  }
+
+  // Trail particles when running fast
+  if (grounded && speed > 6 && Math.random() < 0.4) {
+    particles.spawn(player.position.x - facing * 0.3, player.position.y + 0.1, 0, {
+      color: 0xfaf0d4, size: 0.5,
+      vx: -facing * 1.5,
+      vy: 1, vz: 0,
+      life: 0.3, gravity: -4
+    });
+  }
+
+  // Coin glow
+  for (const c of coins) {
+    if (c.collected) continue;
+    c.mesh.children[0].position.x = 0.07 + Math.sin(t * 5 + c.x) * 0.005;
+  }
+
+  // Sparkles around remaining coins occasionally
+  if (Math.random() < 0.1) {
+    for (const c of coins) {
+      if (c.collected) continue;
+      if (Math.abs(c.x - player.position.x) > 20) continue;
+      if (Math.random() < 0.15) {
+        particles.spawn(c.mesh.position.x + (Math.random() - 0.5) * 0.7, c.mesh.position.y + (Math.random() - 0.5) * 0.7, 0.3, {
+          color: 0xfff2a0, size: 0.4,
+          vx: 0, vy: 0.5, vz: 0,
+          life: 0.5, gravity: 0
+        });
+      }
+    }
+  }
+
+  // Animate clouds (slow drift)
+  for (const c of clouds) {
+    c.mesh.position.x += c.drift * dt;
+    if (c.mesh.position.x > 180) c.mesh.position.x = -40;
+  }
+
+  // Finish flag wave
+  for (const p of platforms) {
+    if (p.flag) {
+      p.flag.rotation.y = Math.sin(t * 4) * 0.2;
+      p.star.rotation.z = t * 1.5;
+    }
+    if (p.ring) {
+      p.ring.rotation.z = t * 2;
+      p.ring.position.y = p.h / 2 + 1.2 + Math.sin(t * 2) * 0.15;
+    }
+  }
+
+  // Camera: side-scroll follow (player.position.y is the feet, so frame around mid-torso)
+  const lookAhead = 2.5 * (1 - camera.zoom) * facing;
+  cameraTargetX += (player.position.x + lookAhead - cameraTargetX) * (1 - Math.pow(0.92, dt * 60));
+  const targetCamY = Math.max(player.position.y + 2, 3.5);
+  cameraTargetY += (targetCamY - cameraTargetY) * 0.05;
+
+  let shakeX = 0, shakeY = 0;
+  if (cameraShake > 0.01) {
+    shakeX = (Math.random() - 0.5) * cameraShake;
+    shakeY = (Math.random() - 0.5) * cameraShake;
+    cameraShake *= 0.85;
+  }
+  camera.position.set(cameraTargetX + 1.5 + shakeX, cameraTargetY + 3.5 + shakeY, 18);
+  camera.lookAt(cameraTargetX, cameraTargetY + 0.5, 0);
+
+  renderer.render(scene, camera);
+}
+
+// Restart current level — rebuilds platforms+coins from scratch so checkpoint
+// rings reset, coin states reset, etc.
+document.getElementById('restart-btn').addEventListener('click', () => {
+  window.KiddoMetrics?.start("default");
+  deaths = 0;
+  buildLevel(currentLevel);
+  enterCheckpoint(0);
+  document.getElementById('deaths').textContent = 0;
+});
+
+// Advance to the next level
+document.getElementById('next-btn').addEventListener('click', () => {
+  if (currentLevel < LEVELS.length - 1) {
+    buildLevel(currentLevel + 1);
+    enterCheckpoint(0);
+    // Deaths persist across levels as a cumulative score
+  }
+});
+
+// Start button
+document.getElementById('start-btn').addEventListener('click', () => {
+  window.KiddoMetrics?.start("default");
+  enterCheckpoint(0);
+  ensureAudio();
+  document.getElementById('start-overlay').hidden = true;
+  started = true;
+  clock.start();
+});
+
+window.addEventListener('resize', () => {
+  fitCourseView();
+  renderer.setSize(window.innerWidth, window.innerHeight);
+});
+
+// ===================== Debug hooks (debug-only, gameplay-neutral) =====================
+// Headless eval contract per EVAL_PLAYBOOK.md: drive update() through step()
+// with synthetic input (the same polled touch flags real play uses), sample
+// un-rounded state, set up scenarios. Safe to ship; adds no behavior.
+window._so = {
+  get state() {
+    return { started, won, level: currentLevel, x: +player.position.x.toFixed(3), y: +player.position.y.toFixed(3),
+      vx: +velocity.x.toFixed(3), vy: +velocity.y.toFixed(3), grounded, deaths, levelDeaths: deaths - deathsAtLevelStart,
+      coins: coinsCollected, coinsTotal: coins.length, simT: +simT.toFixed(3) };
+  },
+  sample() {
+    return { x: player.position.x, y: player.position.y, vx: velocity.x, vy: velocity.y,
+      camX: camera.position.x, camY: camera.position.y, grounded, simT };
+  },
+  forceStart(level) {
+    document.getElementById('start-overlay').hidden = true;
+    started = true; clock.start();
+    if (typeof level === 'number') buildLevel(level);
+  },
+  setLevel(i) { buildLevel(i); },
+  teleport(x, y) { standingOn = null; grounded = false; player.position.set(x, y, 0); velocity.set(0, 0, 0); },
+  setInput(i) { touch.left = !!(i && i.left); touch.right = !!(i && i.right); touch.jump = !!(i && i.jump); },
+  step(i, dt) { this.setInput(i || {}); update(dt || 1 / 60); },
+  levels: LEVELS,
+  get platforms() { return platforms; },
+  get camera() { return camera; },
+  get renderer() { return renderer; },
+  render() { renderer.render(scene, camera); },
+  winNow() { win(); },
+};
+
+function animate() {
+  const dt = Math.min(clock.getDelta(), 0.05);
+  update(dt);
+  requestAnimationFrame(animate);
+}
+animate();
+
+});
+</script>
+
+<script>try{GH.ready()}catch(e){}</script>
+</body>
+</html>

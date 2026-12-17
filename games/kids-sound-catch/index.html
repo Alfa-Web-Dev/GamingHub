@@ -1,0 +1,443 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<script src="../_shared/gh.js"></script><script src="../_shared/kidshim.js"></script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Sound Catch</title>
+
+<style>
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #155e75;
+    font-family: "Trebuchet MS","Segoe UI",system-ui,sans-serif; color: #fff; user-select: none; -webkit-user-select: none; touch-action: none; }
+  #wrap { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; }
+  canvas { display: block; }
+
+  #hud { position: fixed; top: 14px; left: 14px; right: 14px; z-index: 10; display: none; justify-content: space-between; pointer-events: none; }
+  #hud.on { display: flex; }
+  .card { background: rgba(8,51,68,0.85); border-radius: 16px; padding: 10px 18px; font-weight: 800; line-height: 1.2; box-shadow: 0 4px 14px rgba(0,0,0,0.25); }
+  .card .label { font-size: 11px; letter-spacing: 1.5px; opacity: 0.8; }
+  .card .val { font-size: 26px; } #score-card .val { color: #ffd84d; } #lvl-card .val { color: #67e8f9; }
+  #lvl-card .lvl { font-size: 11px; opacity: 0.8; }
+
+  #prompt { position: fixed; top: 66px; left: 0; right: 0; z-index: 10; display: none; justify-content: center; pointer-events: none; }
+  #prompt.on { display: flex; }
+  #prompt .tag { background: rgba(8,51,68,0.92); border: 2px solid #67e8f9; border-radius: 18px; padding: 6px 20px; font-size: 20px; font-weight: 900; color: #fff; display: flex; align-items: center; gap: 8px; }
+  #prompt .tag .L { color: #ffd84d; font-size: 32px; } #prompt .tag .em { font-size: 28px; }
+
+  #snd-btn { position: fixed; top: 14px; left: 50%; transform: translateX(-50%); z-index: 21; display: none; height: 40px; width: 40px; border-radius: 12px; border: 2px solid rgba(255,255,255,0.3); background: rgba(8,51,68,0.8); color: #fff; font-size: 18px; cursor: pointer; }
+  #snd-btn.on { display: block; }
+  #home-btn { position: fixed; bottom: 14px; left: 50%; transform: translateX(-50%); z-index: 20; display: none; height: 38px; padding: 0 18px; border-radius: 12px; line-height: 34px; border: 2px solid rgba(255,255,255,0.3); background: rgba(8,51,68,0.8); color: #fff; font-size: 15px; font-weight: 800; cursor: pointer; }
+  #home-btn.on { display: block; }
+
+  .overlay { position: fixed; inset: 0; z-index: 30; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 24px; background: linear-gradient(160deg, rgba(8,51,68,0.96), rgba(6,36,48,0.96)); }
+  .overlay.hidden { display: none; }
+  .eyebrow { letter-spacing: 4px; font-weight: 800; color: #67e8f9; font-size: 14px; }
+  h1 { font-size: clamp(38px,8.5vw,78px); margin: 6px 0; font-weight: 900; background: linear-gradient(90deg,#67e8f9,#ffd84d,#86efac); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .blurb { max-width: 540px; font-size: 18px; line-height: 1.5; opacity: 0.92; }
+  .steps { display: flex; gap: 14px; margin: 18px 0 4px; flex-wrap: wrap; justify-content: center; }
+  .step { background: rgba(8,51,68,0.7); border-radius: 18px; padding: 12px 18px; display: flex; align-items: center; gap: 10px; font-size: 17px; font-weight: 800; }
+  .step .ic { font-size: 30px; }
+  .diffs { display: flex; gap: 12px; margin: 14px 0 4px; flex-wrap: wrap; justify-content: center; }
+  .diff { background: rgba(8,51,68,0.6); border: 2px solid rgba(255,255,255,0.18); border-radius: 16px; padding: 12px 22px; font-weight: 800; cursor: pointer; }
+  .diff .sub { font-size: 11px; opacity: 0.7; font-weight: 600; }
+  .diff.sel { border-color: #67e8f9; box-shadow: 0 0 16px rgba(103,232,249,0.6); }
+  button.big { margin-top: 16px; padding: 15px 44px; border: none; border-radius: 999px; background: linear-gradient(180deg,#22d3ee,#0891b2); color: #04303b; font-size: 23px; font-weight: 900; letter-spacing: 1px; cursor: pointer; box-shadow: 0 6px 0 #0e7490; }
+  button.big:active { transform: translateY(4px); box-shadow: 0 2px 0 #0e7490; }
+  button.big.alt { background: linear-gradient(180deg,#9fb6c8,#6f8aa0); box-shadow: 0 6px 0 #4a6072; margin-top: 12px; color:#fff; }
+  #win-big { font-size: 56px; font-weight: 900; color: #ffd84d; margin: 4px 0; } #win-msg { font-size: 20px; font-weight: 800; }
+
+  #toast { position: fixed; left: 0; right: 0; top: 24%; z-index: 25; display: flex; justify-content: center; opacity: 0; transition: opacity 0.35s; pointer-events: none; }
+  #toast.show { opacity: 1; } #toast .pill { background: linear-gradient(180deg,#cffafe,#22d3ee); color: #04303b; font-weight: 900; font-size: 22px; padding: 12px 24px; border-radius: 999px; display: flex; align-items: center; gap: 10px; box-shadow: 0 8px 22px rgba(0,0,0,0.4); }
+  #toast .pill .ic { font-size: 30px; }
+  .diff { color: inherit; font-family: inherit; font-size: inherit; }
+  .diff .sub { display: block; }
+  #title :focus-visible { outline: 3px solid #ffd84d; outline-offset: 2px; }
+  @media screen {
+    /* The lesson must scroll even before nav.js builds the menu. */
+    #title.overlay:has(> #sounds-lesson) {
+      overflow-y: auto;
+      touch-action: pan-y;
+      justify-content: flex-start;
+      justify-content: safe center;
+    }
+    #title:has(> #sounds-lesson) > * { flex-shrink: 0; }
+  }
+  @media screen and (max-height: 760px) {
+    #title:has(> #sounds-lesson) > .steps { display: none; }
+    #title:has(> #sounds-lesson) > .diffs { gap: 6px; }
+    #title:has(> #sounds-lesson) .diff { min-height: 44px; padding: 6px 10px; }
+  }
+  @media screen and (max-height: 450px) {
+    #title.overlay:has(> #sounds-lesson) { padding: 8px 12px; }
+    #title:has(> #sounds-lesson) > .eyebrow { display: none; }
+    #title:has(> #sounds-lesson) > h1 { font-size: 28px; margin: 0; }
+    #title:has(> #sounds-lesson) > .blurb { font-size: 16px; line-height: 1.25; margin: 4px 0; }
+    #title.overlay:has(#sounds-lesson[open]) { padding-bottom: 6px; }
+    #title:has(#sounds-lesson[open]) #start-btn { padding-block: 8px; min-height: 44px; }
+  }
+  #sounds-lesson { width:min(100%,420px); margin:5px auto; }
+  #sounds-lesson summary { color:#b7f7ff; cursor:pointer; padding:8px; font-weight:800; }
+  #sounds-lesson p { line-height:1.4; margin:8px; }
+  #sounds-lesson h2 { font-size:1.1rem; margin:8px; }
+  .sort-cards { display:grid; grid-template-columns:repeat(3, 1fr); gap:4px; max-width:240px; margin:auto; }
+  .sort-cards span { display:grid; place-items:center; min-height:48px; border:1px dashed currentColor; font-size:1.8rem; }
+  .lesson-action { padding:8px 12px; min-height:44px; border-radius:8px; font:inherit; font-weight:800; cursor:pointer; }
+  @media print {
+    html, body { position:static !important; height:auto !important; overflow:visible !important; color:#111 !important; background:white !important; }
+    body > :not(#title), #title > :not(.kg-menu-content):not(#sounds-lesson), .kg-menu-content > :not(#sounds-lesson),
+    #sounds-lesson > :not(#sound-sort), #sound-key summary { display:none !important; }
+    #title, #title .kg-menu-content, #sounds-lesson, #sound-sort { display:block; width:auto; max-width:none; height:auto; max-height:none; position:static; overflow:visible; color:#111; background:white; margin:0; padding:0; }
+    #sound-sort h2 { font-size:20pt; }
+    .sort-cards { max-width:none; gap:10pt; padding:16pt 0; }
+    .sort-cards span { min-height:65pt; font-size:40pt; border:1pt dashed black; }
+    #sound-key { break-before:page; text-align:left; }
+    #sound-key::before { content:"Teacher key · Beginning sounds"; display:block; font-size:18pt; font-weight:bold; }
+  }
+  /* Allow WebKit to scroll to a quoted lesson inside the menu. */
+  #title #sounds-lesson p { -webkit-user-select: text; user-select: text; }
+</style>
+
+
+<style>
+  /* A dedicated Start row keeps nav.js from regrouping the menu after first paint. */
+  .start-row { display: contents; }
+  .start-row > * { flex-shrink: 0; }
+  #title.overlay { justify-content: safe center; overflow-y: auto; touch-action: pan-y; }
+  #title > * { flex-shrink: 0; }
+  /* Reserve the final row before the deferred sharing control appears. */
+  #title .play-next { display: grid; grid-template-rows: auto auto minmax(44px, auto); }
+  #title .play-next > div > button {
+    min-height: 44px; padding: 0 4px; border: 0; background: transparent; color: inherit;
+    font: 800 14px/1.4 Nunito, system-ui, sans-serif;
+    text-decoration: underline; text-underline-offset: 3px; cursor: pointer;
+  }
+  #title .play-next > div > button:focus-visible { outline: 3px solid #fde68a; }
+</style>
+<noscript><style>
+  #title .diffs, #title button, #title .steps, #title .play-only { display: none; }
+  @media screen {
+    #title.overlay { justify-content: safe center; overflow-y: auto; touch-action: pan-y; }
+    #title > * { flex-shrink: 0; }
+    #title .lesson-note { -webkit-user-select: text; user-select: text; }
+    #title .lesson-note { max-width: 30rem; margin: 8px auto; line-height: 1.4; }
+    #title summary { min-height: 44px; padding: 10px 6px; }
+  }
+</style></noscript>
+
+</head>
+<body>
+<div id="wrap"><canvas id="c"></canvas></div>
+
+<div id="hud">
+  <div class="card" id="score-card"><div class="label">★ CATCH</div><div class="val"><span id="hud-score">0</span>/<span id="hud-goal">6</span></div></div>
+  <div class="card" id="lvl-card"><div class="label">LIVES</div><div class="val" id="hud-lives">∞</div><div class="lvl" id="hud-lvl">level 1</div></div>
+</div>
+<div id="prompt"><div class="tag"><span>catch things that start like</span><span class="em" id="p-em">⚽</span><span class="L" id="p-letter">B</span></div></div>
+<button id="snd-btn">🔊</button>
+<button id="home-btn">🏠 MENU</button>
+<div id="toast"><div class="pill"><span class="ic">🎣</span><span id="toast-text">Catch the sounds!</span></div></div>
+
+<div class="overlay" id="title">
+  <div class="eyebrow">THE SOUND POND</div>
+  <h1>SOUND CATCH</h1>
+  <p class="blurb">Go fishing for sounds! Listen for the starting sound, then tap the fish whose picture starts with it. Throw the others back!</p>
+  <noscript><p class="lesson-note" data-nosnippet>Turn on JavaScript and reload to play. Open the picture sort below and find the words that start like sun.</p></noscript>
+  <div class="steps">
+    <div class="step"><span class="ic">👂</span><span>hear the sound</span></div>
+    <div class="step"><span class="ic">🐟</span><span>tap the matching fish</span></div>
+    <div class="step"><span class="ic">🎣</span><span>fill the bucket</span></div>
+  </div>
+  <div class="diffs" role="group" aria-label="Choose a difficulty">
+    <button type="button" class="diff sel" data-mode="gentle" aria-pressed="true">LITTLE LINE<span class="sub">easy first sounds</span></button>
+    <button type="button" class="diff" data-mode="brave" aria-pressed="false">DEEP SEA<span class="sub">more sounds, faster</span></button>
+  </div>
+  <details id="sounds-lesson">
+    <summary>Beginning sounds · five-minute picture sort</summary>
+    <p><strong>First minute.</strong> Say <em>sun</em> slowly. Hold the first sound: sss-un. Say <em>sock</em>. Both start with /s/. Say <em>moon</em> and listen to the different first sound.</p>
+    <div id="sound-sort">
+      <h2>Which pictures start like sun?</h2>
+      <p>Ask an adult to name each picture. Point to or circle the ones that begin with /s/.</p>
+      <div class="sort-cards">
+        <span role="img" aria-label="sock">🧦</span><span role="img" aria-label="moon">🌙</span><span role="img" aria-label="sun">☀️</span><span role="img" aria-label="pig">🐷</span><span role="img" aria-label="snake">🐍</span><span role="img" aria-label="hat">🎩</span>
+      </div>
+      <details id="sound-key"><summary>Teacher key</summary><p>Row 1: sock, moon, sun. Row 2: pig, snake, hat. Sock, sun and snake start with /s/. Moon, pig and hat begin with different sounds.</p></details>
+    </div>
+    <button type="button" class="lesson-action" id="print-sort">Print picture sort and key</button>
+    <noscript><p><strong>Next three minutes.</strong> Name the six pictures together. Point to each one that starts with /s/. Check the teacher key, then think of one more word that starts like sun.</p></noscript>
+    <p class="play-only"><strong>Next three minutes.</strong> Play Little Line. Name the example on screen, then find fish with the same first sound. The game chooses the example.</p>
+    <button type="button" class="lesson-action" id="sound-practice">Play Little Line</button>
+    <p><strong>Last minute.</strong> Ask which begins like sun: seal or goat? Say each word and listen for /s/.</p>
+  </details>
+  <div class="start-row">
+    <button class="big" id="start-btn">▶ START</button>
+  </div>
+
+  
+</div>
+
+<div class="overlay hidden" id="win">
+  <div class="eyebrow" id="win-title">BUCKET FULL!</div>
+  <div id="win-big">🪣</div>
+  <div id="win-msg"></div>
+  <div id="win-best" style="font-size:18px;font-weight:800;margin:6px 0 2px;opacity:0.9;"></div>
+  <button class="big" id="again-btn">PLAY AGAIN</button>
+  <button class="big alt" id="win-home-btn">🏠 MENU</button>
+</div>
+
+<script>
+// =====================================================================
+// Sound Catch (single file, no deps): a fishing game for BEGINNING
+// SOUNDS. A target sound is shown (a letter + a sample picture); fish
+// swim by carrying pictures; tap the fish whose word starts with that
+// sound. Words grouped by initial letter in a hand-curated table (only
+// clean single consonants, no C/K/soft-c ambiguity), so the matching
+// set is exactly verifiable. Adaptive `level` + speech. window._sc.
+// =====================================================================
+(function () {
+  const canvas = document.getElementById('c'); const ctx = canvas.getContext('2d');
+  const PW = 480, PH = 700, FR = 38;
+
+  // letter -> words (each word starts with that letter AND sound) + an emoji
+  // that clearly depicts the word. Only unambiguous single consonants.
+  const SOUNDS = {
+    B: [['ball','⚽'],['bee','🐝'],['bear','🐻'],['bus','🚌'],['book','📖']],
+    D: [['dog','🐶'],['duck','🦆'],['drum','🥁'],['door','🚪']],
+    F: [['fish','🐟'],['fox','🦊'],['frog','🐸'],['foot','🦶']],
+    G: [['goat','🐐'],['grapes','🍇'],['guitar','🎸']],
+    H: [['hat','🎩'],['horse','🐴'],['house','🏠'],['hand','✋']],
+    L: [['leaf','🍃'],['lion','🦁'],['lock','🔒'],['leg','🦵']],
+    M: [['moon','🌙'],['mouse','🐭'],['milk','🥛'],['map','🗺️']],
+    N: [['nest','🪺'],['net','🥅'],['nose','👃'],['nut','🥜']],
+    P: [['pig','🐷'],['pizza','🍕'],['pen','🖊️'],['pear','🍐']],
+    R: [['ring','💍'],['rabbit','🐰'],['robot','🤖'],['rocket','🚀']],
+    S: [['sun','☀️'],['sock','🧦'],['snake','🐍'],['star','⭐'],['seal','🦭']],
+    T: [['tree','🌳'],['train','🚂'],['tooth','🦷'],['tiger','🐯']],
+    V: [['van','🚐'],['violin','🎻'],['volcano','🌋']],
+    W: [['web','🕸️'],['watch','⌚'],['worm','🪱'],['wave','🌊']],
+  };
+  const ALL = Object.keys(SOUNDS);
+  const wordLetter = {}; for (const L of ALL) for (const [w] of SOUNDS[L]) wordLetter[w] = L;
+
+  const LADDER = [
+    { letters:['B','M','S','F'],         N:4, K:[1,2], spd:26 }, // 0
+    { letters:['B','M','S','F','D','P'],  N:5, K:[1,2], spd:34 }, // 1
+    { letters:['B','M','S','F','D','P','T','L','H'], N:5, K:[2,2], spd:42 }, // 2
+    { letters:ALL,                       N:5, K:[1,2], spd:40 }, // 3
+    { letters:ALL,                       N:6, K:[1,2], spd:52 }, // 4
+    { letters:ALL,                       N:7, K:[1,2], spd:64 }, // 5
+  ];
+  const MODES = {
+    gentle: { startLevel: 0, minLevel: 0, maxLevel: 2, goal: 6,  lives: Infinity },
+    brave:  { startLevel: 3, minLevel: 3, maxLevel: 5, goal: 8,  lives: 4 },
+  };
+  const UP_STREAK = 2;
+
+  let _seed = 7; function srand(){ _seed=(_seed*1664525+1013904223)>>>0; return _seed/4294967296; } function seed(s){ _seed=(s>>>0)||1; }
+  const ri = (a, b) => a + Math.floor(srand() * (b - a + 1));
+  const pick = arr => arr[(srand()*arr.length)|0];
+
+  let chosenMode='gentle';
+  let started=false, won=false, over=false;
+  let level=0, cleanRound=true, upStreak=0;
+  let targetL='B', sampleEm='⚽', sampleWord='ball';
+  let score=0, goal=6, mistakes=0, lives=3;
+  let fish=[];   // {w, em, x, y, vx, target, dead, hit}
+  let hooks=[], splashes=[];
+
+  let soundOn = true;
+  function speak(text){ if(!soundOn) return; try { const u = new SpeechSynthesisUtterance(String(text)); u.rate = 0.92; u.pitch = 1.12; window.speechSynthesis.cancel(); window.speechSynthesis.speak(u); } catch(e){} }
+  let actx = null;
+  function blip(f, d, delay){ if(!soundOn) return; try { if(!actx) actx = new (window.AudioContext||window.webkitAudioContext)(); const t0 = actx.currentTime + (delay||0); const o = actx.createOscillator(), g = actx.createGain(); o.type='sine'; o.frequency.value=f; g.gain.setValueAtTime(0.0001,t0); g.gain.exponentialRampToValueAtTime(0.1,t0+0.01); g.gain.exponentialRampToValueAtTime(0.0001,t0+d); o.connect(g); g.connect(actx.destination); o.start(t0); o.stop(t0+d+0.02); } catch(e){} }
+
+  function band(){ return MODES[chosenMode]; }
+  function knobs(){ return LADDER[level]; }
+  function levelUp(){ const bd=band(); if(level<bd.maxLevel){ level=Math.min(bd.maxLevel,level+1); showToast('⭐ Level up!'); blip(700,0.06); blip(1040,0.08,0.06); } }
+  function levelDown(){ const bd=band(); level=Math.max(bd.minLevel,level-1); }
+
+  function newRound(){
+    const k = knobs(); cleanRound = true;
+    targetL = pick(k.letters);
+    const sample = pick(SOUNDS[targetL]); sampleWord = sample[0]; sampleEm = sample[1];
+    const K = Math.min(ri(k.K[0], k.K[1]), SOUNDS[targetL].length);
+    // K target words (distinct, from target letter, can include the sample)
+    const tWords = SOUNDS[targetL].slice(); for(let i=tWords.length-1;i>0;i--){ const j=(srand()*(i+1))|0; const t=tWords[i]; tWords[i]=tWords[j]; tWords[j]=t; }
+    const chosen = tWords.slice(0,K).map(w=>[w[0],w[1],true]);
+    // distractors from OTHER letters
+    const otherLetters = k.letters.filter(L=>L!==targetL);
+    const usedW = new Set(chosen.map(c=>c[0]));
+    let guard=0;
+    while (chosen.length < k.N && guard++<200){ const L=pick(otherLetters); const w=pick(SOUNDS[L]); if(usedW.has(w[0])) continue; usedW.add(w[0]); chosen.push([w[0],w[1],false]); }
+    for(let i=chosen.length-1;i>0;i--){ const j=(srand()*(i+1))|0; const t=chosen[i]; chosen[i]=chosen[j]; chosen[j]=t; }
+    fish = [];
+    const lanes = chosen.length, laneH=(PH-300)/lanes;
+    for(let i=0;i<chosen.length;i++){ const dir=(srand()<0.5?1:-1);
+      fish.push({ w:chosen[i][0], em:chosen[i][1], target:chosen[i][2], x:60+srand()*(PW-120), y:200+laneH*i+laneH/2, vx:dir*k.spd*(0.8+srand()*0.4), dead:false, hit:0 }); }
+    document.getElementById('p-em').textContent = sampleEm;
+    document.getElementById('p-letter').textContent = targetL;
+    document.getElementById('hud-lvl').textContent = 'level ' + (level+1);
+    speak('Catch the fish that start like ' + sampleWord + '.');
+    window.KiddoMetrics?.promptOpened?.(sampleWord);
+  }
+
+  function targetsLeft(){ return fish.filter(f=>!f.dead && f.target).length; }
+
+  function tapFish(f){
+    if (f.dead) return;
+    if (f.target) {
+      window.KiddoMetrics?.promptAnswer?.(true);
+      f.dead=true; hooks.push({ x:f.x, y:f.y, t:0 }); blip(680,0.07); blip(920,0.08,0.05);
+      if (targetsLeft()===0) roundClear();
+      return 'catch';
+    } else {
+      f.hit=0.001; mistakes++; window.KiddoMetrics?.setback?.(); cleanRound=false; levelDown(); splashes.push({ x:f.x, y:f.y, t:0 }); blip(200,0.16);
+      speak(f.w + ' starts with ' + wordLetter[f.w] + '.');
+      if (lives!==Infinity){ lives--; window.KiddoMetrics?.event("life-lost");  updateHud(); if(lives<=0){ finishLose(); return 'wrong'; } }
+      return 'wrong';
+    }
+  }
+
+  function roundClear(){
+    score++; window.KiddoMetrics?.event("learning-point");  if(cleanRound){ upStreak++; if(upStreak>=UP_STREAK){ upStreak=0; levelUp(); } } else upStreak=0;
+    blip(660,0.08); blip(990,0.1,0.07); updateHud();
+    if (score>=goal){ finishWin(); return; }
+    newRound();
+  }
+
+  function startRun(){
+    const bd=band(); level=bd.startLevel; upStreak=0;
+    score=0; mistakes=0; lives=bd.lives; goal=bd.goal; won=false; over=false; hooks=[]; splashes=[];
+    newRound(); updateHud();
+  }
+
+  function update(dt){
+    if (!started||won||over) return;
+    for (const f of fish){ if(f.dead) continue; f.x += f.vx*dt; if(f.x<FR){ f.x=FR; f.vx=Math.abs(f.vx); } if(f.x>PW-FR){ f.x=PW-FR; f.vx=-Math.abs(f.vx); } if(f.hit>0) f.hit+=dt; }
+    for (let i=hooks.length-1;i>=0;i--){ hooks[i].t+=dt; if(hooks[i].t>0.4) hooks.splice(i,1); }
+    for (let i=splashes.length-1;i>=0;i--){ splashes[i].t+=dt; if(splashes[i].t>0.5) splashes.splice(i,1); }
+  }
+
+  function finishWin(){ window.KiddoMetrics?.end("win");
+    won=true; over=true; started=false; hideHud();
+    document.getElementById('win-title').textContent='BUCKET FULL!';
+    document.getElementById('win-big').textContent='🪣';
+    document.getElementById('win-msg').textContent='You caught every sound! Wrong fish: ' + mistakes;
+    try { const key='sc_best_'+chosenMode; const prev=localStorage.getItem(key); const prevN=prev===null?null:parseInt(prev,10); const el=document.getElementById('win-best');
+      if (prevN===null||mistakes<prevN){ localStorage.setItem(key,String(mistakes)); el.innerHTML=prevN===null?'':'⭐ NEW BEST! ⭐'; el.style.color='#ffd84d'; }
+      else { el.innerHTML='Best: '+prevN+' wrong fish'; el.style.color=''; } } catch(e){}
+    document.getElementById('win').classList.remove('hidden'); blip(760,0.1); blip(990,0.12,0.08); speak('Your bucket is full!');
+  }
+  function finishLose(){ window.KiddoMetrics?.end("loss");
+    over=true; started=false; hideHud();
+    document.getElementById('win-title').textContent='THEY SWAM AWAY!';
+    document.getElementById('win-big').textContent='🐟';
+    document.getElementById('win-msg').textContent='You caught '+score+' of '+goal+'. Try again!';
+    document.getElementById('win-best').innerHTML='';
+    document.getElementById('win').classList.remove('hidden'); blip(180,0.2);
+  }
+  function hideHud(){ ['hud','prompt','home-btn','snd-btn'].forEach(id=>document.getElementById(id).classList.remove('on')); }
+
+  function updateHud(){ document.getElementById('hud-score').textContent=score; document.getElementById('hud-goal').textContent=goal;
+    document.getElementById('hud-lives').textContent = lives===Infinity?'∞':'🎣'.repeat(Math.max(0,lives)); }
+  function showToast(txt){ const b=document.getElementById('toast'); document.getElementById('toast-text').textContent=txt; b.classList.add('show'); setTimeout(()=>b.classList.remove('show'),1300); }
+
+  // ---- layout + drawing ---------------------------------------------
+  let VW=0, VH=0, dpr=1, scale=1, offX=0, offY=0;
+  function layout(){ dpr=Math.min(window.devicePixelRatio||1,2); VW=window.innerWidth; VH=window.innerHeight;
+    canvas.style.width=VW+'px'; canvas.style.height=VH+'px'; canvas.width=Math.floor(VW*dpr); canvas.height=Math.floor(VH*dpr); ctx.setTransform(dpr,0,0,dpr,0,0);
+    scale=Math.min(VW/PW, VH/PH); offX=(VW-PW*scale)/2; offY=(VH-PH*scale)/2; }
+  window.addEventListener('resize', layout);
+
+  function drawFish(f){
+    ctx.save(); ctx.translate(f.x, f.y); const face=f.vx<0?-1:1; ctx.scale(face,1);
+    const hurt=f.hit>0?Math.max(0,1-f.hit/0.4):0;
+    ctx.fillStyle = f.target ? '#67e8f9' : '#7dd3fc';
+    ctx.beginPath(); ctx.ellipse(0,0,FR,FR*0.72,0,0,7); ctx.fill();
+    ctx.beginPath(); ctx.moveTo(-FR*0.9,0); ctx.lineTo(-FR*1.5,-FR*0.6); ctx.lineTo(-FR*1.5,FR*0.6); ctx.closePath(); ctx.fill();
+    if (hurt>0){ ctx.strokeStyle='rgba(248,113,113,'+hurt+')'; ctx.lineWidth=3; ctx.beginPath(); ctx.ellipse(0,0,FR,FR*0.72,0,0,7); ctx.stroke(); }
+    ctx.scale(face,1);   // un-flip for the emoji + eye
+    ctx.fillStyle='#fff'; ctx.beginPath(); ctx.arc(FR*0.55*face,-FR*0.25,5,0,7); ctx.fill(); ctx.fillStyle='#0f172a'; ctx.beginPath(); ctx.arc(FR*0.6*face,-FR*0.25,2.5,0,7); ctx.fill();
+    ctx.font='30px serif'; ctx.textAlign='center'; ctx.textBaseline='middle'; ctx.fillText(f.em, 0, 2);
+    ctx.restore();
+  }
+  function draw(dt){
+    ctx.setTransform(dpr,0,0,dpr,0,0); ctx.clearRect(0,0,VW,VH);
+    const g=ctx.createLinearGradient(0,0,0,VH); g.addColorStop(0,'#0891b2'); g.addColorStop(1,'#155e75'); ctx.fillStyle=g; ctx.fillRect(0,0,VW,VH);
+    ctx.setTransform(dpr*scale,0,0,dpr*scale,offX*dpr,offY*dpr);
+    // bubbles + waterline
+    ctx.strokeStyle='rgba(255,255,255,0.07)'; ctx.lineWidth=2; for(let i=0;i<3;i++){ ctx.beginPath(); ctx.moveTo(0,150+i*150); ctx.bezierCurveTo(PW*0.33,140+i*150,PW*0.66,160+i*150,PW,150+i*150); ctx.stroke(); }
+    ctx.fillStyle='rgba(255,255,255,0.08)'; for(let i=0;i<6;i++){ ctx.beginPath(); ctx.arc(40+i*78, 600-(i%3)*40, 4+i%3*2, 0,7); ctx.fill(); }
+    for (const h of hooks){ const k=h.t/0.4; ctx.strokeStyle='rgba(255,255,255,'+(1-k)+')'; ctx.lineWidth=2; ctx.beginPath(); ctx.moveTo(h.x,0); ctx.lineTo(h.x,h.y-k*h.y); ctx.stroke(); }
+    for (const f of fish){ if(!f.dead) drawFish(f); }
+    for (const s of splashes){ const k=s.t/0.5; ctx.strokeStyle='rgba(200,240,255,'+(1-k)+')'; ctx.lineWidth=3; ctx.beginPath(); ctx.arc(s.x,s.y,10+k*32,0,7); ctx.stroke(); }
+  }
+
+  // ---- input --------------------------------------------------------
+  function toLogical(cx,cy){ return { x:(cx-offX)/scale, y:(cy-offY)/scale }; }
+  function onTap(cx,cy){ if(!started||won||over) return; const p=toLogical(cx,cy);
+    let best=null, bd=1e9; for(const f of fish){ if(f.dead) continue; const dx=f.x-p.x, dy=f.y-p.y, d=dx*dx+dy*dy; if(d<bd){ bd=d; best=f; } }
+    if (best && bd < (FR+16)*(FR+16)) tapFish(best); }
+  canvas.addEventListener('mousedown', e=>onTap(e.clientX,e.clientY));
+  canvas.addEventListener('touchstart', e=>{ e.preventDefault(); const t=e.touches[0]; onTap(t.clientX,t.clientY); }, {passive:false});
+
+  // ---- flow ---------------------------------------------------------
+  function startGame(){ window.KiddoMetrics?.start(chosenMode);  try{ if(!actx) actx=new (window.AudioContext||window.webkitAudioContext)(); }catch(e){}
+    started=true; layout(); startRun();
+    document.getElementById('title').classList.add('hidden'); document.getElementById('win').classList.add('hidden');
+    ['hud','prompt','home-btn','snd-btn'].forEach(id=>document.getElementById(id).classList.add('on')); }
+  function goHome(){ window.KiddoMetrics?.leave();  started=false; won=false; over=false; hideHud(); document.getElementById('win').classList.add('hidden'); document.getElementById('title').classList.remove('hidden'); }
+
+  const choices = document.querySelectorAll('.diff');
+  choices.forEach(choice => choice.addEventListener('click', () => {
+    chosenMode = choice.dataset.mode;
+    choices.forEach(option => {
+      option.classList.toggle('sel', option === choice);
+      option.setAttribute('aria-pressed', String(option === choice));
+    });
+  }));
+  const lesson = document.getElementById('sounds-lesson');
+  const key = document.getElementById('sound-key');
+  let printState;
+  window.addEventListener('beforeprint', () => {
+    printState = [lesson.open, key.open];
+    lesson.open = key.open = true;
+  });
+  window.addEventListener('afterprint', () => {
+    if (printState) [lesson.open, key.open] = printState;
+  });
+  document.getElementById('print-sort').addEventListener('click', () => window.print());
+  document.getElementById('sound-practice').addEventListener('click', () => {
+    document.querySelector('.diff[data-mode="gentle"]').click();
+    startGame();
+  });
+  document.getElementById('start-btn').addEventListener('click', startGame);
+  document.getElementById('again-btn').addEventListener('click', startGame);
+  document.getElementById('home-btn').addEventListener('click', goHome);
+  document.getElementById('win-home-btn').addEventListener('click', goHome);
+  document.getElementById('snd-btn').addEventListener('click', () => { soundOn=!soundOn; document.getElementById('snd-btn').textContent=soundOn?'🔊':'🔇'; if(!soundOn){ try{ window.speechSynthesis.cancel(); }catch(e){} } });
+
+  let lastT=0; function tick(now){ const dt=lastT?Math.min((now-lastT)/1000,0.05):0; lastT=now; update(dt); if(VW) draw(dt); requestAnimationFrame(tick); }
+  layout(); requestAnimationFrame(tick);
+
+  // ---- debug hooks --------------------------------------------------
+  window._sc = {
+    get state(){ return { started, won, over, mode: chosenMode, level, minLevel: band().minLevel, maxLevel: band().maxLevel,
+      targetL, sampleWord, score, goal, mistakes, lives: lives===Infinity?'inf':lives, targetsLeft: targetsLeft(),
+      fish: fish.filter(f=>!f.dead).map(f=>({ w:f.w, target:f.target })) }; },
+    SOUNDS, wordLetter, LADDER, MODES, seed, setMode(m){ chosenMode=m; },
+    forceStart(m, sd){ if(m) chosenMode=m; if(sd!=null) seed(sd); startGame(); },
+    fishData(){ const out=[]; for(let i=0;i<fish.length;i++){ if(!fish[i].dead) out.push({ i, w:fish[i].w, em:fish[i].em, x:fish[i].x, y:fish[i].y, target:fish[i].target }); } return out; },
+    tapIndex(i){ const f=fish[i]; if(f) return tapFish(f); },
+    step(dt){ update(dt||1/60); },
+    goHome, setSound(v){ soundOn=!!v; },
+    render(){ if(VW) draw(0); },
+    sample(){ const sw=32,sh=18; const t=document.createElement('canvas'); t.width=sw; t.height=sh; const tc=t.getContext('2d'); tc.drawImage(canvas,0,0,sw,sh); const d=tc.getImageData(0,0,sw,sh).data; let s=0; for(let i=0;i<d.length;i+=4) s+=0.2126*d[i]+0.7152*d[i+1]+0.0722*d[i+2]; return s/(sw*sh)/255; },
+    winVisible(){ return !document.getElementById('win').classList.contains('hidden'); },
+  };
+})();
+</script>
+
+
+<script>try{GH.ready()}catch(e){}</script>
+</body>
+</html>

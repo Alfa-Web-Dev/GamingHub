@@ -1,0 +1,433 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<script src="../_shared/gh.js"></script><script src="../_shared/kidshim.js"></script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Doubling Doors</title>
+
+<style>
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #7c2d12;
+    font-family: "Trebuchet MS","Segoe UI",system-ui,sans-serif; color: #fff; user-select: none; -webkit-user-select: none; touch-action: none; }
+  #wrap { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; }
+  canvas { display: block; }
+
+  #hud { position: fixed; top: 14px; left: 14px; right: 14px; z-index: 10; display: none; justify-content: space-between; pointer-events: none; }
+  #hud.on { display: flex; }
+  .card { background: rgba(67,20,7,0.85); border-radius: 16px; padding: 10px 18px; font-weight: 800; line-height: 1.2; box-shadow: 0 4px 14px rgba(0,0,0,0.3); }
+  .card .label { font-size: 11px; letter-spacing: 1.5px; opacity: 0.8; }
+  .card .val { font-size: 26px; } #score-card .val { color: #fde68a; } #lvl-card .val { color: #fb923c; }
+  #lvl-card .lvl { font-size: 11px; opacity: 0.8; }
+
+  #prompt { position: fixed; top: 66px; left: 0; right: 0; z-index: 10; display: none; justify-content: center; pointer-events: none; }
+  #prompt.on { display: flex; }
+  #prompt .tag { background: rgba(67,20,7,0.92); border: 2px solid #fb923c; border-radius: 18px; padding: 8px 26px; font-size: 27px; font-weight: 900; color: #fff; letter-spacing: 0.5px; }
+  #prompt .tag .q { color: #fde68a; }
+
+  #snd-btn { position: fixed; top: 14px; left: 50%; transform: translateX(-50%); z-index: 21; display: none; height: 40px; width: 40px; border-radius: 12px; border: 2px solid rgba(255,255,255,0.3); background: rgba(67,20,7,0.8); color: #fff; font-size: 18px; cursor: pointer; }
+  #snd-btn.on { display: block; }
+  #home-btn { position: fixed; bottom: 14px; left: 50%; transform: translateX(-50%); z-index: 20; display: none; height: 38px; padding: 0 18px; border-radius: 12px; line-height: 34px; border: 2px solid rgba(255,255,255,0.3); background: rgba(67,20,7,0.8); color: #fff; font-size: 15px; font-weight: 800; cursor: pointer; }
+  #home-btn.on { display: block; }
+
+  .overlay { position: fixed; inset: 0; z-index: 30; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 24px; background: linear-gradient(160deg, rgba(67,20,7,0.96), rgba(40,12,4,0.97)); }
+  .overlay.hidden { display: none; }
+  .eyebrow { letter-spacing: 4px; font-weight: 800; color: #fb923c; font-size: 14px; }
+  h1 { font-size: clamp(36px,8vw,74px); margin: 6px 0; font-weight: 900; background: linear-gradient(90deg,#fb923c,#fde68a,#fca5a5); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .blurb { max-width: 540px; font-size: 18px; line-height: 1.5; opacity: 0.92; }
+  .steps { display: flex; gap: 14px; margin: 18px 0 4px; flex-wrap: wrap; justify-content: center; }
+  .step { background: rgba(67,20,7,0.7); border-radius: 18px; padding: 12px 18px; display: flex; align-items: center; gap: 10px; font-size: 17px; font-weight: 800; }
+  .step .ic { font-size: 30px; }
+  .diffs { display: flex; gap: 12px; margin: 14px 0 4px; flex-wrap: wrap; justify-content: center; }
+  .diff { background: rgba(67,20,7,0.6); border: 2px solid rgba(255,255,255,0.18); border-radius: 16px; padding: 12px 22px; font-weight: 800; cursor: pointer; }
+  .diff .sub { font-size: 11px; opacity: 0.7; font-weight: 600; }
+  .diff.sel { border-color: #fb923c; box-shadow: 0 0 16px rgba(251,146,60,0.6); }
+  button.big { margin-top: 16px; padding: 15px 44px; border: none; border-radius: 999px; background: linear-gradient(180deg,#fb923c,#c2410c); color: #3b1206; font-size: 23px; font-weight: 900; letter-spacing: 1px; cursor: pointer; box-shadow: 0 6px 0 #9a3412; }
+  button.big:active { transform: translateY(4px); box-shadow: 0 2px 0 #9a3412; }
+  button.big.alt { background: linear-gradient(180deg,#9fb6c8,#6f8aa0); box-shadow: 0 6px 0 #4a6072; margin-top: 12px; color:#fff; }
+  #win-big { font-size: 56px; font-weight: 900; color: #fde68a; margin: 4px 0; } #win-msg { font-size: 20px; font-weight: 800; }
+
+  #toast { position: fixed; left: 0; right: 0; top: 22%; z-index: 25; display: flex; justify-content: center; opacity: 0; transition: opacity 0.35s; pointer-events: none; }
+  #toast.show { opacity: 1; } #toast .pill { background: linear-gradient(180deg,#fef3c7,#fb923c); color: #3b1206; font-weight: 900; font-size: 22px; padding: 12px 24px; border-radius: 999px; display: flex; align-items: center; gap: 10px; box-shadow: 0 8px 22px rgba(0,0,0,0.4); }
+  #toast .pill .ic { font-size: 30px; }
+  #title .blurb { user-select: text; -webkit-user-select: text; }
+  @media (max-width: 479px), (orientation: portrait), (min-height: 401px) {
+    /* Keep Start in reach until navigation groups the instructions. */
+    #title.overlay:has(> .steps) {
+      overflow-y: auto;
+      touch-action: pan-y;
+      justify-content: flex-start;
+      justify-content: safe center;
+    }
+    #title:has(> .steps) > * { flex-shrink: 0; }
+    @media (max-height: 760px) {
+      #title.overlay:has(> .steps) { padding: 10px 12px; }
+      #title:has(> .steps) > h1 { font-size: 30px; margin: 4px 0; }
+      #title:has(> .steps) > .blurb { font-size: 16px; line-height: 1.3; margin: 4px 0; }
+      #title > .steps { order: 1; gap: 6px; margin: 12px 0 4px; }
+      #title > .steps .step { padding: 5px 8px; font-size: 15px; }
+      #title:has(> .steps) .diffs { margin: 6px 0; gap: 6px; }
+      #title:has(> .steps) .diff { min-height: 44px; padding: 6px 10px; }
+    }
+    @media (max-height: 450px) {
+      #title:has(> .steps) > .eyebrow { display: none; }
+      #title:has(> .steps) > h1 { font-size: 26px; }
+    }
+  }
+</style>
+<link rel="stylesheet" href="../_shared/canvas-answers.css">
+
+
+<style>
+  /* A dedicated Start row keeps nav.js from regrouping the menu after first paint. */
+  .start-row { display: contents; }
+  .start-row > * { flex-shrink: 0; }
+  #title.overlay { justify-content: safe center; overflow-y: auto; touch-action: pan-y; }
+  #title > * { flex-shrink: 0; }
+  /* Reserve the final row before the deferred sharing control appears. */
+  #title .play-next { display: grid; grid-template-rows: auto auto minmax(44px, auto); }
+  #title .play-next > div > button {
+    min-height: 44px; padding: 0 4px; border: 0; background: transparent; color: inherit;
+    font: 800 14px/1.4 Nunito, system-ui, sans-serif;
+    text-decoration: underline; text-underline-offset: 3px; cursor: pointer;
+  }
+  #title .play-next > div > button:focus-visible { outline: 3px solid #fde68a; }
+</style>
+<style>
+  /* On short phones the modes and Start share one column, and game links use the other. */
+  @media (orientation: landscape) and (min-width: 480px) and (max-width: 1099px) and (max-height: 400px) {
+    #title.overlay:not(.hidden) {
+      display: grid;
+      grid-template:
+        "heading heading" auto
+        "intro   choices" auto
+        "modes   choices" auto
+        "start   more"    auto
+        "help    help"    auto / minmax(0, 3fr) minmax(0, 2fr);
+      align-content: safe center;
+      justify-items: center;
+      gap: 5px 14px;
+      padding: 8px max(14px, env(safe-area-inset-right)) 8px max(14px, env(safe-area-inset-left));
+      overflow-y: auto;
+      touch-action: pan-y;
+    }
+    #title .kg-menu-content { display: contents; }
+    #title .eyebrow { display: none; }
+    #title.overlay > h1,
+    #title.overlay .kg-menu-content > h1 {
+      grid-area: heading; font-size: clamp(23px, 5vw, 32px); margin: 0 0 4px;
+    }
+    #title.overlay > .blurb,
+    #title.overlay .kg-menu-content > .blurb {
+      grid-area: intro; margin: 0; font-size: 14px; line-height: 1.3;
+    }
+    #title.overlay > .diffs,
+    #title.overlay .kg-menu-content .diffs {
+      grid-area: modes; display: grid; grid-template-columns: 1fr 1fr; width: 100%; gap: 6px; margin: 0;
+    }
+    #title.overlay > .diffs .diff,
+    #title.overlay .kg-menu-content .diff { min-height: 44px; padding: 4px; }
+    #title.overlay #start-btn { grid-area: start; min-height: 44px; margin: 0; }
+    #title .answer-help { grid-area: help; margin: 0; }
+    #title .play-next { grid-area: choices; width: 100%; margin: 0; }
+    #title .play-next-choices { grid-template-columns: 1fr; }
+    #title .kg-related-games { grid-area: more; margin: 0; }
+  }
+</style>
+
+</head>
+<body>
+<div id="wrap"><canvas id="c" aria-hidden="true"></canvas></div>
+<div id="answers" role="group" hidden></div>
+
+<div id="hud">
+  <div class="card" id="score-card"><div class="label">★ DOORS</div><div class="val"><span id="hud-score">0</span>/<span id="hud-goal">8</span></div></div>
+  <div class="card" id="lvl-card"><div class="label">LIVES</div><div class="val" id="hud-lives">∞</div><div class="lvl" id="hud-lvl">level 1</div></div>
+</div>
+<div id="prompt" role="status" aria-atomic="true"><div class="tag"><span id="p-text">double 5</span> <span class="q">= ?</span></div></div>
+<button id="snd-btn" aria-label="Sound" aria-pressed="true">🔊</button>
+<button id="home-btn">🏠 MENU</button>
+<div id="toast"><div class="pill"><span class="ic">🏃</span><span id="toast-text">Run!</span></div></div>
+
+<div class="overlay" id="title">
+  <div class="eyebrow">THE NUMBER DASH</div>
+  <h1>DOUBLING DOORS</h1>
+  <p class="blurb">Pick the door with the answer. To practice halves, choose Sprinter and solve two doubles in a row without a mistake. Half of 12 is 6.</p>
+  <noscript><p class="load-help" data-nosnippet>Turn on JavaScript and reload to play. Imagine two doors marked 8 and 10. Which one is double 4? Choose 8 because 4 + 4 = 8. </p></noscript>
+  <p class="load-help" hidden role="alert" data-nosnippet>The game couldn’t load.  or .</p>
+  <div class="steps">
+    <div class="step"><span class="ic">🧠</span><span>work it out</span></div>
+    <div class="step"><span class="ic">🚪</span><span>pick the door</span></div>
+    <div class="step"><span class="ic">🏃</span><span>dash through</span></div>
+  </div>
+  <div class="diffs">
+    <button type="button" disabled class="diff sel" data-mode="gentle" aria-pressed="true">JOGGER<span class="sub">1 more/less, doubles to 10</span></button>
+    <button type="button" disabled class="diff" data-mode="brave" aria-pressed="false">SPRINTER<span class="sub">double &amp; halve to 20</span></button>
+  </div>
+  <p class="answer-help">Use the arrow keys to choose a door. Press Enter or Space to answer.</p>
+  <div class="start-row">
+    <button class="big" id="start-btn" disabled>Loading…</button>
+  </div>
+
+  <!-- Related games:start -->
+  
+  <!-- Related games:end -->
+</div>
+
+<div class="overlay hidden" id="win">
+  <div class="eyebrow" id="win-title">FINISH LINE!</div>
+  <div id="win-big">🏁</div>
+  <div id="win-msg"></div>
+  <div id="win-best" style="font-size:18px;font-weight:800;margin:6px 0 2px;opacity:0.9;"></div>
+  <button class="big" id="again-btn">PLAY AGAIN</button>
+  <button class="big alt" id="win-home-btn">🏠 MENU</button>
+</div>
+
+<script src="../_shared/canvas-answers.js"></script>
+<script>
+// =====================================================================
+// Doubling Doors (single file, no deps): an endless-runner with answer
+// gates. A prompt appears (1 more/less, double, half); pick the door
+// whose number is the answer and the runner dashes through. Answers are
+// generated and recomputed in code (doubling/halving as add-to-self /
+// split-in-two, never x or div, and never negative), so exactly one door
+// is correct. Adaptive `level` + speech. window._dd.
+// =====================================================================
+(function () {
+  if (typeof window.createCanvasAnswers !== 'function') {
+    document.querySelector('#title .load-help[hidden]').hidden = false;
+    return;
+  }
+  const canvas = document.getElementById('c'); const ctx = canvas.getContext('2d');
+  const PW = 480, PH = 700;
+
+  // level -> { ops, cap, N }  (cap = max answer)
+  const LADDER = [
+    { ops:['1more','1less'],          cap:10, N:2 }, // 0
+    { ops:['double'],                 cap:10, N:2 }, // 1
+    { ops:['1more','1less','double'], cap:10, N:2 }, // 2
+    { ops:['double'],                 cap:20, N:3 }, // 3
+    { ops:['half'],                   cap:20, N:3 }, // 4
+    { ops:['double','half'],          cap:20, N:3 }, // 5
+  ];
+  const MODES = {
+    gentle: { startLevel: 0, minLevel: 0, maxLevel: 2, goal: 6, lives: Infinity },
+    brave:  { startLevel: 3, minLevel: 3, maxLevel: 5, goal: 8, lives: 4 },
+  };
+  const UP_STREAK = 2;
+  const DCOL = ['#fb923c','#22d3ee','#a78bfa','#34d399','#f472b6','#fbbf24'];
+
+  let _seed = 7; function srand(){ _seed=(_seed*1664525+1013904223)>>>0; return _seed/4294967296; } function seed(s){ _seed=(s>>>0)||1; }
+  const ri = (a, b) => a + Math.floor(srand() * (b - a + 1));
+  const pick = arr => arr[(srand()*arr.length)|0];
+
+  let chosenMode='gentle';
+  let started=false, won=false, over=false;
+  let level=0, cleanRound=true, upStreak=0;
+  let promptText='', answer=0;
+  let score=0, goal=8, mistakes=0, lives=4;
+  let doors=[];   // {val, target, x, col, dead, hit}
+  let runnerX=PW/2, runnerTX=PW/2, runStep=0, trackY=0, bursts=[];
+
+  let soundOn = true;
+  function speak(text){ if(!soundOn) return; try { const u = new SpeechSynthesisUtterance(String(text)); u.rate = 0.94; u.pitch = 1.05; window.speechSynthesis.cancel(); window.speechSynthesis.speak(u); } catch(e){} }
+  let actx = null;
+  function blip(f, d, delay, type){ if(!soundOn) return; try { if(!actx) actx = new (window.AudioContext||window.webkitAudioContext)(); const t0 = actx.currentTime + (delay||0); const o = actx.createOscillator(), g = actx.createGain(); o.type=type||'sine'; o.frequency.value=f; g.gain.setValueAtTime(0.0001,t0); g.gain.exponentialRampToValueAtTime(0.1,t0+0.01); g.gain.exponentialRampToValueAtTime(0.0001,t0+d); o.connect(g); g.connect(actx.destination); o.start(t0); o.stop(t0+d+0.02); } catch(e){} }
+
+  function band(){ return MODES[chosenMode]; }
+  function knobs(){ return LADDER[level]; }
+  function levelUp(){ const bd=band(); if(level<bd.maxLevel){ level=Math.min(bd.maxLevel,level+1); showToast('⭐ Speed up!'); blip(700,0.06); blip(1040,0.08,0.06); } }
+  function levelDown(){ const bd=band(); level=Math.max(bd.minLevel,level-1); }
+
+  function makeProblem(k){
+    const op = pick(k.ops), cap=k.cap;
+    if (op==='1more'){ const a=ri(1,cap-1); return { text:'1 more than '+a, ans:a+1 }; }
+    if (op==='1less'){ const a=ri(2,cap);   return { text:'1 less than '+a, ans:a-1 }; }
+    if (op==='double'){ const a=ri(1,Math.floor(cap/2)); return { text:'double '+a, ans:a*2 }; }
+    /* half */ const ans=ri(1,Math.floor(cap/2)); return { text:'half of '+(ans*2), ans:ans };
+  }
+
+  const answers = createCanvasAnswers(PW, PH);
+
+  function newRound(){
+    const k = knobs(); cleanRound = true;
+    const p = makeProblem(k); promptText = p.text; answer = p.ans;
+    const used=new Set([answer]); const vals=[];
+    const offsets=[1,-1,2,-2,3,-3,4,-4]; for(let i=offsets.length-1;i>0;i--){ const j=(srand()*(i+1))|0; const t=offsets[i]; offsets[i]=offsets[j]; offsets[j]=t; }
+    let oi=0, guard=0;
+    while (vals.length < k.N-1 && guard++<200){ let v = oi<offsets.length ? answer+offsets[oi++] : ri(0,k.cap); if(v<0||v>k.cap+2||used.has(v)) continue; used.add(v); vals.push(v); }
+    const list=[{val:answer,target:true}].concat(vals.map(v=>({val:v,target:false})));
+    for(let i=list.length-1;i>0;i--){ const j=(srand()*(i+1))|0; const t=list[i]; list[i]=list[j]; list[j]=t; }
+    doors=[]; const n=list.length, lw=PW/(n+1);
+    for(let i=0;i<n;i++){ doors.push({ val:list[i].val, target:list[i].target, x:lw*(i+1), col:DCOL[(srand()*DCOL.length)|0], dead:false, hit:0 }); }
+    runnerTX = PW/2;
+    document.getElementById('p-text').textContent = promptText;
+    document.getElementById('hud-lvl').textContent = 'level ' + (level+1);
+    const w = doorW();
+    answers.show(chosenMode, score + 1, promptText, doors.map(d => ({
+      label: String(d.val), x: d.x - w/2, y: DOOR_Y - DOOR_H/2, w, h: DOOR_H
+    })), i => tapDoor(doors[i], 'button'));
+    speak('What is ' + promptText + '?');
+    window.KiddoMetrics?.promptOpened?.(promptText, promptText.replace(/\d+$/, "").trim());
+  }
+
+  function tapDoor(d, source = 'pointer'){
+    if (!started || d.dead || over) return;
+    answers.attempt(d.target, source);
+    runnerTX = d.x;
+    if (d.target) {
+      window.KiddoMetrics?.promptAnswer?.(true);
+      d.dead=true; bursts.push({ x:d.x, y:PH*0.40, col:d.col, t:0, good:true }); blip(680,0.07); blip(960,0.08,0.06);
+      score++; window.KiddoMetrics?.event("learning-point");  if(cleanRound){ upStreak++; if(upStreak>=UP_STREAK){ upStreak=0; levelUp(); } } else upStreak=0; updateHud();
+      if (score>=goal){ finishWin(); return 'win'; }
+      newRound();
+      return 'through';
+    } else {
+      d.hit=0.001; mistakes++; window.KiddoMetrics?.setback?.(); cleanRound=false; levelDown(); bursts.push({ x:d.x, y:PH*0.40, col:'#ef4444', t:0, good:false }); blip(160,0.18,0,'sawtooth');
+      speak('That door is ' + d.val + '. Try again.');
+      if (lives!==Infinity){ lives--; window.KiddoMetrics?.event("life-lost");  updateHud(); if(lives<=0){ finishLose(); return 'wrong'; } }
+      return 'wrong';
+    }
+  }
+
+  function startRun(){
+    const bd=band(); level=bd.startLevel; upStreak=0;
+    score=0; mistakes=0; lives=bd.lives; goal=bd.goal; won=false; over=false; bursts=[]; runnerX=runnerTX=PW/2;
+    newRound(); updateHud();
+  }
+
+  function update(dt){
+    if (!started||won||over) return;
+    trackY = (trackY + dt*180) % 80;
+    runStep += dt*12;
+    runnerX += (runnerTX-runnerX)*Math.min(1,dt*10);
+    for (const d of doors){ if(d.hit>0){ d.hit+=dt; if(d.hit>0.4) d.hit=0; } }
+    for (let i=bursts.length-1;i>=0;i--){ bursts[i].t+=dt; if(bursts[i].t>0.5) bursts.splice(i,1); }
+  }
+
+  function finishWin(){ window.KiddoMetrics?.end("win");
+    won=true; over=true; started=false; hideHud();
+    document.getElementById('win-title').textContent='FINISH LINE!';
+    document.getElementById('win-big').textContent='🏁';
+    document.getElementById('win-msg').textContent='You cleared every door! Wrong doors: ' + mistakes;
+    try { const key='dd_best_'+chosenMode; const prev=localStorage.getItem(key); const prevN=prev===null?null:parseInt(prev,10); const el=document.getElementById('win-best');
+      if (prevN===null||mistakes<prevN){ localStorage.setItem(key,String(mistakes)); el.innerHTML=prevN===null?'':'⭐ NEW BEST! ⭐'; el.style.color='#fde68a'; }
+      else { el.innerHTML='Best: '+prevN+' wrong doors'; el.style.color=''; } } catch(e){}
+    document.getElementById('win').classList.remove('hidden'); document.getElementById('again-btn').focus(); blip(760,0.1); blip(990,0.12,0.08); speak('You reached the finish line!');
+  }
+  function finishLose(){ answers.exhausted(); window.KiddoMetrics?.end("loss");
+    over=true; started=false; hideHud();
+    document.getElementById('win-title').textContent='TRIPPED UP!';
+    document.getElementById('win-big').textContent='🚧';
+    document.getElementById('win-msg').textContent='You cleared '+score+' of '+goal+'. Try again!';
+    document.getElementById('win-best').innerHTML='';
+    document.getElementById('win').classList.remove('hidden'); document.getElementById('again-btn').focus(); blip(170,0.2,0,'sawtooth');
+  }
+  function hideHud(){ answers.hide(); ['hud','prompt','home-btn','snd-btn'].forEach(id=>document.getElementById(id).classList.remove('on')); }
+
+  function updateHud(){ document.getElementById('hud-score').textContent=score; document.getElementById('hud-goal').textContent=goal;
+    document.getElementById('hud-lives').textContent = lives===Infinity?'∞':'❤️'.repeat(Math.max(0,lives)); }
+  function showToast(txt){ const b=document.getElementById('toast'); document.getElementById('toast-text').textContent=txt; b.classList.add('show'); setTimeout(()=>b.classList.remove('show'),1300); }
+
+  // ---- layout + drawing ---------------------------------------------
+  let VW=0, VH=0, dpr=1, scale=1, offX=0, offY=0;
+  function layout(){ dpr=Math.min(window.devicePixelRatio||1,2); VW=window.innerWidth; VH=window.innerHeight;
+    canvas.style.width=VW+'px'; canvas.style.height=VH+'px'; canvas.width=Math.floor(VW*dpr); canvas.height=Math.floor(VH*dpr); ctx.setTransform(dpr,0,0,dpr,0,0);
+    scale=Math.min(VW/PW, VH/PH); offX=(VW-PW*scale)/2; offY=(VH-PH*scale)/2;
+    answers.layout(offX, offY, scale); }
+  window.addEventListener('resize', layout);
+
+  const DOOR_W=104, DOOR_H=150, DOOR_Y=PH*0.40;
+  function roundRect(x,y,w,h,r){ ctx.beginPath(); ctx.moveTo(x+r,y); ctx.arcTo(x+w,y,x+w,y+h,r); ctx.arcTo(x+w,y+h,x,y+h,r); ctx.arcTo(x,y+h,x,y,r); ctx.arcTo(x,y,x+w,y,r); ctx.closePath(); }
+  function doorW(){ const n=doors.length; return Math.min(DOOR_W, PW/(n+0.4)-12); }
+  function drawDoor(d){
+    const w=doorW(), h=DOOR_H, x=d.x-w/2, y=DOOR_Y-h/2;
+    const hurt=d.hit>0?Math.max(0,1-d.hit/0.4):0;
+    // arch frame
+    ctx.fillStyle=d.col; roundRect(x-8,y-8,w+16,h+16,18); ctx.fill();
+    ctx.fillStyle='rgba(0,0,0,0.30)'; roundRect(x,y,w,h,12); ctx.fill();
+    // number plaque
+    ctx.fillStyle='#fff8ec'; roundRect(d.x-w*0.34,DOOR_Y-30,w*0.68,60,12); ctx.fill();
+    ctx.fillStyle='#3b1206'; ctx.font='900 '+(w*0.42|0)+'px "Trebuchet MS",sans-serif'; ctx.textAlign='center'; ctx.textBaseline='middle'; ctx.fillText(String(d.val), d.x, DOOR_Y);
+    if (hurt>0){ ctx.strokeStyle='rgba(239,68,68,'+hurt+')'; ctx.lineWidth=5; roundRect(x-8,y-8,w+16,h+16,18); ctx.stroke(); }
+  }
+  function drawRunner(){
+    const x=runnerX, y=PH*0.78, bob=Math.abs(Math.sin(runStep))*4;
+    ctx.save(); ctx.translate(x,y-bob);
+    // legs
+    ctx.strokeStyle='#7c2d12'; ctx.lineWidth=6; ctx.lineCap='round'; const sw=Math.sin(runStep)*8;
+    ctx.beginPath(); ctx.moveTo(-4,16); ctx.lineTo(-4+sw,30); ctx.moveTo(6,16); ctx.lineTo(6-sw,30); ctx.stroke();
+    // body
+    ctx.fillStyle='#fb923c'; ctx.beginPath(); ctx.arc(0,2,18,0,7); ctx.fill();
+    // headband
+    ctx.fillStyle='#ef4444'; ctx.fillRect(-16,-8,32,5);
+    // eyes
+    ctx.fillStyle='#fff'; ctx.beginPath(); ctx.arc(-5,0,4,0,7); ctx.arc(7,0,4,0,7); ctx.fill(); ctx.fillStyle='#0f172a'; ctx.beginPath(); ctx.arc(-4,0,2,0,7); ctx.arc(8,0,2,0,7); ctx.fill();
+    ctx.restore();
+  }
+  function draw(dt){
+    ctx.setTransform(dpr,0,0,dpr,0,0); ctx.clearRect(0,0,VW,VH);
+    const g=ctx.createLinearGradient(0,0,0,VH); g.addColorStop(0,'#fb923c'); g.addColorStop(0.45,'#ea580c'); g.addColorStop(1,'#7c2d12'); ctx.fillStyle=g; ctx.fillRect(0,0,VW,VH);
+    ctx.setTransform(dpr*scale,0,0,dpr*scale,offX*dpr,offY*dpr);
+    // road
+    ctx.fillStyle='rgba(40,12,4,0.45)'; ctx.beginPath(); ctx.moveTo(PW*0.18,PH); ctx.lineTo(PW*0.40,DOOR_Y); ctx.lineTo(PW*0.60,DOOR_Y); ctx.lineTo(PW*0.82,PH); ctx.closePath(); ctx.fill();
+    // dashes scrolling down
+    ctx.strokeStyle='rgba(255,240,200,0.5)'; ctx.lineWidth=6; ctx.setLineDash([22,26]); ctx.lineDashOffset=-trackY; ctx.beginPath(); ctx.moveTo(PW*0.5,DOOR_Y); ctx.lineTo(PW*0.5,PH); ctx.stroke(); ctx.setLineDash([]);
+    for (const d of doors){ if(!d.dead) drawDoor(d); }
+    drawRunner();
+    for (const b of bursts){ const k=b.t/0.5; if(b.good){ ctx.fillStyle=b.col; for(let p=0;p<9;p++){ const ang=p/9*6.28; const r=10+k*40; ctx.globalAlpha=1-k; ctx.beginPath(); ctx.arc(b.x+Math.cos(ang)*r,b.y+Math.sin(ang)*r,4*(1-k)+1.5,0,7); ctx.fill(); } ctx.globalAlpha=1; }
+      else { ctx.strokeStyle='rgba(252,165,165,'+(1-k)+')'; ctx.lineWidth=4; ctx.beginPath(); ctx.arc(b.x,b.y,16+k*34,0,7); ctx.stroke(); } }
+  }
+
+  // ---- input --------------------------------------------------------
+  function toLogical(cx,cy){ return { x:(cx-offX)/scale, y:(cy-offY)/scale }; }
+  function onTap(cx,cy){ if(!started||won||over) return; const p=toLogical(cx,cy);
+    const w=doorW(); let best=null,bd=1e9; for(const d of doors){ if(d.dead) continue; const dx=d.x-p.x; const ddist=Math.abs(dx); if(Math.abs(p.y-DOOR_Y)<DOOR_H*0.8 && ddist<bd){ bd=ddist; best=d; } }
+    if (best && bd < w*0.7) tapDoor(best); }
+  canvas.addEventListener('mousedown', e=>onTap(e.clientX,e.clientY));
+  canvas.addEventListener('touchstart', e=>{ e.preventDefault(); const t=e.touches[0]; onTap(t.clientX,t.clientY); }, {passive:false});
+
+  // ---- flow ---------------------------------------------------------
+  function startGame(event){ window.KiddoMetrics?.start(chosenMode);  try{ if(!actx) actx=new (window.AudioContext||window.webkitAudioContext)(); }catch(e){}
+    started=true; layout(); startRun();
+    document.getElementById('title').classList.add('hidden'); document.getElementById('win').classList.add('hidden');
+    ['hud','prompt','home-btn','snd-btn'].forEach(id=>document.getElementById(id).classList.add('on'));
+    if (event?.detail === 0) answers.focus(); }
+  function goHome(){ window.KiddoMetrics?.leave();  started=false; won=false; over=false; hideHud(); document.getElementById('win').classList.add('hidden'); document.getElementById('title').classList.remove('hidden'); document.querySelector('.diff.sel').focus(); }
+
+  document.querySelectorAll('.diff').forEach(d => d.addEventListener('click', () => { document.querySelectorAll('.diff').forEach(x=>{
+    x.classList.toggle('sel', x===d);
+    x.setAttribute('aria-pressed', String(x===d));
+  }); chosenMode=d.dataset.mode; }));
+  document.getElementById('start-btn').addEventListener('click', startGame);
+  document.getElementById('again-btn').addEventListener('click', startGame);
+  document.getElementById('home-btn').addEventListener('click', goHome);
+  document.getElementById('win-home-btn').addEventListener('click', goHome);
+  document.getElementById('snd-btn').addEventListener('click', () => { soundOn=!soundOn; document.getElementById('snd-btn').setAttribute('aria-pressed',String(soundOn)); document.getElementById('snd-btn').textContent=soundOn?'🔊':'🔇'; if(!soundOn){ try{ window.speechSynthesis.cancel(); }catch(e){} } });
+
+  let lastT=0; function tick(now){ const dt=lastT?Math.min((now-lastT)/1000,0.05):0; lastT=now; update(dt); if(VW) draw(dt); requestAnimationFrame(tick); }
+  layout();
+  answers.enableMenu();
+  requestAnimationFrame(tick);
+
+  // ---- debug hooks --------------------------------------------------
+  window._dd = {
+    get state(){ return { started, won, over, mode: chosenMode, level, minLevel: band().minLevel, maxLevel: band().maxLevel,
+      promptText, answer, score, goal, mistakes, lives: lives===Infinity?'inf':lives,
+      doors: doors.filter(d=>!d.dead).map(d=>({ val:d.val, target:d.target })) }; },
+    LADDER, MODES, seed, setMode(m){ chosenMode=m; },
+    forceStart(m, sd){ if(m) chosenMode=m; if(sd!=null) seed(sd); startGame(); },
+    doorData(){ const out=[]; for(let i=0;i<doors.length;i++){ if(!doors[i].dead) out.push({ i, val:doors[i].val, x:doors[i].x, target:doors[i].target }); } return out; },
+    tapIndex(i){ const d=doors[i]; if(d) return tapDoor(d); },
+    step(dt){ update(dt||1/60); },
+    goHome, setSound(v){ soundOn=!!v; },
+    render(){ if(VW) draw(0); },
+    sample(){ const sw=32,sh=18; const t=document.createElement('canvas'); t.width=sw; t.height=sh; const tc=t.getContext('2d'); tc.drawImage(canvas,0,0,sw,sh); const d=tc.getImageData(0,0,sw,sh).data; let s=0; for(let i=0;i<d.length;i+=4) s+=0.2126*d[i]+0.7152*d[i+1]+0.0722*d[i+2]; return s/(sw*sh)/255; },
+    winVisible(){ return !document.getElementById('win').classList.contains('hidden'); },
+  };
+})();
+</script>
+
+<script>try{GH.ready()}catch(e){}</script>
+</body>
+</html>

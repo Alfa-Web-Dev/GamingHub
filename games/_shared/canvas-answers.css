@@ -1,0 +1,51 @@
+#answers { position: fixed; inset: 0 auto auto 0; z-index: 12; transform-origin: top left; pointer-events: none; }
+#answers button { position: absolute; border: 0; padding: 0; background: transparent; border-radius: 9px; pointer-events: none; }
+#answers button:focus-visible { outline: 4px solid white; box-shadow: 0 0 0 8px #191337; }
+#title button:disabled { opacity: 0.65; cursor: wait; }
+button.diff { color: inherit; font-family: inherit; font-size: inherit; }
+button.diff .sub { display: block; }
+button:focus-visible, summary:focus-visible { outline: 3px solid white; outline-offset: 2px; }
+.answer-help { margin: 6px 0 0; font-size: 14px; }
+#hud.on ~ .kg-back { top: auto; bottom: 14px; }
+#snd-btn.on { left: auto; right: 12px; top: auto; bottom: 14px; transform: none; }
+body.body-parts #answers button { border-radius: 50%; }
+body.body-parts #prompt.on { top: auto; bottom: 17%; }
+@media (max-height: 480px) and (orientation: landscape) {
+  #prompt.on { top: 4px; }
+  #prompt.on .tag { font-size: 15px; padding: 3px 9px; }
+  #prompt.on .tag span { font-size: inherit; }
+  #hud.on { top: 4px; left: 4px; right: 4px; }
+  #hud .card { padding: 3px 8px; }
+  #hud .val { font-size: 20px; }
+  #title.overlay { padding: 5px 12px; }
+  #title h1 { margin: 0; font-size: 29px; }
+  #title .blurb { margin: 4px auto; font-size: 14px; }
+  #title .steps { display: none; }
+  #title .diffs { margin: 4px 0; }
+  #title .diff { padding: 4px 12px; }
+  #title .big { margin-top: 4px; padding: 5px 22px; }
+}
+
+#word-picture { position: fixed; left: 50%; transform: translate(-50%, -50%); line-height: 1; font-family: "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif; pointer-events: none; }
+#answers[hidden] + #word-picture { display: none; }
+@media (max-width: 600px) and (orientation: portrait) {
+  #hud.on { top: 6px; left: 6px; right: 6px; }
+  #hud .card { padding: 3px 8px; }
+  #hud .val { font-size: 20px; }
+  #prompt.on .tag { font-size: 18px; padding: 4px 10px; }
+}
+
+/* Leave a scrollable lesson and a way forward if the game cannot start. */
+#title.overlay:has(.load-help:not([hidden])) {
+  display: flex;
+  justify-content: safe center;
+  padding: 52px 16px 20px;
+  overflow-y: auto;
+  touch-action: pan-y;
+}
+#title.overlay:has(.load-help:not([hidden])) > * { flex-shrink: 0; }
+#title.overlay:has(.load-help:not([hidden])) .kg-menu-content { display: contents; }
+#title.overlay:has(.load-help:not([hidden])) :is(.diffs, .steps, .answer-help, #start-btn) { display: none; }
+#title .load-help { max-width: 32rem; margin: 10px auto; line-height: 1.45; }
+#title .load-help a { display: inline-block; padding: 11px 2px; color: inherit; font-weight: 800; text-underline-offset: 3px; }
+#title noscript .load-help a { display: block; }

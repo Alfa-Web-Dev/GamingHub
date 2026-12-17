@@ -1,0 +1,389 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<script src="../_shared/gh.js"></script><script src="../_shared/kidshim.js"></script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Body Builder</title>
+
+<style>
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #5b21b6;
+    font-family: "Trebuchet MS","Segoe UI",system-ui,sans-serif; color: #fff; user-select: none; -webkit-user-select: none; touch-action: none; }
+  #wrap { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; }
+  canvas { display: block; }
+
+  #hud { position: fixed; top: 14px; left: 14px; right: 14px; z-index: 10; display: none; justify-content: space-between; pointer-events: none; }
+  #hud.on { display: flex; }
+  .card { background: rgba(91,33,182,0.86); border-radius: 16px; padding: 10px 18px; font-weight: 800; line-height: 1.2; box-shadow: 0 4px 14px rgba(0,0,0,0.3); }
+  .card .label { font-size: 11px; letter-spacing: 1.5px; opacity: 0.8; }
+  .card .val { font-size: 26px; } #score-card .val { color: #fcd34d; } #lvl-card .val { color: #c4b5fd; }
+  #lvl-card .lvl { font-size: 11px; opacity: 0.8; }
+
+  #prompt { position: fixed; top: 64px; left: 0; right: 0; z-index: 10; display: none; justify-content: center; pointer-events: none; }
+  #prompt.on { display: flex; }
+  #prompt .tag { background: rgba(91,33,182,0.92); border: 2px solid #c4b5fd; border-radius: 18px; padding: 8px 26px; font-size: 24px; font-weight: 900; color: #fff; }
+
+  #snd-btn { position: fixed; top: 14px; left: 50%; transform: translateX(-50%); z-index: 21; display: none; height: 40px; width: 40px; border-radius: 12px; border: 2px solid rgba(255,255,255,0.3); background: rgba(91,33,182,0.8); color: #fff; font-size: 18px; cursor: pointer; }
+  #snd-btn.on { display: block; }
+  #home-btn { position: fixed; bottom: 14px; left: 50%; transform: translateX(-50%); z-index: 20; display: none; height: 38px; padding: 0 18px; border-radius: 12px; line-height: 34px; border: 2px solid rgba(255,255,255,0.3); background: rgba(91,33,182,0.8); color: #fff; font-size: 15px; font-weight: 800; cursor: pointer; }
+  #home-btn.on { display: block; }
+
+  .overlay { position: fixed; inset: 0; z-index: 30; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 24px; background: linear-gradient(160deg, rgba(91,33,182,0.96), rgba(46,16,101,0.97)); }
+  .overlay.hidden { display: none; }
+  .eyebrow { letter-spacing: 4px; font-weight: 800; color: #c4b5fd; font-size: 14px; }
+  h1 { font-size: clamp(38px,8.5vw,76px); margin: 6px 0; font-weight: 900; background: linear-gradient(90deg,#c4b5fd,#f0abfc,#fcd34d); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .blurb { max-width: 540px; font-size: 18px; line-height: 1.5; opacity: 0.92; }
+  .steps { display: flex; gap: 14px; margin: 18px 0 4px; flex-wrap: wrap; justify-content: center; }
+  .step { background: rgba(91,33,182,0.6); border-radius: 18px; padding: 12px 18px; display: flex; align-items: center; gap: 10px; font-size: 17px; font-weight: 800; }
+  .step .ic { font-size: 30px; }
+  .diffs { display: flex; gap: 12px; margin: 14px 0 4px; flex-wrap: wrap; justify-content: center; }
+  .diff { background: rgba(91,33,182,0.55); border: 2px solid rgba(255,255,255,0.18); border-radius: 16px; padding: 12px 22px; font-weight: 800; cursor: pointer; }
+  .diff .sub { font-size: 11px; opacity: 0.7; font-weight: 600; }
+  .diff.sel { border-color: #c4b5fd; box-shadow: 0 0 16px rgba(196,181,253,0.6); }
+  button.big { margin-top: 16px; padding: 15px 44px; border: none; border-radius: 999px; background: linear-gradient(180deg,#8b5cf6,#6d28d9); color: #fff; font-size: 23px; font-weight: 900; letter-spacing: 1px; cursor: pointer; box-shadow: 0 6px 0 #5b21b6; }
+  button.big:active { transform: translateY(4px); box-shadow: 0 2px 0 #5b21b6; }
+  button.big.alt { background: linear-gradient(180deg,#fcd34d,#d97706); box-shadow: 0 6px 0 #92400e; margin-top: 12px; color:#3a2207; }
+  #win-big { font-size: 56px; font-weight: 900; color: #fcd34d; margin: 4px 0; } #win-msg { font-size: 20px; font-weight: 800; }
+
+  #toast { position: fixed; left: 0; right: 0; top: 50%; transform: translateY(-50%); z-index: 25; display: flex; justify-content: center; opacity: 0; transition: opacity 0.3s; pointer-events: none; }
+  #toast.show { opacity: 1; } #toast .pill { background: linear-gradient(180deg,#ede9fe,#c4b5fd); color: #3b0764; font-weight: 900; font-size: 24px; padding: 12px 26px; border-radius: 999px; display: flex; align-items: center; gap: 10px; box-shadow: 0 8px 22px rgba(0,0,0,0.4); }
+  #toast .pill .ic { font-size: 32px; }
+</style>
+<link rel="stylesheet" href="../_shared/canvas-answers.css">
+
+
+<style>
+  /* Keep Start in place when navigation arrives after the first paint. */
+  .start-row { display: contents; }
+  .start-row > #start-btn { flex-shrink: 0; min-height: 44px; }
+  #title.overlay { justify-content: safe center; overflow-y: auto; touch-action: pan-y; }
+  #title > * { flex-shrink: 0; }
+  @media (max-height: 760px) {
+    #title { padding: 10px 12px; }
+    #title h1 { font-size: 30px; margin: 4px 0; }
+    #title .blurb { font-size: 16px; line-height: 1.3; margin: 4px 0; }
+    #title .answer-help { order: 1; margin: 12px 0 0; }
+    #title .steps { order: 1; gap: 6px; margin: 12px 0 4px; }
+    #title .step { padding: 5px 8px; font-size: 15px; }
+    #title .diffs { margin: 6px 0; gap: 6px; }
+    #title .diff { min-height: 44px; padding: 6px 10px; }
+  }
+  @media (max-height: 450px) {
+    #title .eyebrow { display: none; }
+    #title h1 { font-size: 26px; }
+    #title #start-btn { padding-block: 8px; margin-top: 6px; }
+  }
+  /* Reserve the final row before the deferred sharing control appears. */
+  #title .play-next { display: grid; grid-template-rows: auto auto minmax(44px, auto); }
+  #title .play-next > div > button {
+    min-height: 44px; padding: 0 4px; border: 0; background: transparent; color: inherit;
+    font: 800 14px/1.4 Nunito, system-ui, sans-serif;
+    text-decoration: underline; text-underline-offset: 3px; cursor: pointer;
+  }
+  #title .play-next > div > button:focus-visible { outline: 3px solid #fde68a; }
+</style>
+
+</head>
+<body class="body-parts">
+<div id="wrap"><canvas id="c" aria-hidden="true"></canvas></div>
+<div id="answers" role="group" hidden></div>
+
+<div id="hud">
+  <div class="card" id="score-card"><div class="label">★ PARTS</div><div class="val"><span id="hud-score">0</span>/<span id="hud-goal">10</span></div></div>
+  <div class="card" id="lvl-card"><div class="label">LIVES</div><div class="val" id="hud-lives">3</div><div class="lvl" id="hud-lvl">level 1</div></div>
+</div>
+<div id="prompt" role="status" aria-atomic="true"><div class="tag" id="prompt-tag">touch the nose</div></div>
+<button id="snd-btn" aria-label="Sound" aria-pressed="true">🔊</button>
+<button id="home-btn">🏠 MENU</button>
+<div id="toast"><div class="pill"><span class="ic">🧍</span><span id="toast-text">Touch it!</span></div></div>
+
+<div class="overlay" id="title">
+  <div class="eyebrow">LABEL THE BODY</div>
+  <h1>BODY BUILDER</h1>
+  <p class="blurb">In Gentle, “touch the hand” means tap either hand on the picture. In Brave, you might get “touch the elbow.” Tap the bend in either arm.</p>
+  <noscript><p class="load-help" data-nosnippet>Turn on JavaScript and reload to play. Bend your arm and wiggle your fingers. Which joint connects your hand to your arm? Your wrist. </p></noscript>
+  <p class="load-help" hidden role="alert" data-nosnippet>The game couldn’t load.  or .</p>
+  <div class="steps">
+    <div class="step"><span class="ic">📣</span><span>read or hear the word</span></div>
+    <div class="step"><span class="ic">🧍</span><span>find it on the buddy</span></div>
+    <div class="step"><span class="ic">👆</span><span>tap it</span></div>
+  </div>
+  <div class="diffs">
+    <button type="button" disabled class="diff sel" data-mode="gentle" aria-pressed="true">GENTLE<span class="sub">easy parts</span></button>
+    <button type="button" disabled class="diff" data-mode="brave" aria-pressed="false">BRAVE<span class="sub">add elbow, knee, shoulder</span></button>
+  </div>
+  <p class="answer-help">Use the arrow keys to choose a spot on the body. Press Enter or Space to answer.</p>
+  <div class="start-row">
+    <button class="big" id="start-btn" disabled>Loading…</button>
+  </div>
+
+  <!-- Related games:start -->
+  
+  <!-- Related games:end -->
+</div>
+
+<div class="overlay hidden" id="win">
+  <div class="eyebrow" id="win-title">ROUND COMPLETE!</div>
+  <div id="win-big">🧍</div>
+  <div id="win-msg"></div>
+  <div id="win-best" style="font-size:18px;font-weight:800;margin:6px 0 2px;opacity:0.9;"></div>
+  <button class="big" id="again-btn">PLAY AGAIN</button>
+  <button class="big alt" id="win-home-btn">🏠 MENU</button>
+</div>
+
+<script src="../_shared/canvas-answers.js"></script>
+<script>
+// =====================================================================
+// Body Builder (single file, no deps): teaches body part names. A character
+// is drawn; a part name is shown and spoken; tap that part on the buddy. A
+// tap is correct if it lands within the named part's region (any instance,
+// e.g. either arm). Adaptive `level` adds trickier parts. Speech for
+// pre-readers. window._bd.
+// =====================================================================
+(function () {
+  if (typeof window.createCanvasAnswers !== 'function') {
+    document.querySelector('#title .load-help[hidden]').hidden = false;
+    return;
+  }
+  const canvas = document.getElementById('c'); const ctx = canvas.getContext('2d');
+  const PW = 480, PH = 760;
+
+  // part regions on the buddy: name -> {pts:[[x,y]...], r, tier}. tier 0 easy, 1 harder.
+  const PARTS = {
+    head:     { pts:[[240,118]], r:54, tier:0 },
+    hair:     { pts:[[240,74]],  r:40, tier:1 },
+    eye:      { pts:[[221,110],[259,110]], r:20, tier:0 },
+    ear:      { pts:[[185,120],[295,120]], r:22, tier:1 },
+    nose:     { pts:[[240,126]], r:18, tier:0 },
+    mouth:    { pts:[[240,152]], r:22, tier:0 },
+    neck:     { pts:[[240,180]], r:18, tier:1 },
+    shoulder: { pts:[[192,206],[288,206]], r:24, tier:1 },
+    arm:      { pts:[[166,262],[314,262]], r:26, tier:0 },
+    elbow:    { pts:[[160,300],[320,300]], r:22, tier:1 },
+    hand:     { pts:[[152,356],[328,356]], r:27, tier:0 },
+    tummy:    { pts:[[240,262]], r:42, tier:0 },
+    leg:      { pts:[[214,402],[266,402]], r:28, tier:0 },
+    knee:     { pts:[[212,452],[268,452]], r:24, tier:1 },
+    foot:     { pts:[[206,522],[274,522]], r:28, tier:0 },
+  };
+  const LADDER = [
+    { tiers:[0], parts:['head','arm','leg','hand','foot'] },   // 0
+    { tiers:[0], parts:['head','arm','leg','hand','foot','eye','nose','mouth','tummy'] }, // 1
+    { tiers:[0], parts:['head','arm','leg','hand','foot','eye','nose','mouth','tummy'] }, // 2
+    { tiers:[0,1], parts:null }, // 3 (all)
+    { tiers:[0,1], parts:null }, // 4
+    { tiers:[0,1], parts:null }, // 5
+  ];
+  const MODES = {
+    gentle: { startLevel: 0, minLevel: 0, maxLevel: 2, goal: 10, lives: Infinity },
+    brave:  { startLevel: 3, minLevel: 3, maxLevel: 5, goal: 10, lives: 3 },
+  };
+  const UP_STREAK = 3;
+
+  let _seed = 7; function srand(){ _seed=(_seed*1664525+1013904223)>>>0; return _seed/4294967296; } function seed(s){ _seed=(s>>>0)||1; }
+  const pick = arr => arr[(srand()*arr.length)|0];
+
+  let chosenMode='gentle';
+  let started=false, won=false, over=false;
+  let level=0, streak=0;
+  let target='', locked=false, hitPt=null, lastWrongPt=null;
+  let score=0, goal=10, lives=Infinity, maxLives=Infinity, misses=0;
+  let confetti=[], wrongFlash=0, pulse=0;
+
+  let soundOn = true;
+  function speak(text){ if(!soundOn) return; try { const u = new SpeechSynthesisUtterance(String(text)); u.rate = 0.95; u.pitch = 1.05; window.speechSynthesis.cancel(); window.speechSynthesis.speak(u); } catch(e){} }
+  let actx = null;
+  function blip(f, d, delay, type){ if(!soundOn) return; try { if(!actx) actx = new (window.AudioContext||window.webkitAudioContext)(); const t0 = actx.currentTime + (delay||0); const o = actx.createOscillator(), g = actx.createGain(); o.type=type||'sine'; o.frequency.value=f; g.gain.setValueAtTime(0.0001,t0); g.gain.exponentialRampToValueAtTime(0.12,t0+0.01); g.gain.exponentialRampToValueAtTime(0.0001,t0+d); o.connect(g); g.connect(actx.destination); o.start(t0); o.stop(t0+d+0.02); } catch(e){} }
+
+  function band(){ return MODES[chosenMode]; }
+  function levelUp(){ const bd=band(); if(level<bd.maxLevel){ level=Math.min(bd.maxLevel,level+1); showToast('⭐ Harder parts!'); blip(720,0.06); blip(1060,0.08,0.06); } document.getElementById('hud-lvl').textContent='level ' + (level+1); }
+  function levelDown(){ const bd=band(); level=Math.max(bd.minLevel,level-1); document.getElementById('hud-lvl').textContent='level ' + (level+1); }
+
+  function partPool(){ const k=LADDER[level]; if(k.parts) return k.parts; return Object.keys(PARTS).filter(p=>k.tiers.includes(PARTS[p].tier)); }
+  let lastTarget='';
+  const answers = createCanvasAnswers(PW, PH);
+
+  function newRound(){
+    locked=false; hitPt=null; lastWrongPt=null; const pool=partPool();
+    do { target = pick(pool); } while(target===lastTarget && pool.length>1);
+    lastTarget=target; pulse=0;
+    // Keep both input paths on the same diagram and use a stable reading order.
+    const parts = pool.slice().sort((a,b) => PARTS[a].pts[0][1] - PARTS[b].pts[0][1]);
+    const spots = parts.map(name => {
+      const [cx,cy] = name === 'head' ? [209,144] : PARTS[name].pts[0];
+      const radius = Math.min(17, PARTS[name].r * 0.55);
+      return {label: name, x: cx-radius, y: cy-radius, w: radius*2, h: radius*2};
+    });
+    answers.show(chosenMode, score + 1, 'Find the ' + target, spots, i => {
+      const spot = spots[i];
+      tapAt(spot.x + spot.w/2, spot.y + spot.h/2, spot.label);
+    });
+    document.getElementById('prompt-tag').textContent='touch the ' + target;
+    updateHud();
+    speak('Touch the ' + target);
+    window.KiddoMetrics?.promptOpened?.(target);
+  }
+
+  function tapAt(x, y, selectedPart){
+    if(locked||over||!started) return;
+    const reg = PARTS[target];
+    const hp = (!selectedPart || selectedPart === target) &&
+      reg.pts.find(([cx,cy]) => Math.hypot(x-cx, y-cy) <= reg.r);
+    const hit = Boolean(hp);
+    answers.attempt(hit, selectedPart ? 'button' : 'pointer');
+    if(hit){
+      window.KiddoMetrics?.promptAnswer?.(true);
+      locked=true; hitPt=hp; score++; window.KiddoMetrics?.event("learning-point");  streak++;
+      for(let q=0;q<22;q++) confetti.push({ x:hp[0], y:hp[1], vx:srand()*6-3, vy:-srand()*6-1, c:pick(['#c4b5fd','#fcd34d','#a7f3d0','#fda4af']), t:0 });
+      blip(620,0.07); blip(940,0.09,0.07); speak(target + '!'); showToast('🎉 ' + target + '!');
+      if(streak>=UP_STREAK){ streak=0; levelUp(); }
+      updateHud();
+      if(score>=goal){ pendingWin=true; pT=0; } else { pendingNext=true; pT=0; }
+    } else {
+      misses++; window.KiddoMetrics?.setback?.(); streak=0; wrongFlash=0.001; lastWrongPt=[x,y]; blip(190,0.14,0,'sawtooth');
+      if(maxLives!==Infinity){ lives--; window.KiddoMetrics?.event("life-lost");  updateHud(); if(lives<=0){ finishLose(); return; } }
+      levelDown();
+    }
+  }
+  let pendingNext=false, pendingWin=false, pT=0;
+
+  function startRun(){ const bd=band(); level=bd.startLevel; streak=0; score=0; misses=0; goal=bd.goal; lives=bd.lives; maxLives=bd.lives; won=false; over=false; confetti=[]; pendingNext=false; pendingWin=false; lastTarget='';
+    document.getElementById('hud-lvl').textContent='level ' + (level+1); newRound(); }
+
+  function update(dt){
+    if(!started||over) return;
+    if(wrongFlash>0){ wrongFlash+=dt; if(wrongFlash>0.4){ wrongFlash=0; lastWrongPt=null; } }
+    pulse+=dt;
+    for(let i=confetti.length-1;i>=0;i--){ const p=confetti[i]; p.t+=dt; p.vy+=18*dt; p.x+=p.vx; p.y+=p.vy; if(p.t>1.3) confetti.splice(i,1); }
+    if(pendingNext||pendingWin){ pT+=dt; if(pT>0.75){ if(pendingWin){ pendingWin=false; finishWin(); } else { pendingNext=false; newRound(); } } }
+  }
+
+  function finishWin(){ window.KiddoMetrics?.end("win");  won=true; over=true; started=false; hideHud();
+    document.getElementById('win-title').textContent='ROUND COMPLETE!';
+    document.getElementById('win-big').textContent='🧍';
+    const result = 'You answered ' + score + ' prompts correctly.';
+    document.getElementById('win-msg').textContent=result + ' Misses: ' + misses;
+    saveBest(); document.getElementById('win').classList.remove('hidden'); document.getElementById('again-btn').focus(); blip(760,0.1); blip(990,0.12,0.08); speak(result); }
+  function finishLose(){ answers.exhausted(); window.KiddoMetrics?.end("loss");  won=false; over=true; started=false; hideHud();
+    document.getElementById('win-title').textContent='OUT OF LIVES';
+    document.getElementById('win-big').textContent='😅';
+    document.getElementById('win-msg').textContent='Parts found: ' + score + '. Try again!';
+    document.getElementById('win-best').textContent='';
+    document.getElementById('win').classList.remove('hidden'); document.getElementById('again-btn').focus(); blip(200,0.3,0,'sawtooth'); speak('Out of lives. Try again!'); }
+  function saveBest(){ try { const key='bd_best_'+chosenMode; const prev=localStorage.getItem(key); const prevN=prev===null?null:parseInt(prev,10); const el=document.getElementById('win-best');
+    if (prevN===null||misses<prevN){ localStorage.setItem(key,String(misses)); el.innerHTML=prevN===null?'':'⭐ NEW BEST! ⭐'; el.style.color='#fcd34d'; }
+    else { el.innerHTML='Best: '+prevN+' misses'; el.style.color=''; } } catch(e){} }
+  function hideHud(){ answers.hide(); ['hud','prompt','home-btn','snd-btn'].forEach(id=>document.getElementById(id).classList.remove('on')); }
+
+  function updateHud(){ document.getElementById('hud-score').textContent=score; document.getElementById('hud-goal').textContent=goal;
+    document.getElementById('hud-lives').textContent = maxLives===Infinity ? '∞' : lives; }
+  function showToast(txt){ const b=document.getElementById('toast'); document.getElementById('toast-text').textContent=txt; b.classList.add('show'); setTimeout(()=>b.classList.remove('show'),900); }
+
+  // ---- layout + drawing ---------------------------------------------
+  let VW=0, VH=0, dpr=1, scale=1, offX=0, offY=0;
+  function layout(){ dpr=Math.min(window.devicePixelRatio||1,2); VW=window.innerWidth; VH=window.innerHeight;
+    canvas.style.width=VW+'px'; canvas.style.height=VH+'px'; canvas.width=Math.floor(VW*dpr); canvas.height=Math.floor(VH*dpr); ctx.setTransform(dpr,0,0,dpr,0,0);
+    scale=Math.min(VW/PW, VH/PH); offX=(VW-PW*scale)/2; offY=(VH-PH*scale)/2;
+    answers.layout(offX, offY, scale); }
+  window.addEventListener('resize', layout);
+  function capsule(x1,y1,x2,y2,w){ ctx.lineWidth=w; ctx.lineCap='round'; ctx.beginPath(); ctx.moveTo(x1,y1); ctx.lineTo(x2,y2); ctx.stroke(); }
+
+  function drawBuddy(){
+    const skin='#fcd9b8', shirt='#8b5cf6', pants='#0ea5e9';
+    ctx.strokeStyle=skin;
+    // arms
+    capsule(192,206,152,356,30);
+    capsule(288,206,328,356,30);
+    // legs
+    ctx.strokeStyle=pants; capsule(218,300,214,500,38); capsule(262,300,266,500,38);
+    // feet
+    ctx.fillStyle='#374151'; ctx.beginPath(); ctx.ellipse(206,522,28,16,0,0,6.28); ctx.fill(); ctx.beginPath(); ctx.ellipse(274,522,28,16,0,0,6.28); ctx.fill();
+    // body
+    ctx.fillStyle=shirt; ctx.beginPath(); ctx.moveTo(196,200); ctx.lineTo(284,200); ctx.quadraticCurveTo(300,210,296,300); ctx.lineTo(184,300); ctx.quadraticCurveTo(180,210,196,200); ctx.fill();
+    // neck
+    ctx.strokeStyle=skin; capsule(240,170,240,200,26);
+    // hands
+    ctx.fillStyle=skin; ctx.beginPath(); ctx.arc(152,356,18,0,6.28); ctx.fill(); ctx.beginPath(); ctx.arc(328,356,18,0,6.28); ctx.fill();
+    // head
+    ctx.fillStyle=skin; ctx.beginPath(); ctx.arc(240,118,54,0,6.28); ctx.fill();
+    // ears
+    ctx.beginPath(); ctx.arc(186,120,14,0,6.28); ctx.fill(); ctx.beginPath(); ctx.arc(294,120,14,0,6.28); ctx.fill();
+    // hair
+    ctx.fillStyle='#7c3a12'; ctx.beginPath(); ctx.arc(240,108,54,Math.PI*1.08,Math.PI*1.92); ctx.fill();
+    // eyes
+    ctx.fillStyle='#1e293b'; ctx.beginPath(); ctx.arc(221,112,7,0,6.28); ctx.fill(); ctx.beginPath(); ctx.arc(259,112,7,0,6.28); ctx.fill();
+    // nose
+    ctx.strokeStyle='#d9a577'; ctx.lineWidth=3; ctx.beginPath(); ctx.arc(240,128,7,0.2,Math.PI-0.2); ctx.stroke();
+    // mouth
+    ctx.strokeStyle='#be185d'; ctx.lineWidth=4; ctx.beginPath(); ctx.arc(240,146,14,0.15,Math.PI-0.15); ctx.stroke();
+  }
+
+  function draw(dt){
+    ctx.setTransform(dpr,0,0,dpr,0,0); ctx.clearRect(0,0,VW,VH);
+    const g0=ctx.createLinearGradient(0,0,0,VH); g0.addColorStop(0,'#6d28d9'); g0.addColorStop(1,'#5b21b6'); ctx.fillStyle=g0; ctx.fillRect(0,0,VW,VH);
+    ctx.setTransform(dpr*scale,0,0,dpr*scale,offX*dpr,offY*dpr);
+    if(!started) return;
+    drawBuddy();
+    // correct highlight
+    if(locked && hitPt){ ctx.strokeStyle='#34d399'; ctx.lineWidth=5; ctx.beginPath(); ctx.arc(hitPt[0],hitPt[1],PARTS[target].r*0.9,0,6.28); ctx.stroke();
+      ctx.fillStyle='#34d399'; ctx.font='900 22px "Trebuchet MS",sans-serif'; ctx.textAlign='center'; ctx.fillText(target, hitPt[0], hitPt[1]-PARTS[target].r-6); }
+    // wrong marker
+    if(lastWrongPt && wrongFlash>0){ ctx.strokeStyle='#f87171'; ctx.lineWidth=5; const x=lastWrongPt[0],y=lastWrongPt[1]; ctx.beginPath(); ctx.moveTo(x-12,y-12); ctx.lineTo(x+12,y+12); ctx.moveTo(x+12,y-12); ctx.lineTo(x-12,y+12); ctx.stroke(); }
+    for(const p of confetti){ ctx.globalAlpha=Math.max(0,1-p.t/1.3); ctx.fillStyle=p.c; ctx.fillRect(p.x,p.y,7,7); } ctx.globalAlpha=1;
+  }
+
+  // ---- input --------------------------------------------------------
+  function toLogical(cx,cy){ return { x:(cx-offX)/scale, y:(cy-offY)/scale }; }
+  function onTap(cx,cy){ if(!started||won||over) return; const p=toLogical(cx,cy); tapAt(p.x,p.y); }
+  canvas.addEventListener('mousedown', e=>onTap(e.clientX,e.clientY));
+  canvas.addEventListener('touchstart', e=>{ e.preventDefault(); const t=e.touches[0]; onTap(t.clientX,t.clientY); }, {passive:false});
+
+  // ---- flow ---------------------------------------------------------
+  function startGame(event){ window.KiddoMetrics?.start(chosenMode);  try{ if(!actx) actx=new (window.AudioContext||window.webkitAudioContext)(); }catch(e){}
+    started=true; layout(); startRun();
+    document.getElementById('title').classList.add('hidden'); document.getElementById('win').classList.add('hidden');
+    ['hud','prompt','home-btn','snd-btn'].forEach(id=>document.getElementById(id).classList.add('on'));
+    if (event?.detail === 0) answers.focus(); }
+  function goHome(){ window.KiddoMetrics?.leave();  started=false; won=false; over=false; hideHud(); document.getElementById('win').classList.add('hidden'); document.getElementById('title').classList.remove('hidden'); document.querySelector('.diff.sel').focus(); }
+
+  document.querySelectorAll('.diff').forEach(d => d.addEventListener('click', () => { document.querySelectorAll('.diff').forEach(x=>{
+    x.classList.toggle('sel', x===d);
+    x.setAttribute('aria-pressed', String(x===d));
+  }); chosenMode=d.dataset.mode; }));
+  document.getElementById('start-btn').addEventListener('click', startGame);
+  document.getElementById('again-btn').addEventListener('click', startGame);
+  document.getElementById('home-btn').addEventListener('click', goHome);
+  document.getElementById('win-home-btn').addEventListener('click', goHome);
+  document.getElementById('snd-btn').addEventListener('click', () => { soundOn=!soundOn; document.getElementById('snd-btn').setAttribute('aria-pressed',String(soundOn)); document.getElementById('snd-btn').textContent=soundOn?'🔊':'🔇'; if(!soundOn){ try{ window.speechSynthesis.cancel(); }catch(e){} } });
+
+  let lastT=0; function tick(now){ const dt=lastT?Math.min((now-lastT)/1000,0.05):0; lastT=now; update(dt); if(VW) draw(dt); requestAnimationFrame(tick); }
+  layout();
+  answers.enableMenu();
+  requestAnimationFrame(tick);
+
+  // ---- debug hooks --------------------------------------------------
+  window._bd = {
+    get state(){ return { started, won, over, mode: chosenMode, level, minLevel: band().minLevel, maxLevel: band().maxLevel,
+      target, locked, score, goal, lives, maxLives, misses, pool: partPool() }; },
+    PARTS, LADDER, MODES, seed, setMode(m){ chosenMode=m; },
+    forceStart(m, sd){ if(m) chosenMode=m; if(sd!=null) seed(sd); startGame(); },
+    targetPart(){ return target; },
+    correctPoint(){ const r=PARTS[target]; return r.pts[0].slice(); },
+    wrongPoint(){ // a point definitely not in the target region (top-left corner area)
+      return [20,20]; },
+    tapAt,
+    settle(){ for(let s=0;s<60;s++){ update(1/60); if(!pendingNext&&!pendingWin) break; } },
+    step(dt){ update(dt||1/60); },
+    goHome, setSound(v){ soundOn=!!v; },
+    render(){ if(VW) draw(0); },
+    sample(){ const sw=32,sh=22; const t=document.createElement('canvas'); t.width=sw; t.height=sh; const tc=t.getContext('2d'); tc.drawImage(canvas,0,0,sw,sh); const d=tc.getImageData(0,0,sw,sh).data; let s=0; for(let i=0;i<d.length;i+=4) s+=0.2126*d[i]+0.7152*d[i+1]+0.0722*d[i+2]; return s/(sw*sh)/255; },
+    winVisible(){ return !document.getElementById('win').classList.contains('hidden'); },
+    lost(){ return over && !won; },
+  };
+})();
+</script>
+
+<script>try{GH.ready()}catch(e){}</script>
+</body>
+</html>

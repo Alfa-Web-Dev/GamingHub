@@ -1,0 +1,406 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<script src="../_shared/gh.js"></script><script src="../_shared/kidshim.js"></script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Berry Muncher</title>
+
+<style>
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #06070f;
+    font-family: "Trebuchet MS","Segoe UI",system-ui,sans-serif; color: #fff; user-select: none; -webkit-user-select: none; touch-action: none; }
+  #wrap { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; }
+  canvas { display: block; }
+
+  #hud { position: fixed; top: 12px; left: 12px; right: 12px; z-index: 10; display: none; justify-content: space-between; align-items:center; pointer-events: none; }
+  #hud.on { display: flex; }
+  .card { background: rgba(20,22,40,0.82); border-radius: 14px; padding: 7px 16px; font-weight: 800; line-height: 1.1; text-align:center; box-shadow: 0 4px 14px rgba(0,0,0,0.3); }
+  .card .label { font-size: 10px; letter-spacing: 1.5px; opacity: 0.75; }
+  .card .val { font-size: 24px; } #score-card .val { color: #ffd84d; } #berry-card .val { color: #ff7bb0; }
+  #lives { font-size: 24px; letter-spacing: 2px; }
+
+  #btns { position: fixed; bottom: 12px; left: 50%; transform: translateX(-50%); z-index: 20; display: none; gap: 10px; }
+  #btns.on { display: flex; }
+  #hud.on ~ .kg-back { top: auto; bottom: 12px; }
+  #btns.on { right: 12px; left: auto; transform: none; }
+  #btns .tb { white-space: nowrap; }
+  #steer-hint { position: fixed; z-index: 12; top: 43%; left: 50%; transform: translate(-50%,-50%); margin: 0; width: max-content; max-width: 90vw; padding: 8px 14px; border-radius: 12px; background: #141628; color: white; text-align: center; font-weight: 700; pointer-events: none; }
+  .tb { height: 40px; padding: 0 16px; border-radius: 12px; line-height: 38px; border: 2px solid rgba(255,255,255,0.4); background: rgba(20,22,40,0.82); color: #fff; font-size: 14px; font-weight: 800; cursor: pointer; }
+  .tb:active { transform: scale(0.95); }
+
+  .overlay { position: fixed; inset: 0; z-index: 30; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 24px; background: linear-gradient(160deg, rgba(10,12,26,0.96), rgba(6,7,15,0.97)); }
+  .overlay.hidden { display: none; }
+  .eyebrow { letter-spacing: 4px; font-weight: 800; color: #ffd84d; font-size: 14px; }
+  h1 { font-size: clamp(38px,8.5vw,76px); margin: 6px 0; font-weight: 900; background: linear-gradient(90deg,#ffd84d,#ff7bb0,#8ad6ff); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .blurb { max-width: 540px; font-size: 18px; line-height: 1.5; opacity: 0.92; }
+  .steps { display: flex; gap: 16px; margin: 16px 0 6px; flex-wrap: wrap; justify-content: center; }
+  .step { background: rgba(255,255,255,0.06); border-radius: 16px; padding: 11px 18px; display: flex; align-items: center; gap: 9px; font-size: 17px; font-weight: 800; }
+  .step .ic { font-size: 26px; }
+  .diffs { display: flex; gap: 12px; margin: 10px 0 4px; flex-wrap: wrap; justify-content: center; }
+  .diff { background: rgba(255,255,255,0.05); border: 2px solid rgba(255,255,255,0.18); border-radius: 16px; padding: 12px 22px; color: inherit; font: inherit; font-weight: 800; cursor: pointer; }
+  .diff .sub { display: block; font-size: 11px; opacity: 0.7; font-weight: 600; }
+  .diff.sel { border-color: #ffd84d; box-shadow: 0 0 16px rgba(255,216,77,0.55); }
+  button.big { margin-top: 16px; padding: 15px 44px; border: none; border-radius: 999px; background: linear-gradient(180deg,#ffe06a,#f0b32a); color: #3a2a04; font-size: 23px; font-weight: 900; letter-spacing: 1px; cursor: pointer; box-shadow: 0 6px 0 #b8861a; }
+  button.big:active { transform: translateY(4px); box-shadow: 0 2px 0 #b8861a; }
+  button.big.alt { background: linear-gradient(180deg,#9fb6c8,#6f8aa0); box-shadow: 0 6px 0 #4a6072; margin-top: 12px; color:#fff; }
+  #win-big { font-size: 56px; font-weight: 900; margin: 4px 0; } #win-msg { font-size: 20px; font-weight: 800; }
+</style>
+
+
+<noscript><style>
+  #title .diffs, #start-btn { display: none; }
+</style></noscript>
+<style>
+  /* Keep Start in place with or without the navigation script. */
+  #title.overlay { justify-content: safe center; overflow-y: auto; touch-action: pan-y; }
+  #title > * { flex-shrink: 0; }
+  .start-row { display: contents; }
+  .start-row > #start-btn { flex-shrink: 0; min-height: 44px; }
+  @media (max-height: 760px) {
+    #title { padding: 10px 12px; }
+    #title h1 { font-size: 30px; margin: 4px 0; }
+    #title .blurb { font-size: 16px; line-height: 1.3; margin: 4px 0; }
+    #title .steps { order: 1; gap: 6px; margin: 12px 0 4px; }
+    #title .step { padding: 5px 8px; font-size: 15px; }
+    #title .diffs { margin: 6px 0; gap: 6px; }
+    #title .diff { min-height: 44px; padding: 6px 10px; }
+  }
+  @media (max-height: 450px) {
+    #title .eyebrow { display: none; }
+    #title h1 { font-size: 26px; }
+    #title #start-btn { padding-block: 8px; margin-top: 6px; }
+  }
+  /* Reserve the final row before the deferred sharing control appears. */
+  #title .play-next { display: grid; grid-template-rows: auto auto minmax(44px, auto); }
+  #title .play-next > div > button {
+    min-height: 44px; padding: 0 4px; border: 0; background: transparent; color: inherit;
+    font: 800 14px/1.4 Nunito, system-ui, sans-serif;
+    text-decoration: underline; text-underline-offset: 3px; cursor: pointer;
+  }
+  #title .play-next > div > button:focus-visible { outline: 3px solid #fde68a; }
+</style>
+
+</head>
+<body>
+<div id="wrap"><canvas id="c"></canvas></div>
+
+<div id="hud">
+  <div class="card" id="score-card"><div class="label">SCORE</div><div class="val" id="hud-score">0</div></div>
+  <div id="lives">🐹🐹🐹</div>
+  <div class="card" id="berry-card"><div class="label">BERRIES</div><div class="val" id="hud-berry">0</div></div>
+</div>
+<p id="steer-hint" role="status" hidden></p>
+<div id="btns">
+  <button class="tb" id="new-btn">⟳ NEW</button>
+  <button class="tb" id="menu-btn">🏠 MENU</button>
+</div>
+
+<div class="overlay" id="title">
+  <div class="eyebrow">MAZE MUNCHER</div>
+  <h1>BERRY MUNCHER</h1>
+  <p class="blurb">Munch every berry in the maze! Swipe to steer the hungry hamster. Dodge the ghosts, but gobble a big glowing berry to turn the tables and chase them!</p>
+  <div class="steps">
+    <div class="step"><span class="ic">👆</span><span>Swipe or use arrow keys</span></div>
+    <div class="step"><span class="ic">🫐</span><span>Eat all the berries</span></div>
+    <div class="step"><span class="ic">👻</span><span>Big berry = chase!</span></div>
+  </div>
+  <div class="diffs">
+    <button type="button" class="diff sel" data-mode="gentle" aria-pressed="true">GENTLE<span class="sub">slow ghosts, 5 lives</span></button>
+    <button type="button" class="diff" data-mode="brave" aria-pressed="false">BRAVE<span class="sub">quick ghosts, 3 lives</span></button>
+  </div>
+  <noscript><p class="blurb">Turn on JavaScript and reload to steer the hamster through the maze.</p></noscript>
+  <div class="start-row">
+    <button class="big" id="start-btn">▶ PLAY</button>
+  </div>
+
+  <!-- Related games:start -->
+  
+  <!-- Related games:end -->
+</div>
+
+<div class="overlay hidden" id="win">
+  <div class="eyebrow" id="win-title">MAZE CLEARED!</div>
+  <div id="win-big">🏆</div>
+  <div id="win-msg"></div>
+  <div id="win-best" style="font-size:18px;font-weight:800;margin:6px 0 2px;opacity:0.9;"></div>
+  <button class="big" id="again-btn">PLAY AGAIN</button>
+  <button class="big alt" id="win-home-btn">🏠 MENU</button>
+</div>
+
+<script>
+// =====================================================================
+// Berry Muncher (single file, no deps): a compact Pac-Man.
+// Pillar maze (guaranteed fully connected -> every berry reachable).
+// Entities move cell-to-cell toward adjacent OPEN cells only, so nothing
+// can ever clip a wall. Ghosts chase with a classic greedy heuristic and
+// flee when frightened. window._bmn hooks. See EVAL_PLAYBOOK.md
+// =====================================================================
+(function () {
+  const canvas = document.getElementById('c'); const ctx = canvas.getContext('2d');
+  const COLS=15, ROWS=17;
+  const DIRS=[{x:1,y:0},{x:-1,y:0},{x:0,y:1},{x:0,y:-1}];
+  const MODES = {
+    gentle: { pSpd:0.118, gSpd:0.088, frSpd:0.060, fright:520, lives:5, ghosts:3 },
+    brave:  { pSpd:0.130, gSpd:0.118, frSpd:0.072, fright:380, lives:3, ghosts:3 },
+  };
+  let chosenMode='gentle';
+  let waitingForSteer = false;
+  const steerHint = document.getElementById('steer-hint');
+  function waitForSteer(message) {
+    waitingForSteer = true;
+    steerHint.textContent = message;
+    steerHint.hidden = false;
+  }
+  function hideSteerHint() {
+    waitingForSteer = false;
+    steerHint.hidden = true;
+  }
+  const GHOST_COL=['#ff5d5d','#ffb14d','#7ad0ff'];
+  const HOME={x:7,y:8};
+  let _seed=131; function srand(){ _seed=(_seed*1664525+1013904223)>>>0; return _seed/4294967296; } function seed(s){ _seed=(s>>>0)||1; }
+
+  // ---- maze ----------------------------------------------------------
+  let maze=[];   // rows of chars: '#' wall, '.' berry, 'o' power, ' ' empty
+  function buildMaze(){ maze=[];
+    for(let r=0;r<ROWS;r++){ let row=[];
+      for(let c=0;c<COLS;c++){
+        if(r===0||r===ROWS-1||c===0||c===COLS-1) row.push('#');
+        else if(r%2===0 && c%2===0) row.push('#');     // pillars
+        else row.push('.');
+      } maze.push(row); }
+    // power berries near the four corners
+    maze[1][1]='o'; maze[1][COLS-2]='o'; maze[ROWS-2][1]='o'; maze[ROWS-2][COLS-2]='o';
+    // clear the ghost home row so they are not on top of berries at the start
+    for(let c=HOME.x-1;c<=HOME.x+1;c++){ maze[HOME.y][c]=' '; }
+  }
+  function isOpen(c,r){ return r>=0&&r<ROWS&&c>=0&&c<COLS&&maze[r][c]!=='#'; }
+  function countBerries(){ let n=0; for(let r=0;r<ROWS;r++)for(let c=0;c<COLS;c++) if(maze[r][c]==='.'||maze[r][c]==='o') n++; return n; }
+
+  // ---- entities ------------------------------------------------------
+  let player, ghosts, started=false, over=false, won=false, score=0, lives=0, berriesLeft=0, frightT=0, mouth=0;
+  function mkEnt(c,r){ return {x:c,y:r,dir:{x:0,y:0},want:{x:0,y:0},target:null}; }
+
+  function reset(mode, sd){ if(mode) chosenMode=mode; const m=MODES[chosenMode]; if(sd!=null) seed(sd);
+    hideSteerHint();
+    buildMaze(); berriesLeft=countBerries(); score=0; lives=m.lives; over=false; won=false; frightT=0;
+    player=mkEnt(7, ROWS-2); player.dir={x:-1,y:0}; player.want={x:-1,y:0};
+    ghosts=[]; const starts=[{x:5,y:8},{x:7,y:8},{x:9,y:8}];
+    for(let i=0;i<m.ghosts;i++){ const g=mkEnt(starts[i].x, starts[i].y); g.kind=i; g.mode='chase'; g.eaten=false; g.dir={x:(i%2?1:-1),y:0}; ghosts.push(g); }
+  }
+  function loseLifeReset(){ const m=MODES[chosenMode]; player=mkEnt(7, ROWS-2); player.dir={x:-1,y:0}; player.want={x:-1,y:0};
+    const starts=[{x:5,y:8},{x:7,y:8},{x:9,y:8}]; ghosts.forEach((g,i)=>{ g.x=starts[i].x; g.y=starts[i].y; g.dir={x:(i%2?1:-1),y:0}; g.target=null; g.eaten=false; }); frightT=0; }
+
+  // cell-to-cell mover: only ever targets an OPEN adjacent cell -> never clips a wall
+  function decidePlayer(){ const c=Math.round(player.x), r=Math.round(player.y);
+    let nd=null;
+    if((player.want.x||player.want.y) && isOpen(c+player.want.x, r+player.want.y)) nd=player.want;
+    else if((player.dir.x||player.dir.y) && isOpen(c+player.dir.x, r+player.dir.y)) nd=player.dir;
+    if(nd){ player.dir=nd; player.target={x:c+nd.x, y:r+nd.y}; }
+    else { player.dir={x:0,y:0}; player.target=null; player.x=c; player.y=r; } }
+  function eatAt(c,r){ const t=maze[r][c]; if(t==='.'){ maze[r][c]=' '; score+=10; berriesLeft--; window.KiddoMetrics?.progress?.(); }
+    else if(t==='o'){ maze[r][c]=' '; score+=50; berriesLeft--; window.KiddoMetrics?.progress?.(); frightT=MODES[chosenMode].fright; ghosts.forEach(g=>{ if(!g.eaten){ g.dir={x:-g.dir.x,y:-g.dir.y}; g.target=null; } }); }
+    if(t==='.' || t==='o') window.KiddoMetrics?.berryMaze?.(t==='o' ? 'power' : 'berry');
+    if(berriesLeft<=0) finishWin(); }
+  function stepPlayer(spd){ if(!player.target) decidePlayer(); if(!player.target) return;
+    let dx=player.target.x-player.x, dy=player.target.y-player.y; const d=Math.hypot(dx,dy);
+    if(d<=spd){ player.x=player.target.x; player.y=player.target.y; eatAt(player.x,player.y); decidePlayer(); }
+    else { player.x+=dx/d*spd; player.y+=dy/d*spd; } }
+
+  function ghostTarget(g){ if(g.eaten) return {x:HOME.x,y:HOME.y};
+    if(frightT>0) return null;                                            // frightened -> random
+    const pc=Math.round(player.x), pr=Math.round(player.y);
+    if(g.kind===0) return {x:pc, y:pr};                                   // chaser
+    if(g.kind===1) return {x:pc+player.dir.x*3, y:pr+player.dir.y*3};     // ambusher (3 ahead)
+    return {x: (Math.round(g.x)<COLS/2? COLS-2:1), y:(Math.round(g.y)<ROWS/2?ROWS-2:1)}; } // roamer -> far corner
+  function decideGhost(g){ const c=Math.round(g.x), r=Math.round(g.y); const rev={x:-g.dir.x,y:-g.dir.y};
+    let opts=DIRS.filter(d=> isOpen(c+d.x,r+d.y) && !(d.x===rev.x&&d.y===rev.y));
+    if(opts.length===0) opts=[rev];
+    let pick;
+    if(frightT>0 && !g.eaten){ pick=opts[Math.floor(srand()*opts.length)%opts.length]; }
+    else { const tg=ghostTarget(g); let best=Infinity; pick=opts[0];
+      for(const d of opts){ const nx=c+d.x, ny=r+d.y; const s=(nx-tg.x)*(nx-tg.x)+(ny-tg.y)*(ny-tg.y); if(s<best){ best=s; pick=d; } } }
+    g.dir=pick; g.target={x:c+pick.x, y:r+pick.y}; }
+  function stepGhost(g, spd){ if(!g.target) decideGhost(g); if(!g.target) return;
+    let dx=g.target.x-g.x, dy=g.target.y-g.y; const d=Math.hypot(dx,dy);
+    if(d<=spd){ g.x=g.target.x; g.y=g.target.y;
+      if(g.eaten && Math.round(g.x)===HOME.x && Math.round(g.y)===HOME.y){ g.eaten=false; }
+      decideGhost(g); }
+    else { g.x+=dx/d*spd; g.y+=dy/d*spd; } }
+
+  function checkCollisions(){ const pc=Math.round(player.x), pr=Math.round(player.y);
+    for(const g of ghosts){ if(Math.abs(g.x-player.x)<0.55 && Math.abs(g.y-player.y)<0.55){
+      if(g.eaten) continue;
+      if(frightT>0){ g.eaten=true; g.target=null; score+=200; window.KiddoMetrics?.berryMaze?.('caught-ghost'); blip(900,0.1); }
+      else { window.KiddoMetrics?.setback?.("hazard"); lives--; window.KiddoMetrics?.berryMaze?.('lost-life'); blip(140,0.25); if(lives<=0){ finishLose(); return; }
+        loseLifeReset(); window.KiddoMetrics?.berryMaze?.('respawn'); waitForSteer('Caught! Swipe or press an arrow to continue.'); return; } } } }
+
+  function step(dtf){ if(!started||over||waitingForSteer) return; dtf=Math.min(dtf||1, 2.0); const m=MODES[chosenMode];
+    mouth=(mouth+0.18*dtf)% (Math.PI*2);
+    stepPlayer(m.pSpd*dtf);
+    if(over) return;
+    for(const g of ghosts){ const spd=(g.eaten? m.pSpd*1.4 : (frightT>0? m.frSpd : m.gSpd))*dtf; stepGhost(g, spd); }
+    if(frightT>0) frightT-=dtf;
+    checkCollisions();
+    updateHud();
+  }
+  function finishWin(){ window.KiddoMetrics?.end("win");  won=true; over=true; started=false; score+=lives*100; showEnd(true); }
+  function finishLose(){ window.KiddoMetrics?.end("loss");  won=false; over=true; started=false; showEnd(false); }
+  function showEnd(win){ document.getElementById('hud').classList.remove('on'); document.getElementById('btns').classList.remove('on');
+    document.getElementById('win-title').textContent = win?'MAZE CLEARED!':'OUT OF LIVES';
+    document.getElementById('win-big').textContent = win?'🏆':'👻';
+    document.getElementById('win-msg').textContent = (win?'You munched every berry! ':'The ghosts got you! ')+'Score '+score;
+    // Persistent best score per mode, shown on both endings.
+    try {
+      const key = 'bmn_best_' + chosenMode;
+      const prev = parseInt(localStorage.getItem(key) || '0', 10);
+      const el = document.getElementById('win-best');
+      if (score > prev) {
+        localStorage.setItem(key, String(score));
+        el.innerHTML = prev > 0 ? '⭐ NEW BEST! ⭐' : '';
+        el.style.color = '#ffd84d';
+      } else {
+        el.innerHTML = prev > 0 ? 'Best: ' + prev : '';
+        el.style.color = '';
+      }
+    } catch (e) {}
+    document.getElementById('win').classList.remove('hidden'); blip(win?820:160,0.14); }
+
+  let actx=null; function blip(f,d){ try{ if(!actx) actx=new (window.AudioContext||window.webkitAudioContext)(); const t0=actx.currentTime; const o=actx.createOscillator(),g=actx.createGain(); o.type='square'; o.frequency.value=f; g.gain.setValueAtTime(0.0001,t0); g.gain.exponentialRampToValueAtTime(0.06,t0+0.01); g.gain.exponentialRampToValueAtTime(0.0001,t0+d); o.connect(g); g.connect(actx.destination); o.start(t0); o.stop(t0+d+0.02);}catch(e){} }
+
+  // ---- layout + drawing ----------------------------------------------
+  let VW=0, VH=0, dpr=1, ts=0, ox=0, oy=0;
+  function layout(){ dpr=Math.min(window.devicePixelRatio||1,2); VW=window.innerWidth; VH=window.innerHeight;
+    canvas.style.width=VW+'px'; canvas.style.height=VH+'px'; canvas.width=Math.floor(VW*dpr); canvas.height=Math.floor(VH*dpr); ctx.setTransform(dpr,0,0,dpr,0,0);
+    ts=Math.floor(Math.min((VW-20)/COLS, (VH-150)/ROWS)); ox=(VW-ts*COLS)/2; oy=(VH-ts*ROWS)/2 + 8; }
+  window.addEventListener('resize', layout);
+  function px(c){ return ox+c*ts+ts/2; } function py(r){ return oy+r*ts+ts/2; }
+  function draw(){
+    if (!ghosts) return;
+    ctx.clearRect(0,0,VW,VH); ctx.fillStyle='#06070f'; ctx.fillRect(0,0,VW,VH);
+    ctx.fillStyle='#0c1030'; ctx.fillRect(ox,oy,ts*COLS,ts*ROWS);
+    for(let r=0;r<ROWS;r++)for(let c=0;c<COLS;c++){ const t=maze[r][c]; const x=ox+c*ts, y=oy+r*ts;
+      if(t==='#'){ ctx.fillStyle='#2540c8'; const pad=ts*0.12; roundRect(x+pad,y+pad,ts-2*pad,ts-2*pad, ts*0.28); ctx.fill(); ctx.fillStyle='#4a66e0'; roundRect(x+pad,y+pad,ts-2*pad,ts*0.32, ts*0.18); ctx.fill(); }
+      else if(t==='.'){ ctx.fillStyle='#ff9ecb'; ctx.beginPath(); ctx.arc(px(c),py(r), ts*0.10, 0, 7); ctx.fill(); }
+      else if(t==='o'){ const pulse=0.7+0.3*Math.sin(mouth*2.2); ctx.fillStyle='#ff5da0'; ctx.beginPath(); ctx.arc(px(c),py(r), ts*0.26*pulse, 0, 7); ctx.fill(); ctx.fillStyle='#ffd0e6'; ctx.beginPath(); ctx.arc(px(c)-ts*0.06,py(r)-ts*0.06, ts*0.07*pulse, 0, 7); ctx.fill(); } }
+    // ghosts
+    for(const g of ghosts){ drawGhost(g); }
+    // player (hamster muncher)
+    drawPlayer();
+  }
+  function roundRect(x,y,w,h,r){ r=Math.min(r,w/2,h/2); ctx.beginPath(); ctx.moveTo(x+r,y); ctx.arcTo(x+w,y,x+w,y+h,r); ctx.arcTo(x+w,y+h,x,y+h,r); ctx.arcTo(x,y+h,x,y,r); ctx.arcTo(x,y,x+w,y,r); ctx.closePath(); }
+  function drawPlayer(){ const X=ox+player.x*ts+ts/2, Y=oy+player.y*ts+ts/2; const R=ts*0.42;
+    const ang=Math.atan2(player.dir.y, player.dir.x); const open=(Math.sin(mouth)*0.5+0.5)*0.7+0.06;
+    ctx.fillStyle='#ffd23a'; ctx.beginPath(); ctx.moveTo(X,Y); ctx.arc(X,Y,R, ang+open, ang+Math.PI*2-open); ctx.closePath(); ctx.fill();
+    // ear + eye
+    ctx.fillStyle='#ffe48a'; ctx.beginPath(); ctx.arc(X-Math.cos(ang)*R*0.5, Y-Math.sin(ang)*R*0.5 - R*0.6, R*0.28, 0, 7); ctx.fill();
+    ctx.fillStyle='#3a2a04'; ctx.beginPath(); ctx.arc(X+Math.cos(ang+1.2)*R*0.4, Y+Math.sin(ang+1.2)*R*0.4 - R*0.2, R*0.13, 0, 7); ctx.fill(); }
+  function drawGhost(g){ const X=ox+g.x*ts+ts/2, Y=oy+g.y*ts+ts/2; const R=ts*0.40;
+    if(g.eaten){ // eyes only
+      ctx.fillStyle='#dff'; for(const s of [-1,1]){ ctx.beginPath(); ctx.arc(X+s*R*0.35, Y, R*0.26, 0, 7); ctx.fill(); }
+      ctx.fillStyle='#2540c8'; for(const s of [-1,1]){ ctx.beginPath(); ctx.arc(X+s*R*0.35+g.dir.x*R*0.12, Y+g.dir.y*R*0.12, R*0.13, 0, 7); ctx.fill(); } return; }
+    let body='#'+'888'; if(frightT>0){ const blink = frightT<120 && (Math.floor(frightT/18)%2===0); body = blink? '#dfe6ff' : '#3550d0'; } else body=GHOST_COL[g.kind%3];
+    ctx.fillStyle=body; ctx.beginPath(); ctx.arc(X,Y-R*0.1,R,Math.PI,0); ctx.lineTo(X+R, Y+R*0.7);
+    for(let i=0;i<4;i++){ const x0=X+R-(i*2*R/4), x1=X+R-((i*2+1)*R/4); ctx.lineTo(x0, Y+R*0.7); ctx.lineTo(x1, Y+R*0.45); }
+    ctx.lineTo(X-R, Y+R*0.7); ctx.closePath(); ctx.fill();
+    const eyec = frightT>0? '#fff':'#fff'; ctx.fillStyle=eyec; for(const s of [-1,1]){ ctx.beginPath(); ctx.arc(X+s*R*0.34, Y-R*0.1, R*0.22, 0, 7); ctx.fill(); }
+    ctx.fillStyle = frightT>0? '#ff5da0':'#1a2050'; for(const s of [-1,1]){ ctx.beginPath(); ctx.arc(X+s*R*0.34+g.dir.x*R*0.1, Y-R*0.1+g.dir.y*R*0.1, R*0.11, 0, 7); ctx.fill(); } }
+
+  // ---- HUD / flow ----------------------------------------------------
+  function updateHud(){ document.getElementById('hud-score').textContent=score; document.getElementById('hud-berry').textContent=berriesLeft;
+    document.getElementById('lives').textContent='🐹'.repeat(Math.max(0,lives)); }
+  function startGame(){ window.KiddoMetrics?.start(chosenMode, {mazeVersion:1});  reset(chosenMode, (Math.random()*1e9)>>>0); started=true; layout();
+    waitForSteer('Swipe or press an arrow to start moving.');
+    document.getElementById('title').classList.add('hidden'); document.getElementById('win').classList.add('hidden');
+    document.getElementById('hud').classList.add('on'); document.getElementById('btns').classList.add('on'); updateHud(); }
+  function goHome(){ window.KiddoMetrics?.leave(); hideSteerHint(); started=false; over=false; document.getElementById('hud').classList.remove('on'); document.getElementById('btns').classList.remove('on'); document.getElementById('win').classList.add('hidden'); document.getElementById('title').classList.remove('hidden'); }
+
+  // ---- input (swipe) -------------------------------------------------
+  function setWant(dx,dy,source){
+    if(!started || over || !player) return;
+    if(source) window.KiddoMetrics?.berryMaze?.(source);
+    if(waitingForSteer){
+      if(!dx && !dy) return;
+      if(!isOpen(player.x+dx, player.y+dy)){
+        steerHint.textContent='Wall ahead. Try left, right or up.';
+        window.KiddoMetrics?.berryMaze?.('wall');
+        return;
+      }
+      hideSteerHint();
+      window.KiddoMetrics?.berryMaze?.('steer');
+    }
+    player.want={x:dx,y:dy};
+  }
+  let tsx=0,tsy=0,tracking=false;
+  function down(x,y){ tsx=x; tsy=y; tracking=true; }
+  function move(x,y,source){ if(!tracking) return; const dx=x-tsx, dy=y-tsy; if(Math.hypot(dx,dy)<18) return; if(Math.abs(dx)>Math.abs(dy)) setWant(dx>0?1:-1,0,source); else setWant(0,dy>0?1:-1,source); tracking=false; }
+  canvas.addEventListener('touchstart', e=>{ e.preventDefault(); const t=e.touches[0]; down(t.clientX,t.clientY); }, {passive:false});
+  canvas.addEventListener('touchmove', e=>{ e.preventDefault(); const t=e.touches[0]; move(t.clientX,t.clientY,'touch'); }, {passive:false});
+  canvas.addEventListener('mousedown', e=>down(e.clientX,e.clientY));
+  canvas.addEventListener('mousemove', e=>{ if(e.buttons&1) move(e.clientX,e.clientY,'mouse'); });
+  window.addEventListener('keydown', e=>{
+    if(!started || over || !['ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].includes(e.key)) return;
+    e.preventDefault();
+    if(waitingForSteer && e.repeat) return;
+    if(e.key==='ArrowLeft')setWant(-1,0,'keys'); else if(e.key==='ArrowRight')setWant(1,0,'keys'); else if(e.key==='ArrowUp')setWant(0,-1,'keys'); else setWant(0,1,'keys');
+  });
+  const modeButtons = document.querySelectorAll('.diff');
+  for (const button of modeButtons) {
+    button.addEventListener('click', () => {
+      chosenMode = button.dataset.mode;
+      for (const choice of modeButtons) {
+        const selected = choice === button;
+        choice.classList.toggle('sel', selected);
+        choice.setAttribute('aria-pressed', String(selected));
+      }
+    });
+  }
+  document.getElementById('start-btn').addEventListener('click', startGame);
+  document.getElementById('again-btn').addEventListener('click', startGame);
+  document.getElementById('new-btn').addEventListener('click', startGame);
+  document.getElementById('menu-btn').addEventListener('click', goHome);
+  document.getElementById('win-home-btn').addEventListener('click', goHome);
+
+  // ---- main loop -----------------------------------------------------
+  let last=0; function tick(now){ const dtf=last? Math.min((now-last)/16.667, 2.0):1; last=now; if(started&&!over) step(dtf); draw(); requestAnimationFrame(tick); }
+  buildMaze(); layout(); requestAnimationFrame(tick);
+
+  // ---- BFS to nearest berry (eval reference / winnability proof) ------
+  function nearestBerryDir(avoid){ const sc=Math.round(player.x), sr=Math.round(player.y);
+    const seen=Array.from({length:ROWS},()=>new Array(COLS).fill(false)); const prev=Array.from({length:ROWS},()=>new Array(COLS).fill(null));
+    const q=[[sc,sr]]; seen[sr][sc]=true; let goal=null;
+    while(q.length){ const [c,r]=q.shift(); if((maze[r][c]==='.'||maze[r][c]==='o') && !(c===sc&&r===sr)){ goal=[c,r]; break; }
+      for(const d of DIRS){ const nc=c+d.x, nr=r+d.y; if(isOpen(nc,nr)&&!seen[nr][nc]){ seen[nr][nc]=true; prev[nr][nc]=[c,r]; q.push([nc,nr]); } } }
+    if(!goal) return {x:0,y:0};
+    let cur=goal; while(prev[cur[1]][cur[0]] && !(prev[cur[1]][cur[0]][0]===sc && prev[cur[1]][cur[0]][1]===sr)) cur=prev[cur[1]][cur[0]];
+    let dir={x:cur[0]-sc, y:cur[1]-sr};
+    if(avoid){ // if the greedy step runs at a close, non-frightened ghost, pick the safest open dir instead
+      const danger=(c,r)=> ghosts.some(g=>!g.eaten && frightT<=0 && Math.abs(g.x-c)+Math.abs(g.y-r) < 2.2);
+      if(danger(sc+dir.x, sr+dir.y)){ let best=-1, bd=dir;
+        for(const d of DIRS){ if(!isOpen(sc+d.x,sr+d.y)) continue; let mind=99; for(const g of ghosts){ if(g.eaten) continue; mind=Math.min(mind, Math.abs(g.x-(sc+d.x))+Math.abs(g.y-(sr+d.y))); } if(mind>best){ best=mind; bd=d; } } dir=bd; } }
+    return dir; }
+
+  // ---- debug hooks ---------------------------------------------------
+  window._bmn = {
+    get state(){ return { started, over, won, score, lives, berriesLeft, mode:chosenMode, frightened:frightT>0 }; },
+    seed, setMode(m){ chosenMode=m; },
+    forceStart(m, sd){ reset(m, sd); started=true; layout(); document.getElementById('title').classList.add('hidden'); document.getElementById('win').classList.add('hidden'); document.getElementById('hud').classList.add('on'); document.getElementById('btns').classList.add('on'); updateHud(); },
+    step, setDir(dx,dy){ setWant(dx,dy); }, nearestBerryDir,
+    set ghostsFrozen(v){ _ghostsFrozen=v; },
+    player(){ return {x:+player.x.toFixed(3), y:+player.y.toFixed(3), c:Math.round(player.x), r:Math.round(player.y)}; },
+    ghosts(){ return ghosts.map(g=>({x:+g.x.toFixed(2),y:+g.y.toFixed(2),c:Math.round(g.x),r:Math.round(g.y),eaten:g.eaten,kind:g.kind})); },
+    mazeInfo(){ return { COLS, ROWS, berries:countBerries(), start:{c:7,r:ROWS-2} }; },
+    cellOpen:isOpen, mazeRows(){ return maze.map(r=>r.join('')); },
+    onWall(){ const pc=Math.round(player.x), pr=Math.round(player.y); return maze[pr] && maze[pr][pc]==='#'; },
+    removeGhosts(){ ghosts=[]; }, setFright(n){ frightT=n; },
+    freeze(){ started=false; }, render(){ draw(); },
+    sample(){ const sw=32,sh=18; const t=document.createElement('canvas'); t.width=sw; t.height=sh; const tc=t.getContext('2d'); tc.drawImage(canvas,0,0,sw,sh); const d=tc.getImageData(0,0,sw,sh).data; let s=0; for(let i=0;i<d.length;i+=4) s+=0.2126*d[i]+0.7152*d[i+1]+0.0722*d[i+2]; return s/(sw*sh)/255; },
+    winVisible(){ return !document.getElementById('win').classList.contains('hidden'); },
+  };
+  let _ghostsFrozen=false;
+})();
+</script>
+
+<script>try{GH.ready()}catch(e){}</script>
+</body>
+</html>

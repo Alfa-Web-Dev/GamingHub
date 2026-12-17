@@ -1,0 +1,323 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<script src="../_shared/gh.js"></script><script src="../_shared/kidshim.js"></script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Drop Four</title>
+
+<style>
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #16233a;
+    font-family: "Trebuchet MS","Segoe UI",system-ui,sans-serif; color: #fff; user-select: none; -webkit-user-select: none; touch-action: none; }
+  #wrap { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; }
+  canvas { display: block; }
+  #columns { position: fixed; z-index: 2; pointer-events: none; }
+  #columns:not([hidden]) { display: flex; }
+  #columns button { outline: none; position: relative; flex: 1 1 0; min-width: 0; padding: 0; border: 0; background: transparent; pointer-events: none; }
+  #columns:not(.pointer-choice) button:focus { outline: 3px solid white; outline-offset: -3px; box-shadow: inset 0 0 0 5px #16233a; }
+  #columns:not(.pointer-choice) button:focus::before { content: attr(data-column); position: absolute; bottom: 100%; left: 50%; transform: translateX(-50%); padding: 2px 7px; border-radius: 5px; background: white; color: #16233a; font-weight: bold; }
+  .board-status { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+
+  #hud { position: fixed; top: 14px; left: 14px; right: 14px; z-index: 10; display: none; justify-content: center; pointer-events: none; }
+  #hud.on { display: flex; }
+  .card { background: rgba(22,35,58,0.85); border-radius: 16px; padding: 8px 22px; font-weight: 800; box-shadow: 0 4px 14px rgba(0,0,0,0.25); display:flex; align-items:center; gap:14px; }
+  .turnchip { display:flex; align-items:center; gap:8px; font-size:18px; } .dot { width:18px; height:18px; border-radius:50%; }
+
+  #home-btn { position: fixed; bottom: 14px; left: 50%; transform: translateX(-50%); z-index: 20; display: none; height: 42px; padding: 0 20px; border-radius: 14px; line-height: 42px; border: 2px solid rgba(255,255,255,0.4); background: rgba(22,35,58,0.85); color: #fff; font-size: 17px; font-weight: 800; cursor: pointer; }
+  #home-btn.on { display: block; } #home-btn:active { transform: translateX(-50%) scale(0.95); }
+
+  .overlay { position: fixed; inset: 0; z-index: 30; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 24px; background: linear-gradient(160deg, rgba(22,38,60,0.96), rgba(18,28,46,0.96)); }
+  .overlay.hidden { display: none; }
+  .eyebrow { letter-spacing: 4px; font-weight: 800; color: #ffd84d; font-size: 14px; }
+  h1 { font-size: clamp(38px,8.5vw,78px); margin: 6px 0; font-weight: 900; background: linear-gradient(90deg,#ffd84d,#ff8ab0,#8ad6ff); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .blurb { max-width: 540px; font-size: 18px; line-height: 1.5; opacity: 0.92; }
+  .steps { display: flex; gap: 18px; margin: 18px 0 4px; flex-wrap: wrap; justify-content: center; }
+  .step { background: rgba(22,35,58,0.7); border-radius: 18px; padding: 12px 20px; display: flex; align-items: center; gap: 10px; font-size: 20px; font-weight: 800; }
+  .step .ic { font-size: 34px; }
+  .diffs { display: flex; gap: 12px; margin: 10px 0 4px; flex-wrap: wrap; justify-content: center; }
+  .diff { color: inherit; font: inherit; background: rgba(22,35,58,0.6); border: 2px solid rgba(255,255,255,0.18); border-radius: 16px; padding: 12px 22px; font-weight: 800; cursor: pointer; }
+  .diff .sub { display: block; font-size: 11px; opacity: 0.7; font-weight: 600; }
+  .diff[aria-pressed="true"] { border-color: #ffd84d; box-shadow: 0 0 16px rgba(255,216,77,0.6); }
+  button.big { margin-top: 16px; padding: 15px 44px; border: none; border-radius: 999px; background: linear-gradient(180deg,#ffe06a,#e0a830); color: #3a2a08; font-size: 23px; font-weight: 900; letter-spacing: 1px; cursor: pointer; box-shadow: 0 6px 0 #a87c1e; }
+  button.big:active { transform: translateY(4px); box-shadow: 0 2px 0 #a87c1e; }
+  button.big.alt { background: linear-gradient(180deg,#9fb6c8,#6f8aa0); box-shadow: 0 6px 0 #4a6072; margin-top: 12px; color:#fff; }
+  #win-big { font-size: 56px; font-weight: 900; margin: 4px 0; } #win-msg { font-size: 20px; font-weight: 800; }
+</style>
+
+<noscript><style>
+  #title { justify-content: flex-start; overflow-y: auto; touch-action: pan-y; }
+  #title > * { flex-shrink: 0; }
+  #title .steps, #title .diffs, #start-btn { display: none; }
+</style></noscript>
+
+<style>
+  /* Keep Start in place with or without the navigation script. */
+  #title.overlay { justify-content: safe center; overflow-y: auto; touch-action: pan-y; }
+  #title > * { flex-shrink: 0; }
+  .start-row { display: contents; }
+  .start-row > #start-btn { flex-shrink: 0; min-height: 44px; }
+  @media (max-height: 760px) {
+    #title { padding: 10px 12px; }
+    #title h1 { font-size: 30px; margin: 4px 0; }
+    #title .blurb { font-size: 16px; line-height: 1.3; margin: 4px 0; }
+    #title .steps { order: 1; gap: 6px; margin: 12px 0 4px; }
+    #title .step { padding: 5px 8px; font-size: 15px; }
+    #title .diffs { margin: 6px 0; gap: 6px; }
+    #title .diff { min-height: 44px; padding: 6px 10px; }
+  }
+  @media (max-height: 450px) {
+    #title .eyebrow { display: none; }
+    #title h1 { font-size: 26px; }
+    #title #start-btn { padding-block: 8px; margin-top: 6px; }
+  }
+</style>
+
+</head>
+<body>
+<div id="wrap"><canvas id="c"></canvas></div>
+<div id="columns" role="group" aria-label="Board columns. Use Tab or the left and right arrows to choose. Press Enter or Space to drop a berry." hidden></div>
+<div id="board-status" class="board-status" role="status"></div>
+
+<div id="hud"><div class="card"><div class="turnchip"><span class="dot" style="background:#ffd84d"></span><span>YOU</span></div><span id="turn-text" style="opacity:0.85">your turn</span><div class="turnchip"><span class="dot" style="background:#ff6a8a"></span><span>FOX</span></div></div></div>
+<button id="home-btn">🏠 MENU</button>
+
+<div class="overlay" id="title">
+  <div class="eyebrow">THE BERRY DROP</div>
+  <h1>DROP FOUR</h1>
+  <p class="blurb">Take turns dropping berries into the frame. Get four of yours in a row, up, across, or diagonal, before the clever fox does!</p>
+  <div class="steps">
+    <div class="step"><span class="ic">👆</span><span>Tap a column or use ← → and Enter</span></div>
+    <div class="step"><span class="ic">🟡</span><span>Four in a row wins</span></div>
+  </div>
+  <div class="diffs" role="group" aria-label="Choose a difficulty">
+    <button type="button" class="diff" data-mode="easy" aria-pressed="true">KIT FOX<span class="sub">gentle foe</span></button>
+    <button type="button" class="diff" data-mode="tricky" aria-pressed="false">SLY FOX<span class="sub">clever foe</span></button>
+  </div>
+  <noscript><p>Turn on JavaScript to play this game.</p></noscript>
+  <div class="start-row">
+    <button class="big" id="start-btn">▶ START</button>
+  </div>
+
+  <!-- Related games:start -->
+  
+  <!-- Related games:end -->
+</div>
+
+<div class="overlay hidden" id="win">
+  <div class="eyebrow" id="win-title">YOU WIN!</div>
+  <div id="win-big">🟡</div>
+  <div id="win-msg"></div>
+  <div id="win-best" style="font-size:18px;font-weight:800;margin:6px 0 2px;opacity:0.9;"></div>
+  <button class="big" id="again-btn">PLAY AGAIN</button>
+  <button class="big alt" id="win-home-btn">🏠 MENU</button>
+</div>
+
+<script>
+// =====================================================================
+// Drop Four  (single file, no deps): Connect Four vs a minimax (alpha-beta)
+// fox. Drop berries, get four in a row. Easy/Tricky = AI search depth.
+// Fully evaluable via window._df (place, aiMove, setBoard, winner, ...).
+// =====================================================================
+(function () {
+  const canvas = document.getElementById('c'); const ctx = canvas.getContext('2d');
+  const COLS=7, ROWS=6, YOU=1, FOX=2;
+  // Kit Fox = shallow + frequent blunders (a young kid can beat it); Sly Fox =
+  // deep, no blunders (a real challenge). Blunder kept OUT of aiMove (which the
+  // eval uses pure) and applied only in foxChoice.
+  const MODES = { easy: { depth: 1, blunder: 0.30 }, tricky: { depth: 5, blunder: 0 } };
+  let chosenMode='easy', aiDepth=1, aiBlunder=0.30;
+
+  let _seed=59; function srand(){ _seed=(_seed*1664525+1013904223)>>>0; return _seed/4294967296; } function seed(s){ _seed=(s>>>0)||1; }
+
+  // ---- state ---------------------------------------------------------
+  let started=false, over=false, winner=0, turn=YOU, busy=false;
+  let grid=[], lastDrop=null, winCells=null, dropAnim=null;
+  let foxTimer=null;
+  function newGrid(){ const g=[]; for(let r=0;r<ROWS;r++) g.push(new Array(COLS).fill(0)); return g; }
+  function canDrop(c){ return c>=0&&c<COLS && grid[0][c]===0; }
+  function dropRow(c){ for(let r=ROWS-1;r>=0;r--) if(grid[r][c]===0) return r; return -1; }
+  function legalCols(){ const o=[]; for(let c=0;c<COLS;c++) if(canDrop(c)) o.push(c); return o; }
+  function full(){ for(let c=0;c<COLS;c++) if(grid[0][c]===0) return false; return true; }
+  function other(p){ return p===YOU?FOX:YOU; }
+
+  function winLine(){ // returns {mark, cells:[[r,c]...]} or null
+    const dirs=[[0,1],[1,0],[1,1],[1,-1]];
+    for(let r=0;r<ROWS;r++) for(let c=0;c<COLS;c++){ const v=grid[r][c]; if(!v) continue;
+      for(const [dr,dc] of dirs){ let k=1; const cells=[[r,c]]; while(k<4){ const nr=r+dr*k,nc=c+dc*k; if(nr<0||nr>=ROWS||nc<0||nc>=COLS||grid[nr][nc]!==v) break; cells.push([nr,nc]); k++; } if(k===4) return {mark:v, cells}; } }
+    return null; }
+  function winnerNow(){ const w=winLine(); return w?w.mark:0; }
+
+  // ---- minimax (negamax + alpha-beta) -------------------------------
+  const ORDER=[3,2,4,1,5,0,6];
+  function score4(a,b,c,d,me){ let m=0,o=0,e=0; for(const v of [a,b,c,d]){ if(v===me)m++; else if(v===0)e++; else o++; }
+    if(m&&o) return 0; if(m===4) return 1000; if(o===4) return -1000; if(m===3&&e===1) return 14; if(m===2&&e===2) return 4; if(o===3&&e===1) return -16; if(o===2&&e===2) return -4; return 0; }
+  function evalBoard(me){ let s=0; for(let r=0;r<ROWS;r++) if(grid[r][3]===me) s+=4; else if(grid[r][3]) s-=4;
+    for(let r=0;r<ROWS;r++) for(let c=0;c<COLS;c++){ if(c+3<COLS) s+=score4(grid[r][c],grid[r][c+1],grid[r][c+2],grid[r][c+3],me);
+      if(r+3<ROWS) s+=score4(grid[r][c],grid[r+1][c],grid[r+2][c],grid[r+3][c],me);
+      if(r+3<ROWS&&c+3<COLS) s+=score4(grid[r][c],grid[r+1][c+1],grid[r+2][c+2],grid[r+3][c+3],me);
+      if(r+3<ROWS&&c-3>=0) s+=score4(grid[r][c],grid[r+1][c-1],grid[r+2][c-2],grid[r+3][c-3],me); } return s; }
+  function negamax(depth, alpha, beta, player){
+    if(winnerNow()===other(player)) return -(100000+depth);   // opponent just won
+    if(full()) return 0; if(depth===0) return evalBoard(player);
+    let best=-1e9; for(const c of ORDER){ if(!canDrop(c)) continue; const r=dropRow(c); grid[r][c]=player; const v=-negamax(depth-1,-beta,-alpha,other(player)); grid[r][c]=0; if(v>best) best=v; if(best>alpha) alpha=best; if(alpha>=beta) break; }
+    return best; }
+  function aiMove(depth){ const me=turn; let bestC=-1,bestV=-1e9; const cols=ORDER.filter(canDrop);
+    // tiny seeded jitter among equal moves for variety
+    for(const c of cols){ const r=dropRow(c); grid[r][c]=me; let v; if(winnerNow()===me) v=1e9; else v=-negamax(depth-1,-1e9,1e9,other(me)); grid[r][c]=0; v += srand()*0.01; if(v>bestV){ bestV=v; bestC=c; } }
+    return bestC; }
+  function foxChoice(){ const L=legalCols(); if(!L.length) return -1; if(srand()<aiBlunder) return L[(srand()*L.length)|0]; return aiMove(aiDepth); }
+
+  // ---- moves ---------------------------------------------------------
+  function applyDrop(c, player){ if(!canDrop(c)) return -1; const r=dropRow(c); grid[r][c]=player; lastDrop={r,c}; const w=winLine(); if(w){ winner=w.mark; winCells=w.cells; over=true; } else if(full()){ over=true; winner=0; } else { turn=other(player); } return r; }
+  function cancelFoxTurn(){
+    clearTimeout(foxTimer);
+    foxTimer=null;
+    busy=false;
+  }
+  function move(c){ if(!started||over||busy||turn!==YOU) return false; if(!canDrop(c)) return false;
+    const r=applyDrop(c, YOU); window.KiddoMetrics?.progress?.(); dropAnim={r,c,col:'#ffd84d',t:0}; blip(440,0.05); updateHud();
+    if(over) return finish(); busy=true; foxTimer=setTimeout(foxTurn, 420); return true; }
+  function foxTurn(){ foxTimer=null; if(!started||over||turn!==FOX){ busy=false; return; } const c=foxChoice(); const r=applyDrop(c, FOX); dropAnim={r,c,col:'#ff6a8a',t:0}; blip(360,0.05); updateHud(); busy=false; if(over) finish(); }
+
+  function finish(){ const boardFocused=columns.contains(document.activeElement); columns.hidden=true; window.KiddoMetrics?.end(winner === YOU ? "win" : winner === FOX ? "loss" : "draw");  started=false; document.getElementById('hud').classList.remove('on'); document.getElementById('home-btn').classList.remove('on');
+    const t = winner===YOU?'YOU WIN!' : winner===FOX?'THE FOX WINS' : 'A TIE!';
+    document.getElementById('win-title').textContent=t; document.getElementById('win-big').textContent = winner===YOU?'🏆':winner===FOX?'🦊':'🤝';
+    document.getElementById('win-msg').textContent = winner===YOU?'Four in a row, well played!' : winner===FOX?'The fox got four. Try again!' : 'The frame is full!';
+    // Persistent win streak per fox: beating the fox in a row is THE brag.
+    try {
+      const sKey = 'df_streak_' + chosenMode, bKey = 'df_beststreak_' + chosenMode;
+      let streak = parseInt(localStorage.getItem(sKey) || '0', 10);
+      const prevBest = parseInt(localStorage.getItem(bKey) || '0', 10);
+      streak = winner === YOU ? streak + 1 : 0;
+      localStorage.setItem(sKey, String(streak));
+      const el = document.getElementById('win-best');
+      if (winner === YOU && streak > prevBest) {
+        localStorage.setItem(bKey, String(streak));
+        el.innerHTML = prevBest > 0 ? '⭐ BEST STREAK: ' + streak + '! ⭐' : (streak > 1 ? 'Win streak: ' + streak : '');
+        el.style.color = '#ffd84d';
+      } else if (winner === YOU && streak > 1) {
+        el.innerHTML = 'Win streak: ' + streak + ' · best ' + Math.max(prevBest, streak);
+        el.style.color = '';
+      } else {
+        el.innerHTML = prevBest > 0 ? 'Best streak: ' + prevBest : '';
+        el.style.color = '';
+      }
+    } catch (e) {}
+    document.getElementById('win').classList.remove('hidden');
+    if(boardFocused) document.getElementById('again-btn').focus();
+    blip(winner===YOU?820:200,0.12); return true; }
+
+  let actx=null; function blip(f,d){ try{ if(!actx) actx=new (window.AudioContext||window.webkitAudioContext)(); const t0=actx.currentTime; const o=actx.createOscillator(),g=actx.createGain(); o.type='triangle'; o.frequency.value=f; g.gain.setValueAtTime(0.0001,t0); g.gain.exponentialRampToValueAtTime(0.09,t0+0.01); g.gain.exponentialRampToValueAtTime(0.0001,t0+d); o.connect(g); g.connect(actx.destination); o.start(t0); o.stop(t0+d+0.02);}catch(e){} }
+
+  // ---- layout + drawing ----------------------------------------------
+  let VW=0, VH=0, dpr=1, cell=0, ox=0, oy=0, blink=0;
+  function layout(){ dpr=Math.min(window.devicePixelRatio||1,2); VW=window.innerWidth; VH=window.innerHeight;
+    canvas.style.width=VW+'px'; canvas.style.height=VH+'px'; canvas.width=Math.floor(VW*dpr); canvas.height=Math.floor(VH*dpr); ctx.setTransform(dpr,0,0,dpr,0,0);
+    cell=Math.floor(Math.min((VW-30)/COLS, (VH-180)/ROWS, 76)); ox=(VW-cell*COLS)/2; oy=(VH-cell*ROWS)/2;
+    Object.assign(columns.style, {left:ox+'px', top:oy+'px', width:cell*COLS+'px', height:cell*ROWS+'px'}); }
+  window.addEventListener('resize', layout);
+  function rr(x,y,w,h,r){ r=Math.min(r,w/2,h/2); ctx.beginPath(); ctx.moveTo(x+r,y); ctx.arcTo(x+w,y,x+w,y+h,r); ctx.arcTo(x+w,y+h,x,y+h,r); ctx.arcTo(x,y+h,x,y,r); ctx.arcTo(x,y,x+w,y,r); ctx.closePath(); }
+  function draw(dt){
+    if (!grid.length) return;
+    blink+=dt; if(dropAnim){ dropAnim.t+=dt; if(dropAnim.t>0.2) dropAnim=null; }
+    ctx.clearRect(0,0,VW,VH); ctx.fillStyle='#16233a'; ctx.fillRect(0,0,VW,VH);
+    ctx.fillStyle='#2a3f66'; rr(ox-8,oy-8,cell*COLS+16,cell*ROWS+16,16); ctx.fill();
+    for(let r=0;r<ROWS;r++) for(let c=0;c<COLS;c++){ const x=ox+c*cell+cell/2, y=oy+r*cell+cell/2; const v=grid[r][c];
+      if(!v){ ctx.fillStyle='#16233a'; ctx.beginPath(); ctx.arc(x,y,cell*0.38,0,7); ctx.fill(); }
+      else { const win = winCells && winCells.some(w=>w[0]===r&&w[1]===c); ctx.fillStyle = v===YOU?'#ffd84d':'#ff6a8a'; ctx.beginPath(); ctx.arc(x,y,cell*0.38*(win?1+0.06*Math.sin(blink*6):1),0,7); ctx.fill();
+        ctx.fillStyle='rgba(255,255,255,0.28)'; ctx.beginPath(); ctx.arc(x-cell*0.12,y-cell*0.12,cell*0.12,0,7); ctx.fill();
+        if(win){ ctx.strokeStyle='#fff'; ctx.lineWidth=Math.max(2,cell*0.05); ctx.beginPath(); ctx.arc(x,y,cell*0.42,0,7); ctx.stroke(); } } }
+    // hover column hint (your turn)
+    if(started&&!over&&turn===YOU&&hoverCol>=0&&canDrop(hoverCol)){ const x=ox+hoverCol*cell+cell/2; ctx.fillStyle='rgba(255,216,77,0.4)'; ctx.beginPath(); ctx.arc(x, oy-cell*0.5, cell*0.3,0,7); ctx.fill(); }
+  }
+
+  // ---- HUD / flow ----------------------------------------------------
+  function updateHud(){
+    document.getElementById('turn-text').textContent = over?'' : (turn===YOU?'your turn':'fox thinking...');
+    for(const [c,button] of Array.from(columns.children).entries()){
+      const berries=grid.map(row=>row[c]).reverse().filter(Boolean).map(mark=>mark===YOU?'your berry':'fox berry');
+      const contents=berries.length?'Bottom to top: '+berries.join(', ')+'.':'Empty.';
+      button.setAttribute('aria-label', 'Column '+(c+1)+'. '+contents+(canDrop(c)?'':' Full.'));
+      button.setAttribute('aria-disabled',String(over||turn!==YOU||!canDrop(c)));
+    }
+    const last=lastDrop&&grid[lastDrop.r][lastDrop.c];
+    const placed=last?(last===YOU?'Your berry':'Fox berry')+' in column '+(lastDrop.c+1)+'. ':'';
+    document.getElementById('board-status').textContent=placed+(over?(winner===YOU?'You win.':winner===FOX?'The fox wins.':'A tie.'):turn===YOU?'Your turn.':"Fox’s turn.");
+  }
+  function startGame(event){ cancelFoxTurn(); window.KiddoMetrics?.start(chosenMode);  grid=newGrid(); over=false; winner=0; winCells=null; turn=YOU; aiDepth=MODES[chosenMode].depth; aiBlunder=MODES[chosenMode].blunder||0; started=true; seed((Math.random()*1e9)>>>0); layout();
+    document.getElementById('title').classList.add('hidden'); document.getElementById('win').classList.add('hidden');
+    document.getElementById('hud').classList.add('on'); document.getElementById('home-btn').classList.add('on'); columns.hidden=false; updateHud();
+    focusColumn(columns.firstElementChild,event?.detail>0); }
+  function goHome(event){ columns.hidden=true; document.getElementById('board-status').textContent=''; cancelFoxTurn(); window.KiddoMetrics?.leave();  started=false; over=false; document.getElementById('hud').classList.remove('on'); document.getElementById('home-btn').classList.remove('on'); document.getElementById('win').classList.add('hidden'); document.getElementById('title').classList.remove('hidden');
+    if(event?.detail===0) document.getElementById('start-btn').focus(); }
+
+  // ---- input ---------------------------------------------------------
+  const columns=document.getElementById('columns');
+  function focusColumn(button,fromPointer){
+    button.focus({preventScroll:true});
+    columns.classList.toggle('pointer-choice',fromPointer);
+  }
+  columns.addEventListener('focusin',()=>columns.classList.remove('pointer-choice'));
+  for(let c=0;c<COLS;c++){
+    const button=document.createElement('button');
+    button.type='button';
+    button.dataset.column=String(c+1);
+    button.addEventListener('click',()=>move(c));
+    button.addEventListener('keydown',event=>{
+      columns.classList.remove('pointer-choice');
+      if(event.repeat&&(event.key==='Enter'||event.key===' ')) event.preventDefault();
+      if(event.key==='ArrowLeft'||event.key==='ArrowRight'){
+        event.preventDefault();
+        const step=event.key==='ArrowLeft'?-1:1;
+        columns.children[(c+step+COLS)%COLS].focus();
+      }
+    });
+    columns.append(button);
+  }
+  let hoverCol=-1;
+  function colAt(clientX){ const c=Math.floor((clientX-ox)/cell); return (c>=0&&c<COLS)?c:-1; }
+  canvas.addEventListener('mousemove', e=>{ hoverCol=colAt(e.clientX); });
+  function pointerDrop(event,x){
+    const c=colAt(x);
+    if(c<0||!started) return;
+    event.preventDefault();
+    focusColumn(columns.children[c],true);
+    move(c);
+  }
+  canvas.addEventListener('mousedown', e=>pointerDrop(e,e.clientX));
+  canvas.addEventListener('touchstart', e=>{ e.preventDefault(); pointerDrop(e,e.touches[0].clientX); }, {passive:false});
+  const modeButtons = document.querySelectorAll('.diff');
+  modeButtons.forEach(button => button.addEventListener('click', () => {
+    chosenMode = button.dataset.mode;
+    modeButtons.forEach(option => option.setAttribute('aria-pressed', String(option === button)));
+  }));
+  document.getElementById('start-btn').addEventListener('click', startGame);
+  document.getElementById('again-btn').addEventListener('click', startGame);
+  document.getElementById('home-btn').addEventListener('click', goHome);
+  document.getElementById('win-home-btn').addEventListener('click', goHome);
+
+  // ---- main loop -----------------------------------------------------
+  let lastT=0; function tick(now){ const dt=lastT?Math.min((now-lastT)/1000,0.05):0; lastT=now; draw(dt); requestAnimationFrame(tick); }
+  layout(); requestAnimationFrame(tick);
+
+  // ---- debug hooks (headless evals) ---------------------------------
+  window._df = {
+    get state(){ return { started, over, winner, turn, mode:chosenMode, depth:aiDepth, moves: grid.flat().filter(Boolean).length }; },
+    COLS, ROWS, YOU, FOX, seed, setMode(m){ chosenMode=m; },
+    forceStart(m, starter){ cancelFoxTurn(); chosenMode=m||chosenMode; grid=newGrid(); over=false; winner=0; winCells=null; turn=starter||YOU; aiDepth=MODES[chosenMode].depth; aiBlunder=MODES[chosenMode].blunder||0; started=true; layout(); document.getElementById('title').classList.add('hidden'); document.getElementById('win').classList.add('hidden'); document.getElementById('hud').classList.add('on'); document.getElementById('home-btn').classList.add('on'); },
+    place(c){ if(over||!canDrop(c)) return -1; return applyDrop(c, turn); },   // raw drop for current turn (eval)
+    playerMove(c){ return move(c); },   // the REAL player move (schedules the fox + finish): use for end-to-end evals
+    aiMove, foxChoice, legalCols, winnerNow, full, canDrop,
+    setBoard(g, t){ grid=g.map(r=>r.slice()); turn=t||YOU; over=false; winner=0; winCells=null; const w=winLine(); if(w){winner=w.mark;over=true;} },
+    boardData(){ return grid.map(r=>r.slice()); },
+    render(){ draw(0); },
+    sample(){ const sw=32,sh=18; const t=document.createElement('canvas'); t.width=sw; t.height=sh; const tc=t.getContext('2d'); tc.drawImage(canvas,0,0,sw,sh); const d=tc.getImageData(0,0,sw,sh).data; let s=0; for(let i=0;i<d.length;i+=4) s+=0.2126*d[i]+0.7152*d[i+1]+0.0722*d[i+2]; return s/(sw*sh)/255; },
+    winVisible(){ return !document.getElementById('win').classList.contains('hidden'); },
+  };
+})();
+</script>
+
+<script>try{GH.ready()}catch(e){}</script>
+</body>
+</html>

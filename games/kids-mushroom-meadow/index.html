@@ -1,0 +1,299 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<script src="../_shared/gh.js"></script><script src="../_shared/kidshim.js"></script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Mushroom Meadow</title>
+
+<style>
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #1e2a1c;
+    font-family: "Trebuchet MS","Segoe UI",system-ui,sans-serif; color: #fff; user-select: none; -webkit-user-select: none; touch-action: none; }
+  #wrap { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; }
+  canvas { display: block; }
+
+  #hud { position: fixed; top: 14px; left: 14px; right: 14px; z-index: 10; display: none; justify-content: space-between; pointer-events: none; }
+  #hud.on { display: flex; }
+  .card { background: rgba(30,42,28,0.85); border-radius: 16px; padding: 10px 18px; font-weight: 800; line-height: 1.2; box-shadow: 0 4px 14px rgba(0,0,0,0.25); }
+  .card .label { font-size: 11px; letter-spacing: 1.5px; opacity: 0.8; }
+  .card .val { font-size: 26px; } #mine-card .val { color: #ff8ab0; } #flag-card .val { color: #ffd84d; }
+
+  #btns { position: fixed; bottom: 14px; left: 50%; transform: translateX(-50%); z-index: 20; display: none; gap: 10px; align-items:center; }
+  #btns.on { display: flex; }
+  .tb { height: 44px; padding: 0 16px; border-radius: 14px; line-height: 42px; border: 2px solid rgba(255,255,255,0.4); background: rgba(30,42,28,0.85); color: #fff; font-size: 16px; font-weight: 800; cursor: pointer; }
+  .tb:active { transform: scale(0.95); }
+  #flag-toggle.on { border-color: #ffd84d; background: rgba(255,216,77,0.25); }
+
+  .overlay { position: fixed; inset: 0; z-index: 30; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 24px; background: linear-gradient(160deg, rgba(28,42,26,0.96), rgba(20,30,18,0.96)); }
+  .overlay.hidden { display: none; }
+  .eyebrow { letter-spacing: 4px; font-weight: 800; color: #8af0a0; font-size: 14px; }
+  h1 { font-size: clamp(34px,7.6vw,68px); margin: 6px 0; font-weight: 900; background: linear-gradient(90deg,#8af0a0,#ffd84d,#ff8ab0); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .blurb { max-width: 540px; font-size: 18px; line-height: 1.5; opacity: 0.92; }
+  .clue { width: min(100%, 420px); margin: 0 0 8px; border: 1px solid #648b62; border-radius: 12px; background: #253c27; }
+  .clue summary { padding: 12px; color: #bdedaa; font-weight: 800; cursor: pointer; }
+  .clue summary:focus-visible { outline: 3px solid #ffd84d; border-radius: 12px; }
+  .clue figure { margin: 0 12px 14px; }
+  .clue-grid { display: grid; grid-template-columns: repeat(3, 32px); gap: 2px; justify-content: center; }
+  .clue-grid span { display: grid; place-items: center; height: 32px; background: #405b3a; border-radius: 4px; color: #a8dcff; font-weight: 900; }
+  .clue-grid .covered { background: #8abd71; color: #172816; }
+  .clue-grid .middle { outline: 2px solid #ffd84d; outline-offset: -2px; }
+  .clue figcaption { margin: 8px auto 0; max-width: 32ch; line-height: 1.4; }
+  .diffs { display: flex; gap: 12px; margin: 10px 0 4px; flex-wrap: wrap; justify-content: center; }
+  .diff { background: rgba(30,42,28,0.6); border: 2px solid rgba(255,255,255,0.18); border-radius: 16px; padding: 12px 22px; font-weight: 800; cursor: pointer; }
+  button.diff { font-family: inherit; font-size: inherit; color: inherit; min-height: 44px; }
+  .diff:focus-visible { outline: 3px solid white; outline-offset: 2px; }
+  .diff .sub { display: block; font-size: 11px; opacity: 0.7; font-weight: 600; }
+  .diff.sel { border-color: #8af0a0; box-shadow: 0 0 16px rgba(138,240,160,0.6); }
+  button.big { margin-top: 16px; padding: 15px 44px; border: none; border-radius: 999px; background: linear-gradient(180deg,#6fd88a,#3ba85e); color: #0e3a1e; font-size: 23px; font-weight: 900; letter-spacing: 1px; cursor: pointer; box-shadow: 0 6px 0 #246e3a; }
+  button.big:active { transform: translateY(4px); box-shadow: 0 2px 0 #246e3a; }
+  button.big.alt { background: linear-gradient(180deg,#9fb6c8,#6f8aa0); box-shadow: 0 6px 0 #4a6072; margin-top: 12px; color:#fff; }
+  #win-big { font-size: 54px; font-weight: 900; margin: 4px 0; } #win-msg { font-size: 20px; font-weight: 800; }
+  /* Allow WebKit to scroll to a quoted lesson inside the menu. */
+  #title .clue figcaption { -webkit-user-select: text; user-select: text; }
+</style>
+
+
+<noscript><style>#start-btn, #title .diffs { display: none; }</style></noscript>
+<style>
+  /* Keep Start in place when navigation arrives after the first paint. */
+  .start-row { display: contents; }
+  .start-row > #start-btn { flex-shrink: 0; min-height: 44px; }
+  #title.overlay { justify-content: safe center; overflow-y: auto; touch-action: pan-y; }
+  #title > * { flex-shrink: 0; }
+  @media (max-height: 760px) {
+    #title { padding: 10px 12px; }
+    #title h1 { font-size: 30px; margin: 4px 0; }
+    #title .blurb { font-size: 16px; line-height: 1.3; margin: 4px 0; }
+    #title .diffs { margin: 6px 0; gap: 6px; }
+    #title .diff { min-height: 44px; padding: 6px 10px; }
+  }
+  @media (max-height: 450px) {
+    #title .eyebrow { display: none; }
+    #title h1 { font-size: 26px; }
+    #title #start-btn { padding-block: 8px; margin-top: 6px; }
+  }
+  @media (max-height: 360px) {
+    #title .clue { margin-bottom: 0; }
+    #title .blurb { line-height: 1.2; }
+  }
+</style>
+
+</head>
+<body>
+<div id="wrap"><canvas id="c"></canvas></div>
+
+<div id="hud">
+  <div class="card" id="mine-card"><div class="label">🍄 LEFT</div><div class="val" id="hud-mines">0</div></div>
+  <div class="card" id="flag-card"><div class="label">SAFE FOUND</div><div class="val"><span id="hud-safe">0</span>/<span id="hud-total">0</span></div></div>
+</div>
+<div id="btns">
+  <button class="tb" id="flag-toggle">🚩 FLAG: OFF</button>
+  <button class="tb" id="restart-btn">⟳ NEW</button>
+  <button class="tb" id="menu-btn">🏠 MENU</button>
+</div>
+
+<div class="overlay" id="title">
+  <div class="eyebrow">THE MEADOW PATCH</div>
+  <h1>MUSHROOM MEADOW</h1>
+  <p class="blurb">Tap any patch to start. Each number counts mushrooms touching its sides or corners. Open every safe patch to win. Use Flag to mark a mushroom if it helps.</p>
+  <noscript><p data-nosnippet>Turn on JavaScript and reload to play Mushroom Meadow. You can still browse the games below.</p></noscript>
+  <details class="clue">
+    <summary>What does a 1 mean in Minesweeper?</summary>
+    <figure>
+      <div class="clue-grid" aria-hidden="true">
+        <span></span><span>1</span><span class="covered">?</span>
+        <span></span><span class="middle">1</span><span>1</span>
+        <span></span><span></span><span></span>
+      </div>
+      <figcaption>The middle 1 touches one mushroom. Seven of its neighbors are open. The covered patch at its top right must be the mushroom.</figcaption>
+    </figure>
+  </details>
+  <div class="diffs" role="group" aria-label="Choose a difficulty">
+    <button type="button" class="diff sel" data-mode="gentle" aria-pressed="true">SPROUT<span class="sub">8 × 8, 8 mushrooms</span></button>
+    <button type="button" class="diff" data-mode="brave" aria-pressed="false">BRAMBLE<span class="sub">9 × 9, 14 mushrooms</span></button>
+  </div>
+  <div class="start-row">
+    <button class="big" id="start-btn">▶ START</button>
+  </div>
+
+  
+</div>
+
+<div class="overlay hidden" id="win">
+  <div class="eyebrow" id="win-title">MEADOW CLEARED!</div>
+  <div id="win-big">🌿</div>
+  <div id="win-msg"></div>
+  <div id="win-best" style="font-size:18px;font-weight:800;margin:6px 0 2px;opacity:0.9;"></div>
+  <button class="big" id="again-btn">PLAY AGAIN</button>
+  <button class="big alt" id="win-home-btn">🏠 MENU</button>
+</div>
+
+<script>
+// =====================================================================
+// Mushroom Meadow  (single file, no deps): the Minesweeper mechanic. Mines
+// are placed AFTER the first tap (safe), and re-rolled until the board is
+// solvable by simple single-cell logic (NO guessing). window._mm hooks.
+// =====================================================================
+(function () {
+  const canvas = document.getElementById('c'); const ctx = canvas.getContext('2d');
+  const MODES = { gentle: { n: 8, mines: 8 }, brave: { n: 9, mines: 14 } };
+  let chosenMode='gentle', N=8, MINES=8;
+
+  let _seed=67; function srand(){ _seed=(_seed*1664525+1013904223)>>>0; return _seed/4294967296; } function seed(s){ _seed=(s>>>0)||1; }
+
+  // ---- state: mine[r][c], rev[r][c], flag[r][c], num[r][c] ----------
+  let started=false, over=false, won=false, placed=false, flagMode=false;
+  let mine=[], rev=[], flag=[], num=[], firstCell=null;
+  function inb(r,c){ return r>=0&&r<N&&c>=0&&c<N; }
+  function nbs(r,c){ const o=[]; for(let dr=-1;dr<=1;dr++)for(let dc=-1;dc<=1;dc++){ if(!dr&&!dc) continue; if(inb(r+dr,c+dc)) o.push([r+dr,c+dc]); } return o; }
+  function grids(){ mine=[];rev=[];flag=[];num=[]; for(let r=0;r<N;r++){ mine.push(new Array(N).fill(false)); rev.push(new Array(N).fill(false)); flag.push(new Array(N).fill(false)); num.push(new Array(N).fill(0)); } }
+  function computeNums(){ for(let r=0;r<N;r++)for(let c=0;c<N;c++){ let k=0; for(const [nr,nc] of nbs(r,c)) if(mine[nr][nc]) k++; num[r][c]=k; } }
+
+  // place mines avoiding the first cell + its neighbors, re-rolling until the
+  // board is solvable by single-cell logic from the first reveal (no guessing)
+  function placeMines(sr, sc){ const forbidden=new Set([sr+','+sc]); for(const [r,c] of nbs(sr,sc)) forbidden.add(r+','+c);
+    for(let attempt=0; attempt<400; attempt++){ grids(); let placedN=0; let guard=0;
+      while(placedN<MINES && guard<5000){ guard++; const r=(srand()*N)|0, c=(srand()*N)|0; if(forbidden.has(r+','+c)||mine[r][c]) continue; mine[r][c]=true; placedN++; }
+      computeNums();
+      if(solvableNoGuess(sr,sc)) return true; }
+    computeNums(); return false;   // fallback (rare): keep last layout
+  }
+  // simulate: flood from (sr,sc); then repeatedly apply single-cell deductions;
+  // return true if every safe cell ends up revealed.
+  function solvableNoGuess(sr,sc){ const R=[], F=[]; for(let r=0;r<N;r++){ R.push(new Array(N).fill(false)); F.push(new Array(N).fill(false)); }
+    function flood(r,c){ const st=[[r,c]]; while(st.length){ const [cr,cc]=st.pop(); if(R[cr][cc]||mine[cr][cc]) continue; R[cr][cc]=true; if(num[cr][cc]===0) for(const [nr,nc] of nbs(cr,cc)) if(!R[nr][nc]) st.push([nr,nc]); } }
+    flood(sr,sc);
+    let progress=true; while(progress){ progress=false;
+      for(let r=0;r<N;r++)for(let c=0;c<N;c++){ if(!R[r][c]||num[r][c]===0) continue; let hidden=[],flagged=0; for(const [nr,nc] of nbs(r,c)){ if(F[nr][nc]) flagged++; else if(!R[nr][nc]) hidden.push([nr,nc]); }
+        if(!hidden.length) continue;
+        if(num[r][c]===flagged){ for(const [nr,nc] of hidden){ if(num[nr][nc]===0) flood(nr,nc); else R[nr][nc]=true; } progress=true; }       // rest are safe
+        else if(num[r][c]-flagged===hidden.length){ for(const [nr,nc] of hidden) F[nr][nc]=true; progress=true; }                                  // rest are mines
+      } }
+    for(let r=0;r<N;r++)for(let c=0;c<N;c++) if(!mine[r][c] && !R[r][c]) return false; return true; }
+
+  function reset(mode, sd){ if(mode) chosenMode=mode; const m=MODES[chosenMode]||MODES.gentle; N=m.n; MINES=m.mines; if(sd!=null) seed(sd);
+    grids(); over=false; won=false; placed=false; firstCell=null; }
+  function safeRevealed(){ let n=0; for(let r=0;r<N;r++)for(let c=0;c<N;c++) if(rev[r][c]) n++; return n; }
+  function flagsUsed(){ let n=0; for(let r=0;r<N;r++)for(let c=0;c<N;c++) if(flag[r][c]) n++; return n; }
+  function isWin(){ for(let r=0;r<N;r++)for(let c=0;c<N;c++) if(!mine[r][c] && !rev[r][c]) return false; return true; }
+
+  function floodReveal(r,c){ const st=[[r,c]]; while(st.length){ const [cr,cc]=st.pop(); if(rev[cr][cc]||flag[cr][cc]||mine[cr][cc]) continue; rev[cr][cc]=true; if(num[cr][cc]===0) for(const [nr,nc] of nbs(cr,cc)) if(!rev[nr][nc]) st.push([nr,nc]); } }
+  function reveal(r,c){ if(!started||over||won||!inb(r,c)) return false; if(flag[r][c]) return false;
+    if(!placed){ placeMines(r,c); placed=true; firstCell=[r,c]; }
+    if(rev[r][c]) return false;
+    if(mine[r][c]){ rev[r][c]=true; over=true; blip(150,0.25); return finish(false); }
+    floodReveal(r,c); window.KiddoMetrics?.progress?.(); blip(560,0.04); updateHud(); if(isWin()) return finish(true); return true; }
+  function flagAt(r,c){ if(!started||over||won||!inb(r,c)||rev[r][c]) return false; flag[r][c]=!flag[r][c]; blip(flag[r][c]?700:400,0.04); updateHud(); return true; }
+
+  function finish(win){ window.KiddoMetrics?.end(win ? "win" : "loss");  won=win; over=!win; started=false; document.getElementById('hud').classList.remove('on'); document.getElementById('btns').classList.remove('on');
+    if(win){ for(let r=0;r<N;r++)for(let c=0;c<N;c++) if(mine[r][c]) flag[r][c]=true; }
+    document.getElementById('win-title').textContent = win?'MEADOW CLEARED!':'OUCH, A MUSHROOM!';
+    document.getElementById('win-big').textContent = win?'🌿':'🍄'; document.getElementById('win-msg').textContent = win?'You found every safe patch!':'Tap NEW for another meadow.';
+    // Persistent meadows-cleared counter per mode (collection, not speed).
+    try {
+      const key = 'mm_cleared_' + chosenMode;
+      let n = parseInt(localStorage.getItem(key) || '0', 10);
+      const el = document.getElementById('win-best');
+      if (win) {
+        n++; localStorage.setItem(key, String(n));
+        el.innerHTML = '🌿 Meadows cleared: ' + n;
+        el.style.color = '#ffd84d';
+      } else {
+        el.innerHTML = n > 0 ? 'Meadows cleared so far: ' + n : '';
+        el.style.color = '';
+      }
+    } catch (e) {}
+    document.getElementById('win').classList.remove('hidden'); blip(win?820:180,0.12); return win; }
+
+  let actx=null; function blip(f,d){ try{ if(!actx) actx=new (window.AudioContext||window.webkitAudioContext)(); const t0=actx.currentTime; const o=actx.createOscillator(),g=actx.createGain(); o.type='triangle'; o.frequency.value=f; g.gain.setValueAtTime(0.0001,t0); g.gain.exponentialRampToValueAtTime(0.09,t0+0.01); g.gain.exponentialRampToValueAtTime(0.0001,t0+d); o.connect(g); g.connect(actx.destination); o.start(t0); o.stop(t0+d+0.02);}catch(e){} }
+
+  // ---- layout + drawing ----------------------------------------------
+  let VW=0, VH=0, dpr=1, cell=0, ox=0, oy=0;
+  function layout(){ dpr=Math.min(window.devicePixelRatio||1,2); VW=window.innerWidth; VH=window.innerHeight;
+    canvas.style.width=VW+'px'; canvas.style.height=VH+'px'; canvas.width=Math.floor(VW*dpr); canvas.height=Math.floor(VH*dpr); ctx.setTransform(dpr,0,0,dpr,0,0);
+    cell=Math.floor(Math.min((VW-30)/N, (VH-200)/N, 64)); ox=(VW-cell*N)/2; oy=(VH-cell*N)/2 - 6; }
+  window.addEventListener('resize', layout);
+  const NUMC = ['','#3aa0ff','#3aaf5a','#ff7a4a','#c060ff','#ff5a8a','#3ad0c0','#ffd84d','#c0c0c0'];
+  function draw(){
+    if (!rev.length) return;
+    ctx.clearRect(0,0,VW,VH); ctx.fillStyle='#1e2a1c'; ctx.fillRect(0,0,VW,VH);
+    for(let r=0;r<N;r++)for(let c=0;c<N;c++){ const x=ox+c*cell, y=oy+r*cell;
+      if(rev[r][c]){ ctx.fillStyle = mine[r][c]? '#b04a4a' : ((r+c)%2?'#3a5230':'#42603a'); ctx.fillRect(x,y,cell-1,cell-1);
+        if(mine[r][c]) mushroom(x+cell/2,y+cell/2,cell*0.3);
+        else if(num[r][c]>0){ ctx.fillStyle=NUMC[num[r][c]]; ctx.font='900 '+(cell*0.5)+'px "Trebuchet MS",sans-serif'; ctx.textAlign='center'; ctx.textBaseline='middle'; ctx.fillText(num[r][c], x+cell/2, y+cell/2+1); } }
+      else { ctx.fillStyle=(r+c)%2?'#6aa45c':'#74ad64'; const rr=cell*0.16; ctx.beginPath(); ctx.moveTo(x+2+rr,y+2); ctx.arcTo(x+cell-2,y+2,x+cell-2,y+cell-2,rr); ctx.arcTo(x+cell-2,y+cell-2,x+2,y+cell-2,rr); ctx.arcTo(x+2,y+cell-2,x+2,y+2,rr); ctx.arcTo(x+2,y+2,x+cell-2,y+2,rr); ctx.closePath(); ctx.fill();
+        ctx.fillStyle='rgba(255,255,255,0.12)'; ctx.fillRect(x+3,y+3,cell-6,(cell-6)*0.32);
+        if(flag[r][c]){ ctx.fillStyle='#caa46a'; ctx.fillRect(x+cell*0.46,y+cell*0.3,cell*0.07,cell*0.42); ctx.fillStyle='#ff5a5a'; ctx.beginPath(); ctx.moveTo(x+cell*0.53,y+cell*0.3); ctx.lineTo(x+cell*0.78,y+cell*0.4); ctx.lineTo(x+cell*0.53,y+cell*0.5); ctx.closePath(); ctx.fill(); } } }
+  }
+  function mushroom(cx,cy,r){ ctx.fillStyle='#fff0e0'; ctx.fillRect(cx-r*0.4,cy,r*0.8,r*0.9); ctx.fillStyle='#e85a5a'; ctx.beginPath(); ctx.arc(cx,cy,r,Math.PI,0); ctx.closePath(); ctx.fill(); ctx.fillStyle='#fff'; ctx.beginPath(); ctx.arc(cx-r*0.35,cy-r*0.3,r*0.15,0,7); ctx.arc(cx+r*0.3,cy-r*0.2,r*0.12,0,7); ctx.fill(); }
+
+  // ---- HUD / flow ----------------------------------------------------
+  function updateHud(){ document.getElementById('hud-mines').textContent=Math.max(0,MINES-flagsUsed()); document.getElementById('hud-safe').textContent=safeRevealed(); document.getElementById('hud-total').textContent=N*N-MINES; }
+  function startGame(){ window.KiddoMetrics?.start(chosenMode);  reset(chosenMode, (Math.random()*1e9)>>>0); started=true; layout();
+    document.getElementById('title').classList.add('hidden'); document.getElementById('win').classList.add('hidden');
+    document.getElementById('hud').classList.add('on'); document.getElementById('btns').classList.add('on'); updateHud(); }
+  function goHome(){ window.KiddoMetrics?.leave();  started=false; over=false; won=false; document.getElementById('hud').classList.remove('on'); document.getElementById('btns').classList.remove('on'); document.getElementById('win').classList.add('hidden'); document.getElementById('title').classList.remove('hidden'); }
+
+  // ---- input ---------------------------------------------------------
+  function pick(clientX, clientY){ const c=Math.floor((clientX-ox)/cell), r=Math.floor((clientY-oy)/cell); if(!inb(r,c)) return null; return {r,c}; }
+  let pressT=0, pressCell=null;
+  function onDown(clientX, clientY){ const p=pick(clientX,clientY); if(!p) return; pressCell=p; pressT=performance.now(); }
+  function onUp(clientX, clientY){ if(!started||over||won) return; const p=pick(clientX,clientY); if(!p||!pressCell||p.r!==pressCell.r||p.c!==pressCell.c){ pressCell=null; return; }
+    const long=(performance.now()-pressT)>350; if(flagMode||long) flagAt(p.r,p.c); else reveal(p.r,p.c); pressCell=null; }
+  canvas.addEventListener('mousedown', e => {
+    if (e.button === 0) onDown(e.clientX, e.clientY);
+  });
+  canvas.addEventListener('mouseup', e => {
+    if (e.button === 0) onUp(e.clientX, e.clientY);
+  });
+  canvas.addEventListener('contextmenu', e=>{ e.preventDefault(); const p=pick(e.clientX,e.clientY); if(p) flagAt(p.r,p.c); });
+  canvas.addEventListener('touchstart', e=>{ const t=e.touches[0]; onDown(t.clientX,t.clientY); }, {passive:true});
+  canvas.addEventListener('touchend', e=>{ e.preventDefault(); const t=e.changedTouches[0]; onUp(t.clientX,t.clientY); }, {passive:false});
+  document.getElementById('flag-toggle').addEventListener('click', ()=>{ flagMode=!flagMode; const b=document.getElementById('flag-toggle'); b.textContent='🚩 FLAG: '+(flagMode?'ON':'OFF'); b.classList.toggle('on',flagMode); });
+  const choices = document.querySelectorAll('.diff');
+  choices.forEach(choice => choice.addEventListener('click', () => {
+    chosenMode = choice.dataset.mode;
+    choices.forEach(option => {
+      option.classList.toggle('sel', option === choice);
+      option.setAttribute('aria-pressed', String(option === choice));
+    });
+  }));
+  document.getElementById('start-btn').addEventListener('click', startGame);
+  document.getElementById('again-btn').addEventListener('click', startGame);
+  document.getElementById('restart-btn').addEventListener('click', startGame);
+  document.getElementById('menu-btn').addEventListener('click', goHome);
+  document.getElementById('win-home-btn').addEventListener('click', goHome);
+
+  // ---- main loop -----------------------------------------------------
+  let lastT=0; function tick(now){ lastT=now; draw(); requestAnimationFrame(tick); }
+  layout(); requestAnimationFrame(tick);
+
+  // ---- no-guess auto-solver (for evals: plays via real reveal/flag) --
+  function autoSolve(){ let progress=true, guard=0;
+    while(progress && !won && !over && guard<2000){ progress=false; guard++;
+      for(let r=0;r<N;r++)for(let c=0;c<N;c++){ if(!rev[r][c]||num[r][c]===0) continue; let hidden=[],flagged=0; for(const [nr,nc] of nbs(r,c)){ if(flag[nr][nc]) flagged++; else if(!rev[nr][nc]) hidden.push([nr,nc]); }
+        if(!hidden.length) continue;
+        if(num[r][c]===flagged){ for(const [nr,nc] of hidden){ reveal(nr,nc); progress=true; if(over||won) break; } }
+        else if(num[r][c]-flagged===hidden.length){ for(const [nr,nc] of hidden){ if(!flag[nr][nc]){ flagAt(nr,nc); progress=true; } } }
+        if(over||won) break; } if(over||won) break; }
+    return { won, over, stuck: !won && !over }; }
+
+  // ---- debug hooks (headless evals) ---------------------------------
+  window._mm = {
+    get state(){ return { started, over, won, placed, N, mines:MINES, safeRevealed:safeRevealed(), flags:flagsUsed(), total:N*N-MINES, mode:chosenMode }; },
+    seed, setMode(m){ chosenMode=m; },
+    forceStart(m, sd){ reset(m, sd); started=true; layout(); document.getElementById('title').classList.add('hidden'); document.getElementById('win').classList.add('hidden'); document.getElementById('hud').classList.add('on'); document.getElementById('btns').classList.add('on'); },
+    reveal, flagAt, restart:startGame, goHome, isWin, autoSolve,
+    mineAt:(r,c)=>!!(mine[r]&&mine[r][c]), revAt:(r,c)=>!!(rev[r]&&rev[r][c]),
+    gridData(){ return { rev:rev.map(x=>x.slice()), flag:flag.map(x=>x.slice()), mine:mine.map(x=>x.map(v=>v?1:0)), num:num.map(x=>x.slice()) }; },
+    render(){ draw(); },
+    sample(){ const sw=32,sh=18; const t=document.createElement('canvas'); t.width=sw; t.height=sh; const tc=t.getContext('2d'); tc.drawImage(canvas,0,0,sw,sh); const d=tc.getImageData(0,0,sw,sh).data; let s=0; for(let i=0;i<d.length;i+=4) s+=0.2126*d[i]+0.7152*d[i+1]+0.0722*d[i+2]; return s/(sw*sh)/255; },
+    winVisible(){ return !document.getElementById('win').classList.contains('hidden'); },
+  };
+})();
+</script>
+
+<script>try{GH.ready()}catch(e){}</script>
+</body>
+</html>

@@ -1,0 +1,315 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<script src="../_shared/gh.js"></script><script src="../_shared/kidshim.js"></script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Block Garden</title>
+
+<style>
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #1d2630;
+    font-family: "Trebuchet MS","Segoe UI",system-ui,sans-serif; color: #fff; user-select: none; -webkit-user-select: none; touch-action: none; }
+  #wrap { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; }
+  canvas { display: block; }
+
+  #hud { position: fixed; top: 14px; left: 14px; right: 14px; z-index: 10; display: none; justify-content: space-between; pointer-events: none; }
+  #hud.on { display: flex; }
+  .card { background: rgba(29,38,48,0.85); border-radius: 16px; padding: 10px 18px; font-weight: 800; line-height: 1.2; box-shadow: 0 4px 14px rgba(0,0,0,0.25); }
+  .card .label { font-size: 11px; letter-spacing: 1.5px; opacity: 0.8; }
+  .card .val { font-size: 26px; } #lines-card .val { color: #8af0a0; } #goal-card .val { color: #ffd84d; }
+
+  #ctrl { position: fixed; bottom: 12px; left: 0; right: 0; z-index: 20; display: none; justify-content: center; gap: 10px; pointer-events: none; }
+  #ctrl.on { display: flex; }
+  .pad { width: 64px; height: 54px; border-radius: 14px; border: 2px solid rgba(255,255,255,0.4); background: rgba(29,38,48,0.85); color: #fff; font-size: 22px; font-weight: 800; pointer-events: auto; cursor: pointer; display: flex; align-items: center; justify-content: center; }
+  .pad:active { transform: scale(0.94); }
+  #home-btn { position: fixed; top: 58px; left: 50%; transform: translateX(-50%); z-index: 20; display: none; height: 34px; padding: 0 16px; border-radius: 12px; line-height: 32px; border: 2px solid rgba(255,255,255,0.3); background: rgba(29,38,48,0.8); color: #fff; font-size: 14px; font-weight: 800; cursor: pointer; }
+  #home-btn.on { display: block; }
+
+  .overlay { position: fixed; inset: 0; z-index: 30; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 24px; background: linear-gradient(160deg, rgba(28,40,52,0.96), rgba(22,30,40,0.96)); }
+  .overlay.hidden { display: none; }
+  .eyebrow { letter-spacing: 4px; font-weight: 800; color: #8af0a0; font-size: 14px; }
+  h1 { font-size: clamp(38px,8.5vw,78px); margin: 6px 0; font-weight: 900; background: linear-gradient(90deg,#8af0a0,#ffd84d,#ff8ab0,#8ad6ff); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .blurb { max-width: 540px; font-size: 18px; line-height: 1.5; opacity: 0.92; }
+  .steps { display: flex; gap: 18px; margin: 18px 0 4px; flex-wrap: wrap; justify-content: center; }
+  .step { background: rgba(29,38,48,0.7); border-radius: 18px; padding: 12px 20px; display: flex; align-items: center; gap: 10px; font-size: 20px; font-weight: 800; }
+  .step .ic { font-size: 34px; }
+  .diffs { display: flex; gap: 12px; margin: 10px 0 4px; flex-wrap: wrap; justify-content: center; }
+  .diff { background: rgba(29,38,48,0.6); border: 2px solid rgba(255,255,255,0.18); border-radius: 16px; padding: 12px 22px; font-weight: 800; cursor: pointer; }
+  .diff .sub { display: block; font-size: 11px; opacity: 0.7; font-weight: 600; }
+  .diff.sel { border-color: #8af0a0; box-shadow: 0 0 16px rgba(138,240,160,0.6); }
+  button.big { margin-top: 16px; padding: 15px 44px; border: none; border-radius: 999px; background: linear-gradient(180deg,#6fd88a,#3ba85e); color: #0e3a1e; font-size: 23px; font-weight: 900; letter-spacing: 1px; cursor: pointer; box-shadow: 0 6px 0 #246e3a; }
+  button.big:active { transform: translateY(4px); box-shadow: 0 2px 0 #246e3a; }
+  button.big.alt { background: linear-gradient(180deg,#9fb6c8,#6f8aa0); box-shadow: 0 6px 0 #4a6072; margin-top: 12px; color:#fff; }
+  #win-big { font-size: 56px; font-weight: 900; margin: 4px 0; } #win-msg { font-size: 20px; font-weight: 800; }
+  .diff { color: inherit; font: inherit; font-weight: 800; }
+  button:focus-visible { outline: 3px solid #ffd84d; outline-offset: 2px; }
+  #hud.on ~ .kg-back { left: 50%; transform: translateX(-50%); }
+  @media (orientation: landscape) and (max-height: 480px) and (min-width: 480px) {
+    #hud.on { left: 10px; right: auto; top: 50%; transform: translateY(-50%); flex-direction: column; gap: 6px; }
+    #hud .card { padding: 5px 12px; }
+    #home-btn.on { top: auto; bottom: 10px; left: 10px; transform: none; }
+    #hud.on ~ .kg-back { left: 10px; transform: none; }
+    #ctrl.on { left: auto; right: 10px; bottom: 50%; transform: translateY(50%); display: grid; grid-template-columns: repeat(2, 50px); gap: 6px; }
+    #ctrl .pad { width: 50px; height: 48px; }
+    #right-pad { grid-area: 1 / 2; }
+    #rot-pad { grid-area: 2 / 1; }
+  }
+</style>
+
+
+<style>
+  /* Keep Start in place when navigation arrives after the first paint. */
+  .start-row { display: contents; }
+  .start-row > #start-btn { flex-shrink: 0; min-height: 44px; }
+  #title.overlay { justify-content: safe center; overflow-y: auto; touch-action: pan-y; }
+  #title > * { flex-shrink: 0; }
+  @media (max-height: 760px) {
+    #title { padding: 10px 12px; }
+    #title h1 { font-size: 30px; margin: 4px 0; }
+    #title .blurb { font-size: 16px; line-height: 1.3; margin: 4px 0; }
+    #title .steps { order: 1; gap: 6px; margin: 12px 0 4px; }
+    #title .step { padding: 5px 8px; font-size: 15px; }
+    #title .diffs { margin: 6px 0; gap: 6px; }
+    #title .diff { min-height: 44px; padding: 6px 10px; }
+  }
+  @media (max-height: 450px) {
+    #title .eyebrow { display: none; }
+    #title h1 { font-size: 26px; }
+    #title #start-btn { padding-block: 8px; margin-top: 6px; }
+  }
+</style>
+<noscript><style>#title .diffs, #start-btn { display: none; }</style></noscript>
+
+</head>
+<body>
+<div id="wrap"><canvas id="c" tabindex="-1" aria-label="Falling blocks board"></canvas></div>
+
+<div id="hud">
+  <div class="card" id="lines-card"><div class="label">★ ROWS</div><div class="val" id="hud-lines">0</div></div>
+  <div class="card" id="goal-card"><div class="label">GOAL</div><div class="val" id="hud-goal">6</div></div>
+</div>
+<button id="home-btn">🏠 MENU</button>
+<div id="ctrl" role="group" aria-label="Block controls">
+  <button type="button" class="pad" id="left-pad" aria-label="Move left">◀</button>
+  <button type="button" class="pad" id="rot-pad" aria-label="Rotate">↻</button>
+  <button type="button" class="pad" id="right-pad" aria-label="Move right">▶</button>
+  <button type="button" class="pad" id="drop-pad" aria-label="Drop piece">▼</button>
+</div>
+
+<div class="overlay" id="title">
+  <div class="eyebrow">THE BLOCK GARDEN</div>
+  <h1>BLOCK GARDEN</h1>
+  <p class="blurb">Slot the falling garden blocks together. Fill a whole row and it bursts into bloom! Clear enough rows to grow your garden.</p>
+  <noscript><p data-nosnippet>Turn on JavaScript and reload to play Block Garden. You can still browse the games below.</p></noscript>
+  <div class="steps">
+    <div class="step"><span class="ic">↻</span><span>Move and spin</span></div>
+    <div class="step"><span class="ic">🌸</span><span>Fill rows to bloom</span></div>
+  </div>
+  <div class="diffs">
+    <button type="button" class="diff sel" data-mode="gentle" aria-pressed="true">CALM<span class="sub">slow, 6 rows</span></button>
+    <button type="button" class="diff" data-mode="brave" aria-pressed="false">BRISK<span class="sub">faster, 12 rows</span></button>
+  </div>
+  <div class="start-row">
+    <button class="big" id="start-btn">▶ START</button>
+  </div>
+
+  
+</div>
+
+<div class="overlay hidden" id="win">
+  <div class="eyebrow" id="win-title">GARDEN GROWN!</div>
+  <div id="win-big">🌸</div>
+  <div id="win-msg"></div>
+  <div id="win-best" style="font-size:18px;font-weight:800;margin:6px 0 2px;opacity:0.9;"></div>
+  <button class="big" id="again-btn">PLAY AGAIN</button>
+  <button class="big alt" id="win-home-btn">🏠 MENU</button>
+</div>
+
+<script>
+// =====================================================================
+// Block Garden  (single file, no deps): the Tetris mechanic re-skinned to
+// garden blocks, kid-tuned (slow fall, small board, line target to win).
+// Full mechanics + a heuristic reference AI for evals. window._bg hooks.
+// See EVAL_PLAYBOOK.md.
+// =====================================================================
+(function () {
+  const canvas = document.getElementById('c'); const ctx = canvas.getContext('2d');
+  const COLS = 8, ROWS = 14;
+
+  // base shapes (spawn orientation) + color
+  const BASE = {
+    I: [[[0,0],[0,1],[0,2],[0,3]], '#5ab0ff'],
+    O: [[[0,0],[0,1],[1,0],[1,1]], '#ffd23a'],
+    T: [[[0,1],[1,0],[1,1],[1,2]], '#c08bff'],
+    S: [[[0,1],[0,2],[1,0],[1,1]], '#7ad06a'],
+    Z: [[[0,0],[0,1],[1,1],[1,2]], '#ff6a8a'],
+    J: [[[0,0],[1,0],[1,1],[1,2]], '#5a7aff'],
+    L: [[[0,2],[1,0],[1,1],[1,2]], '#ff9a52'],
+  };
+  function norm(cells){ const mr=Math.min(...cells.map(c=>c[0])), mc=Math.min(...cells.map(c=>c[1])); return cells.map(([r,c])=>[r-mr,c-mc]); }
+  function rot90(cells){ const mr=Math.max(...cells.map(c=>c[0])); return norm(cells.map(([r,c])=>[c, mr-r])); }
+  const PIECES = {}; for(const k in BASE){ const [base,col]=BASE[k]; const rots=[norm(base)]; for(let i=1;i<4;i++) rots.push(rot90(rots[i-1])); PIECES[k]={ rots, col }; }
+  const TYPES = Object.keys(BASE);
+
+  const MODES = { gentle: { fall: 0.95, goal: 6 }, brave: { fall: 0.55, goal: 12 } };
+  let chosenMode='gentle', cfg=MODES.gentle;
+
+  // ---- seeded RNG + 7-bag -------------------------------------------
+  let _seed=31; function srand(){ _seed=(_seed*1664525+1013904223)>>>0; return _seed/4294967296; } function seed(s){ _seed=(s>>>0)||1; }
+  let bag=[]; function nextType(){ if(!bag.length){ bag=TYPES.slice(); for(let i=bag.length-1;i>0;i--){ const j=(srand()*(i+1))|0; const t=bag[i];bag[i]=bag[j];bag[j]=t; } } return bag.pop(); }
+
+  // ---- state ---------------------------------------------------------
+  let started=false, over=false, won=false, lines=0, goal=6;
+  let grid=[], piece=null, nextT=null, fallAcc=0, flash=[];
+
+  function emptyGrid(){ const g=[]; for(let r=0;r<ROWS;r++) g.push(new Array(COLS).fill(null)); return g; }
+  function cellsOf(p){ return PIECES[p.type].rots[p.rot].map(([r,c])=>[p.r+r, p.c+c]); }
+  function valid(p){ for(const [r,c] of cellsOf(p)){ if(c<0||c>=COLS||r>=ROWS) return false; if(r>=0 && grid[r][c]) return false; } return true; }
+
+  function spawn(){ const type = nextT || nextType(); nextT = nextType();
+    const rots=PIECES[type].rots[0]; const w=Math.max(...rots.map(c=>c[1]))+1; const c=((COLS-w)/2)|0;
+    piece={ type, rot:0, r:0, c }; if(!valid(piece)) return endGame(false); }
+  function reset(mode, sd){ if(mode) chosenMode=mode; cfg=MODES[chosenMode]||MODES.gentle; if(sd!=null) seed(sd);
+    grid=emptyGrid(); lines=0; goal=cfg.goal; over=false; won=false; fallAcc=0; flash=[]; bag=[]; nextT=null; spawn(); updateHud(); }
+
+  function lock(source){ for(const [r,c] of cellsOf(piece)){ if(r>=0) grid[r][c]=PIECES[piece.type].col; } clearLines(source); if(!over&&!won) spawn(); }
+  function clearLines(source){ let cleared=0; for(let r=ROWS-1;r>=0;r--){ if(grid[r].every(x=>x)){ flash.push({r,t:0}); grid.splice(r,1); grid.unshift(new Array(COLS).fill(null)); cleared++; r++; } }
+    window.KiddoMetrics?.progress?.(); window.KiddoMetrics?.blockPiece?.(source, cleared);
+    if(cleared){ lines+=cleared; blip(520+cleared*80,0.07); updateHud(); if(lines>=goal) return winGame(); } }
+
+  function move(dx){ if(!started||over||won) return false; const p={...piece, c:piece.c+dx}; if(valid(p)){ piece=p; return true; } return false; }
+  function rotate(){ if(!started||over||won) return false; const nr=(piece.rot+1)%4; let p={...piece, rot:nr}; if(valid(p)){ piece=p; return true; }
+    for(const k of [-1,1,-2,2]){ p={...piece, rot:nr, c:piece.c+k}; if(valid(p)){ piece=p; return true; } } return false; }   // simple wall kick
+  function softDrop(source = "soft"){ if(!started||over||won) return false; const p={...piece, r:piece.r+1}; if(valid(p)){ piece=p; return true; } lock(source); return false; }
+  function hardDrop(){ if(!started||over||won) return; let p={...piece}; while(valid({...p, r:p.r+1})) p.r++; piece=p; lock("drop"); blip(360,0.05); }
+
+  function update(dt){ if(!started||over||won) return; fallAcc+=dt; if(fallAcc>=cfg.fall){ fallAcc=0; softDrop("gravity"); }
+    for(let i=flash.length-1;i>=0;i--){ flash[i].t+=dt; if(flash[i].t>0.3) flash.splice(i,1); } }
+
+  function winGame(){ window.KiddoMetrics?.end("win");  won=true; finish('GARDEN GROWN!', '🌸', 'You cleared '+lines+' rows!'); }
+  function endGame(){ window.KiddoMetrics?.end("loss");  over=true; finish('STACKED UP', lines, 'rows cleared: '+lines+' / '+goal); }
+  function finish(title,big,msg){ started=false; document.getElementById('hud').classList.remove('on'); document.getElementById('ctrl').classList.remove('on'); document.getElementById('home-btn').classList.remove('on');
+    document.getElementById('win-title').textContent=title; document.getElementById('win-big').textContent=big; document.getElementById('win-big').style.color=(typeof big==='number')?'#ffd84d':'#fff';
+    document.getElementById('win-msg').textContent=msg;
+    // Persistent best per mode: most rows bloomed.
+    try {
+      const key = 'bg_best_' + chosenMode;
+      const prev = parseInt(localStorage.getItem(key) || '0', 10);
+      const el = document.getElementById('win-best');
+      if (lines > prev) {
+        localStorage.setItem(key, String(lines));
+        el.innerHTML = prev > 0 ? '⭐ NEW BEST! ⭐' : '';
+        el.style.color = '#ffd84d';
+      } else {
+        el.innerHTML = prev > 0 ? 'Best: ' + prev + ' rows' : '';
+        el.style.color = '';
+      }
+    } catch (e) {}
+    document.getElementById('win').classList.remove('hidden'); document.getElementById('again-btn').focus(); }
+
+  // ---- audio ---------------------------------------------------------
+  let actx=null; function blip(f,d){ try{ if(!actx) actx=new (window.AudioContext||window.webkitAudioContext)(); const t0=actx.currentTime; const o=actx.createOscillator(),g=actx.createGain(); o.type='triangle'; o.frequency.value=f; g.gain.setValueAtTime(0.0001,t0); g.gain.exponentialRampToValueAtTime(0.09,t0+0.01); g.gain.exponentialRampToValueAtTime(0.0001,t0+d); o.connect(g); g.connect(actx.destination); o.start(t0); o.stop(t0+d+0.02);}catch(e){} }
+
+  // ---- layout + drawing ----------------------------------------------
+  let VW=0, VH=0, dpr=1, cell=0, ox=0, oy=0;
+  function layout(){ dpr=Math.min(window.devicePixelRatio||1,2); VW=window.innerWidth; VH=window.innerHeight;
+    canvas.style.width=VW+'px'; canvas.style.height=VH+'px'; canvas.width=Math.floor(VW*dpr); canvas.height=Math.floor(VH*dpr); ctx.setTransform(dpr,0,0,dpr,0,0);
+    const sideControls=VW>VH && VH<=480 && VW>=480;
+    const width=VW-(sideControls?248:32), height=VH-(sideControls?16:200);
+    cell=Math.max(1,Math.floor(Math.min(width/COLS,height/ROWS))); ox=(VW-cell*COLS)/2; oy=(VH-cell*ROWS)/2-(sideControls?0:6); }
+  window.addEventListener('resize', layout);
+  function rr(x,y,w,h,r){ r=Math.min(r,w/2,h/2); ctx.beginPath(); ctx.moveTo(x+r,y); ctx.arcTo(x+w,y,x+w,y+h,r); ctx.arcTo(x+w,y+h,x,y+h,r); ctx.arcTo(x,y+h,x,y,r); ctx.arcTo(x,y,x+w,y,r); ctx.closePath(); }
+  function block(r,c,col,alpha){ const x=ox+c*cell, y=oy+r*cell; ctx.globalAlpha=alpha==null?1:alpha;
+    ctx.fillStyle=col; rr(x+1,y+1,cell-2,cell-2,cell*0.22); ctx.fill();
+    ctx.fillStyle='rgba(255,255,255,0.25)'; rr(x+1,y+1,cell-2,(cell-2)*0.4,cell*0.22); ctx.fill();
+    ctx.fillStyle='rgba(0,0,0,0.12)'; rr(x+1,y+(cell)*0.6,cell-2,(cell-2)*0.38,cell*0.22); ctx.fill(); ctx.globalAlpha=1; }
+
+  function draw(dt){
+    if (!grid.length) return;
+    ctx.clearRect(0,0,VW,VH); ctx.fillStyle='#1d2630'; ctx.fillRect(0,0,VW,VH);
+    ctx.fillStyle='#141b22'; rr(ox-4,oy-4,cell*COLS+8,cell*ROWS+8,12); ctx.fill();
+    // grid cells
+    for(let r=0;r<ROWS;r++) for(let c=0;c<COLS;c++){ const x=ox+c*cell, y=oy+r*cell; ctx.fillStyle=(r+c)%2?'rgba(255,255,255,0.02)':'rgba(255,255,255,0.04)'; ctx.fillRect(x,y,cell,cell); if(grid[r][c]) block(r,c,grid[r][c]); }
+    // ghost (landing preview)
+    if(piece && !over && !won){ let g={...piece}; while(valid({...g,r:g.r+1})) g.r++; for(const [r,c] of cellsOf(g)) if(r>=0) block(r,c,PIECES[piece.type].col,0.22);
+      for(const [r,c] of cellsOf(piece)) if(r>=0) block(r,c,PIECES[piece.type].col); }
+    // row-clear flash
+    for(const f of flash){ const k=f.t/0.3; ctx.fillStyle='rgba(255,255,255,'+(0.6*(1-k))+')'; ctx.fillRect(ox, oy+f.r*cell, cell*COLS, cell); }
+  }
+
+  // ---- HUD / flow ----------------------------------------------------
+  function updateHud(){ document.getElementById('hud-lines').textContent=lines; document.getElementById('hud-goal').textContent=goal; }
+  function startGame(){ window.KiddoMetrics?.start(chosenMode);  reset(chosenMode, (Math.random()*1e9)>>>0); started=true; layout();
+    document.getElementById('title').classList.add('hidden'); document.getElementById('win').classList.add('hidden');
+    document.getElementById('hud').classList.add('on'); document.getElementById('ctrl').classList.add('on'); document.getElementById('home-btn').classList.add('on'); updateHud(); canvas.focus(); }
+  function goHome(){ window.KiddoMetrics?.leave();  started=false; over=false; won=false; document.getElementById('hud').classList.remove('on'); document.getElementById('ctrl').classList.remove('on'); document.getElementById('home-btn').classList.remove('on'); document.getElementById('win').classList.add('hidden'); document.getElementById('title').classList.remove('hidden'); document.querySelector('.diff.sel').focus(); }
+
+  // ---- input ---------------------------------------------------------
+  function control(action, source) {
+    if (!started || over || won) return;
+    window.KiddoMetrics?.blockPiece?.(source);
+    if (action === 'drop') return hardDrop();
+    if (action === 'soft') { fallAcc=0; return softDrop(); }
+    const moved = action === 'rotate' ? rotate() : move(action === 'left' ? -1 : 1);
+    window.KiddoMetrics?.blockPiece?.(moved ? 'adjusted' : 'blocked');
+  }
+  const keyActions = new Map([['ArrowLeft','left'],['ArrowRight','right'],['ArrowUp','rotate'],
+    ['x','rotate'],['ArrowDown','soft'],[' ','drop']]);
+  addEventListener('keydown', e => {
+    const action = keyActions.get(e.key);
+    if (!started || !action || (e.key === ' ' && e.target.closest?.('button,a'))) return;
+    e.preventDefault();
+    control(action, 'keys');
+  });
+  for (const [id, action] of [['left','left'],['rot','rotate'],['right','right'],['drop','drop']])
+    document.getElementById(id+'-pad').addEventListener('click', () => control(action,'pad'));
+  document.querySelectorAll('.diff').forEach(d => d.addEventListener('click', () => {
+    chosenMode=d.dataset.mode;
+    document.querySelectorAll('.diff').forEach(button => {
+      button.classList.toggle('sel', button===d);
+      button.setAttribute('aria-pressed', String(button===d));
+    });
+  }));
+  document.getElementById('start-btn').addEventListener('click', startGame);
+  document.getElementById('again-btn').addEventListener('click', startGame);
+  document.getElementById('home-btn').addEventListener('click', goHome);
+  document.getElementById('win-home-btn').addEventListener('click', goHome);
+
+  // ---- main loop -----------------------------------------------------
+  let lastT=0; function tick(now){ const dt=lastT?Math.min((now-lastT)/1000,0.05):0; lastT=now; update(dt); draw(dt); requestAnimationFrame(tick); }
+  layout(); requestAnimationFrame(tick);
+
+  // ---- reference heuristic AI (for evals) ---------------------------
+  function colHeights(g){ const h=new Array(COLS).fill(0); for(let c=0;c<COLS;c++){ for(let r=0;r<ROWS;r++){ if(g[r][c]){ h[c]=ROWS-r; break; } } } return h; }
+  function features(g){ const h=colHeights(g); let agg=0,bump=0,holes=0,full=0;
+    for(let c=0;c<COLS;c++){ agg+=h[c]; if(c<COLS-1) bump+=Math.abs(h[c]-h[c+1]); let seen=false; for(let r=0;r<ROWS;r++){ if(g[r][c]) seen=true; else if(seen) holes++; } }
+    for(let r=0;r<ROWS;r++) if(g[r].every(x=>x)) full++;
+    return { agg, bump, holes, full }; }
+  function bestMove(){ if(!piece) return null; let best=null, bestScore=-1e9; const type=piece.type;
+    for(let rot=0;rot<4;rot++){ const rcells=PIECES[type].rots[rot]; const w=Math.max(...rcells.map(c=>c[1]))+1;
+      for(let c=0;c<=COLS-w;c++){ let p={type,rot,r:0,c}; if(!valid(p)) continue; while(valid({...p,r:p.r+1})) p.r++;
+        const g=grid.map(row=>row.slice()); for(const [rr2,cc] of PIECES[type].rots[rot].map(([dr,dc])=>[p.r+dr,p.c+dc])){ if(rr2>=0) g[rr2][cc]=1; }
+        const f=features(g); const sc = 0.76*f.full - 0.51*f.agg - 0.36*f.holes - 0.18*f.bump;
+        if(sc>bestScore){ bestScore=sc; best={rot,col:c}; } } }
+    return best; }
+  function place(rot, col){ if(!started||over||won||!piece) return false; const w=Math.max(...PIECES[piece.type].rots[rot].map(c=>c[1]))+1; col=Math.max(0,Math.min(COLS-w,col));
+    piece={...piece, rot, c:col, r:0}; if(!valid(piece)){ endGame(); return false; } hardDrop(); return true; }
+
+  // ---- debug hooks (headless evals) ---------------------------------
+  window._bg = {
+    get state(){ return { started, over, won, lines, goal, piece: piece&&{type:piece.type,rot:piece.rot,r:piece.r,c:piece.c}, next:nextT, mode:chosenMode, COLS, ROWS }; },
+    seed, setMode(m){ chosenMode=m; },
+    forceStart(m, sd){ reset(m, sd); started=true; layout(); document.getElementById('title').classList.add('hidden'); document.getElementById('win').classList.add('hidden'); document.getElementById('hud').classList.add('on'); document.getElementById('ctrl').classList.add('on'); document.getElementById('home-btn').classList.add('on'); },
+    goHome, move, rotate, softDrop, hardDrop, place, bestMove, step(dt){ update(dt); }, freeze(){ started=false; },
+    gridData(){ return grid.map(r=>r.map(x=>x?1:0)); }, heights(){ return colHeights(grid); },
+    render(){ draw(0); },
+    sample(){ const sw=32,sh=18; const t=document.createElement('canvas'); t.width=sw; t.height=sh; const tc=t.getContext('2d'); tc.drawImage(canvas,0,0,sw,sh); const d=tc.getImageData(0,0,sw,sh).data; let s=0; for(let i=0;i<d.length;i+=4) s+=0.2126*d[i]+0.7152*d[i+1]+0.0722*d[i+2]; return s/(sw*sh)/255; },
+    winVisible(){ return !document.getElementById('win').classList.contains('hidden'); },
+  };
+})();
+</script>
+
+<script>try{GH.ready()}catch(e){}</script>
+</body>
+</html>

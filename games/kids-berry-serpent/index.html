@@ -1,0 +1,454 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<script src="../_shared/gh.js"></script><script src="../_shared/kidshim.js"></script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Berry Serpent</title>
+
+<style>
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #1f3326;
+    font-family: "Trebuchet MS","Segoe UI",system-ui,sans-serif; color: #fff; user-select: none; -webkit-user-select: none; touch-action: none; }
+  #wrap { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; }
+  canvas { display: block; }
+
+  #hud { position: fixed; top: 14px; left: 14px; right: 14px; z-index: 10; display: none; justify-content: space-between; pointer-events: none; }
+  #hud.on { display: flex; }
+  #hud.on ~ .kg-back { top: auto; bottom: 22px; }
+  .card { background: rgba(20,32,24,0.82); border-radius: 16px; padding: 10px 18px; font-weight: 800; line-height: 1.2; box-shadow: 0 4px 14px rgba(0,0,0,0.25); }
+  .card .label { font-size: 11px; letter-spacing: 1.5px; opacity: 0.8; }
+  .card .val { font-size: 26px; } #berry-card .val { color: #ffd84d; } #len-card .val { color: #8af0a0; }
+
+  #home-btn { position: fixed; bottom: 16px; left: 50%; transform: translateX(-50%); z-index: 20; display: none; height: 44px; padding: 0 20px; border-radius: 14px; line-height: 44px; border: 2px solid rgba(255,255,255,0.4); background: rgba(20,32,24,0.82); color: #fff; font-size: 19px; font-weight: 800; cursor: pointer; }
+  #home-btn.on { display: block; } #home-btn:active { transform: translateX(-50%) scale(0.95); }
+
+  .overlay { position: fixed; inset: 0; z-index: 30; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 24px; background: linear-gradient(160deg, rgba(26,52,38,0.96), rgba(22,42,52,0.96)); }
+  .overlay.hidden { display: none; }
+  #title { overflow-y: auto; justify-content: safe center; touch-action: pan-y; }
+  .eyebrow { letter-spacing: 4px; font-weight: 800; color: #8af0a0; font-size: 14px; }
+  h1 { font-size: clamp(38px,8.5vw,78px); margin: 6px 0; font-weight: 900; background: linear-gradient(90deg,#8af0a0,#ffd84d,#ff9a6a); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .blurb { max-width: 540px; font-size: 18px; line-height: 1.5; opacity: 0.92; }
+  .steps { display: flex; gap: 18px; margin: 18px 0 4px; flex-wrap: wrap; justify-content: center; }
+  .step { background: rgba(20,32,24,0.7); border-radius: 18px; padding: 12px 20px; display: flex; align-items: center; gap: 10px; font-size: 20px; font-weight: 800; }
+  .step .ic { font-size: 34px; }
+  .diffs { display: flex; gap: 12px; margin: 10px 0 4px; flex-wrap: wrap; justify-content: center; }
+  .diff { color: inherit; font: inherit; background: rgba(20,32,24,0.6); border: 2px solid rgba(255,255,255,0.18); border-radius: 16px; padding: 12px 22px; font-weight: 800; cursor: pointer; }
+  .diff .sub { display: block; font-size: 11px; opacity: 0.7; font-weight: 600; }
+  .diff.sel { border-color: #8af0a0; box-shadow: 0 0 16px rgba(138,240,160,0.6); }
+  button.big { margin-top: 16px; padding: 15px 44px; border: none; border-radius: 999px; background: linear-gradient(180deg,#6fd88a,#3ba85e); color: #0e3a1e; font-size: 23px; font-weight: 900; letter-spacing: 1px; cursor: pointer; box-shadow: 0 6px 0 #246e3a; }
+  button.big:active { transform: translateY(4px); box-shadow: 0 2px 0 #246e3a; }
+  button.big.alt { background: linear-gradient(180deg,#9fb6c8,#6f8aa0); box-shadow: 0 6px 0 #4a6072; margin-top: 12px; }
+  #win-big { font-size: 56px; font-weight: 900; color: #ffd84d; margin: 4px 0; } #win-msg { font-size: 20px; font-weight: 800; }
+
+  #goal-banner { position: fixed; left: 122px; right: 122px; top: 14px; z-index: 25; display: flex; justify-content: center; opacity: 0; transition: opacity 0.4s; pointer-events: none; }
+  #goal-banner.show { opacity: 1; } #goal-banner .step { max-width: 100%; gap: 6px; padding: 7px 10px; font-size: 16px; line-height: 1.15; text-align: center; }
+  #goal-banner .step .ic { font-size: 22px; }
+  @media (max-width: 400px) {
+    #home-btn.on { left: auto; right: 12px; transform: none; }
+    #goal-banner .step { padding: 5px; font-size: 13px; }
+    #goal-banner .step .ic { display: none; }
+    #title { padding: 16px; }
+    #title .blurb { margin: 6px 0; font-size: 16px; }
+    #title .steps { margin: 6px 0; gap: 8px; }
+    #title .step { padding: 5px 9px; font-size: 14px; }
+    #title .step .ic { font-size: 22px; }
+  }
+  @media (max-height: 450px) {
+    #title { padding: 8px 14px; }
+    #title h1 { font-size: 34px; margin: 2px 0; }
+    #title .blurb { margin: 3px 0; font-size: 15px; line-height: 1.25; }
+    #title .steps, #title .diffs { margin: 5px 0 0; gap: 8px; }
+    #title .step { padding: 3px 9px; font-size: 14px; }
+    #title .step .ic { font-size: 20px; }
+    #title .diff { padding: 5px 15px; }
+    #start-btn { margin-top: 5px; padding: 6px 32px; }
+  }
+</style>
+
+
+<style>
+  /* Keep Start in the same row when nav.js arrives after the menu is visible. */
+  .start-row { display: contents; }
+  .start-row > * { flex-shrink: 0; }
+  #title > * { flex-shrink: 0; }
+  @media (max-height: 450px) {
+    #title .eyebrow { display: none; }
+    #title h1 { font-size: 26px; margin: 4px 0; }
+    #title #start-btn { min-height: 44px; padding-block: 8px; margin-top: 6px; }
+  }
+  /* Reserve the final row before the deferred sharing control appears. */
+  #title .play-next { display: grid; grid-template-rows: auto auto minmax(44px, auto); }
+  #title .play-next > div > button {
+    min-height: 44px; padding: 0 4px; border: 0; background: transparent; color: inherit;
+    font: 800 14px/1.4 Nunito, system-ui, sans-serif;
+    text-decoration: underline; text-underline-offset: 3px; cursor: pointer;
+  }
+  #title .play-next > div > button:focus-visible { outline: 3px solid #fde68a; }
+</style>
+<noscript><style>
+  #title .start-row, #title .diffs, #title .steps { display: none; }
+  #title noscript { width: min(100%, 26rem); line-height: 1.4; }
+  #title noscript p { margin: 6px 0; }
+  #title noscript summary { cursor: pointer; min-height: 44px; padding: 10px; text-decoration: underline; }
+</style></noscript>
+
+</head>
+<body>
+<div id="wrap"><canvas id="c"></canvas></div>
+
+<div id="hud">
+  <div class="card" id="berry-card"><div class="label">★ BERRIES</div><div class="val" id="hud-berries">0</div></div>
+  <div class="card" id="len-card"><div class="label">LENGTH</div><div class="val" id="hud-len">3</div></div>
+</div>
+<button id="home-btn">🏠 MENU</button>
+<div id="goal-banner"><div class="step"><span class="ic">⭐</span><span>Eat the star-berries!</span></div></div>
+
+<div class="overlay" id="title">
+  <div class="eyebrow">THE HEDGE GARDENS</div>
+  <h1>BERRY SERPENT</h1>
+  <p class="blurb">Guide the garden serpent to gobble the star-berries and grow as long as you can. Do not bite your own tail!</p>
+  <div class="steps">
+    <div class="step"><span class="ic">⬆️</span><span>Arrows or swipe</span></div>
+    <div class="step"><span class="ic">⭐</span><span>Eat berries, grow</span></div>
+  </div>
+  <noscript>
+    <p>Turn on JavaScript and reload to play.</p>
+    <p>The serpent is moving up. A berry is one square to its right. Which arrow would you press?</p>
+    <details><summary>Check your answer</summary><p>Press the right arrow to turn toward the berry.</p></details>
+  </noscript>
+  <div class="diffs" role="group" aria-label="Game mode">
+    <button type="button" class="diff sel" data-mode="cozy" aria-pressed="true">COZY<span class="sub">walls are soft</span></button>
+    <button type="button" class="diff" data-mode="classic" aria-pressed="false">CLASSIC<span class="sub">walls bite</span></button>
+  </div>
+  <div class="start-row">
+    <button class="big" id="start-btn">▶ START</button>
+  </div>
+
+  <!-- Related games:start -->
+  
+  <!-- Related games:end -->
+</div>
+
+<div class="overlay hidden" id="win">
+  <div class="eyebrow" id="win-title">OOPS!</div>
+  <div id="win-big">0</div>
+  <div id="win-msg">berries eaten</div>
+  <div id="win-best" style="font-size:18px;font-weight:800;margin:6px 0 2px;opacity:0.9;"></div>
+  <button class="big" id="again-btn">PLAY AGAIN</button>
+  <button class="big alt" id="win-home-btn">🏠 MENU</button>
+</div>
+
+<script>
+// =====================================================================
+// Berry Serpent  (single file, no deps): the Snake mechanic re-skinned
+// for the Ardonia hedge gardens, tuned for young kids (forgiving "Cozy"
+// wrap-around mode, input buffering, smooth gliding). Debug hooks _bs.
+// =====================================================================
+(function () {
+  const canvas = document.getElementById('c');
+  const ctx = canvas.getContext('2d');
+
+  // ---- config --------------------------------------------------------
+  const COLS = 15, ROWS = 11;
+  // Eval-tuned (N=10, reaction-cadence model): classic 0.16 was cadence-2 even
+  // for an 8yo (~0.30s reaction) = near-instant death (~16 moves). 0.20 is
+  // cadence-1 for them = a fair ~190-move run while walls still bite. Cozy 0.22
+  // suits a 6yo (~0.45s reaction): forgiving wrap-walls, ~370-move survival.
+  const MOVE_INTERVAL = { cozy: 0.22, classic: 0.20 };   // seconds per cell
+  let mode = 'cozy';
+  const BERRY_APPEAR = 0.28, EAT_FX_DUR = 0.42;   // new berry grow-in time + eaten-berry burst duration
+
+  // ---- seeded RNG (deterministic berries for evals) ------------------
+  let _seed = 5;
+  function srand() { _seed = (_seed * 1664525 + 1013904223) >>> 0; return _seed / 4294967296; }
+  function seed(s) { _seed = (s >>> 0) || 1; }
+
+  // ---- state ---------------------------------------------------------
+  let started = false, over = false, score = 0;
+  let snake = [], prevSnake = [], dir = { x: 1, y: 0 }, nextDir = { x: 1, y: 0 }, dirQueue = [];
+  let berry = { x: 0, y: 0 };
+  let moveAcc = 0, interval = MOVE_INTERVAL.cozy;
+  let eatFx = [], berryAppear = 0;   // {x,y,t} eaten-berry bursts; grow-in timer for the current berry
+
+  function cellKey(x, y) { return x + ',' + y; }
+  function occupied() { const s = new Set(); for (const c of snake) s.add(cellKey(c.x, c.y)); return s; }
+  function placeBerry() {
+    const occ = occupied(); const free = [];
+    for (let y = 0; y < ROWS; y++) for (let x = 0; x < COLS; x++) if (!occ.has(cellKey(x, y))) free.push({ x, y });
+    if (!free.length) return; berry = free[(srand() * free.length) | 0];
+  }
+
+  function reset(sd) {
+    if (sd != null) seed(sd);
+    interval = MOVE_INTERVAL[mode] || MOVE_INTERVAL.cozy;
+    const cy = (ROWS / 2) | 0;
+    snake = [{ x: 4, y: cy }, { x: 3, y: cy }, { x: 2, y: cy }];
+    prevSnake = snake.map(c => ({ ...c }));
+    dir = { x: 1, y: 0 }; nextDir = { x: 1, y: 0 }; dirQueue = [];
+    score = 0; over = false; moveAcc = 0; eatFx = []; berryAppear = BERRY_APPEAR;
+    placeBerry();
+  }
+
+  function setDir(nx, ny) {
+    // buffer turns; ignore 180-degree reversals relative to the last buffered/active dir
+    const base = dirQueue.length ? dirQueue[dirQueue.length - 1] : dir;
+    if (nx === -base.x && ny === -base.y) return;
+    if (nx === base.x && ny === base.y) return;
+    if (dirQueue.length < 2) dirQueue.push({ x: nx, y: ny });
+  }
+
+  // ---- one logical move (used by rAF tick AND headless stepMove) -----
+  function stepMove() {
+    if (!started || over) return;
+    if (dirQueue.length) dir = dirQueue.shift();
+    let hx = snake[0].x + dir.x, hy = snake[0].y + dir.y;
+    if (mode === 'cozy') { hx = (hx + COLS) % COLS; hy = (hy + ROWS) % ROWS; }
+    else if (hx < 0 || hx >= COLS || hy < 0 || hy >= ROWS) { return endGame(); }
+    const ate = (hx === berry.x && hy === berry.y);
+    // self-collision: check against body (the tail cell will free up unless we grow)
+    const body = ate ? snake : snake.slice(0, snake.length - 1);
+    for (const c of body) if (c.x === hx && c.y === hy) return endGame();
+    prevSnake = snake.map(c => ({ ...c }));
+    snake.unshift({ x: hx, y: hy });
+    if (ate) { eatFx.push({ x: berry.x, y: berry.y, t: 0 }); score++; window.KiddoMetrics?.progress?.(); placeBerry(); berryAppear = BERRY_APPEAR; blip(620, 0.06); blip(880, 0.07, 0.05); updateHud(); }
+    else snake.pop();
+  }
+
+  // ---- per-frame update (timing + smooth interpolation) --------------
+  function update(dt) {
+    if (!started || over) return;
+    moveAcc += dt;
+    while (moveAcc >= interval) { moveAcc -= interval; stepMove(); if (over) break; }
+  }
+
+  function endGame() { window.KiddoMetrics?.end("loss");
+    over = true; started = false; blip(180, 0.18);
+    document.getElementById('hud').classList.remove('on');
+    document.getElementById('home-btn').classList.remove('on');
+    document.getElementById('win-big').textContent = score;
+    document.getElementById('win-msg').textContent = score === 1 ? 'berry eaten' : 'berries eaten';
+    document.getElementById('win-title').textContent = score >= 15 ? 'GREAT SLITHER!' : (score >= 5 ? 'NICE!' : 'OOPS!');
+    // Persistent best per mode: longest serpent to beat next time.
+    try {
+      const key = 'bs_best_' + mode;
+      const prev = parseInt(localStorage.getItem(key) || '0', 10);
+      const el = document.getElementById('win-best');
+      if (score > prev) {
+        localStorage.setItem(key, String(score));
+        el.innerHTML = prev > 0 ? '⭐ NEW BEST! ⭐' : '';
+        el.style.color = '#ffd84d';
+      } else {
+        el.innerHTML = prev > 0 ? 'Best: ' + prev : '';
+        el.style.color = '';
+      }
+    } catch (e) {}
+    document.getElementById('win').classList.remove('hidden');
+  }
+
+  // ---- audio ---------------------------------------------------------
+  let actx = null;
+  function blip(freq, dur, delay) { try { if (!actx) actx = new (window.AudioContext || window.webkitAudioContext)();
+    const t0 = actx.currentTime + (delay || 0); const o = actx.createOscillator(), g = actx.createGain(); o.type = 'triangle'; o.frequency.value = freq;
+    g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(0.12, t0 + 0.01); g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+    o.connect(g); g.connect(actx.destination); o.start(t0); o.stop(t0 + dur + 0.02); } catch (e) {} }
+
+  // ---- layout + drawing ----------------------------------------------
+  let W = 0, H = 0, dpr = 1, cell = 0, ox = 0, oy = 0;
+  function layout() {
+    dpr = Math.min(window.devicePixelRatio || 1, 2);
+    W = window.innerWidth; H = window.innerHeight;
+    canvas.style.width = W + 'px'; canvas.style.height = H + 'px';
+    canvas.width = Math.floor(W * dpr); canvas.height = Math.floor(H * dpr); ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    cell = Math.floor(Math.min((W - 32) / COLS, (H - 150) / ROWS));
+    ox = (W - cell * COLS) / 2; oy = (H - cell * ROWS) / 2;
+  }
+  window.addEventListener('resize', layout); layout();
+
+  function lerpCell(prev, cur, f) {
+    // handle wrap: if jumped across the board, snap (don't draw a long streak)
+    let px = prev.x, py = prev.y;
+    if (Math.abs(cur.x - prev.x) > 1) px = cur.x;
+    if (Math.abs(cur.y - prev.y) > 1) py = cur.y;
+    return { x: px + (cur.x - px) * f, y: py + (cur.y - py) * f };
+  }
+
+  function easeOutBack(t) { const c1 = 1.70158, c3 = c1 + 1; return 1 + c3 * Math.pow(t - 1, 3) + c1 * Math.pow(t - 1, 2); }
+
+  // Stroke the serpent as a polyline, but break + run to the board edges wherever
+  // two consecutive cells wrapped across a seam, so the body never streaks across
+  // the whole board (the old single-polyline bug in Cozy wrap mode).
+  function strokeBody(pts, cells, width, color) {
+    ctx.strokeStyle = color; ctx.lineWidth = width;
+    const Lx = ox, Rx = ox + COLS * cell, Ty = oy, By = oy + ROWS * cell;
+    ctx.beginPath(); ctx.moveTo(pts[0].x, pts[0].y);
+    for (let i = 1; i < pts.length; i++) {
+      const a = cells[i - 1], b = cells[i], pa = pts[i - 1], pb = pts[i];
+      if (Math.abs(a.x - b.x) > 1) {            // wrapped across a left/right wall
+        if (a.x > b.x) { ctx.lineTo(Rx, pa.y); ctx.moveTo(Lx, pb.y); }
+        else { ctx.lineTo(Lx, pa.y); ctx.moveTo(Rx, pb.y); }
+        ctx.lineTo(pb.x, pb.y);
+      } else if (Math.abs(a.y - b.y) > 1) {     // wrapped across a top/bottom wall
+        if (a.y > b.y) { ctx.lineTo(pa.x, By); ctx.moveTo(pb.x, Ty); }
+        else { ctx.lineTo(pa.x, Ty); ctx.moveTo(pb.x, By); }
+        ctx.lineTo(pb.x, pb.y);
+      } else {
+        ctx.lineTo(pb.x, pb.y);
+      }
+    }
+    ctx.stroke();
+  }
+
+  function drawStar(cx, cy, r, rot) {
+    ctx.save(); ctx.translate(cx, cy); ctx.rotate(rot || 0); ctx.beginPath();
+    for (let i = 0; i < 10; i++) { const rad = (i % 2 === 0) ? r : r * 0.45; const a = Math.PI / 5 * i - Math.PI / 2; ctx.lineTo(Math.cos(a) * rad, Math.sin(a) * rad); }
+    ctx.closePath(); ctx.fillStyle = '#ffd84d'; ctx.fill(); ctx.lineWidth = r * 0.16; ctx.strokeStyle = '#e9a93a'; ctx.stroke(); ctx.restore();
+  }
+
+  let blink = 0;
+  function draw(dt) {
+    blink += dt;
+    ctx.clearRect(0, 0, W, H);
+    // garden field
+    ctx.fillStyle = '#2f4a34'; ctx.fillRect(0, 0, W, H);
+    // playfield with subtle checker
+    for (let y = 0; y < ROWS; y++) for (let x = 0; x < COLS; x++) {
+      ctx.fillStyle = (x + y) % 2 ? '#6aa45c' : '#74ad64';
+      ctx.fillRect(ox + x * cell, oy + y * cell, cell, cell);
+    }
+    // border frame (shows where the walls are)
+    ctx.lineWidth = Math.max(3, cell * 0.12);
+    ctx.strokeStyle = mode === 'classic' ? '#c75a4a' : '#9ad08a';
+    ctx.strokeRect(ox - ctx.lineWidth / 2, oy - ctx.lineWidth / 2, cell * COLS + ctx.lineWidth, cell * ROWS + ctx.lineWidth);
+
+    if (!snake.length) return;
+    const f = over ? 1 : Math.min(1, moveAcc / interval);
+
+    // current berry (gold star): pops in with a little overshoot, then gently pulses
+    if (berryAppear > 0) berryAppear = Math.max(0, berryAppear - dt);
+    const appearScale = berryAppear > 0 ? easeOutBack(1 - berryAppear / BERRY_APPEAR) : 1;
+    const bx = ox + (berry.x + 0.5) * cell, by = oy + (berry.y + 0.5) * cell;
+    drawStar(bx, by, cell * 0.36 * (1 + Math.sin(blink * 4) * 0.06) * appearScale, blink * 0.6);
+
+    // serpent body as connected rounded segments (wrap-aware: no across-board streak)
+    const pts = snake.map((c, i) => { const lc = lerpCell(prevSnake[i] || c, c, f); return { x: ox + (lc.x + 0.5) * cell, y: oy + (lc.y + 0.5) * cell }; });
+    ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+    strokeBody(pts, snake, cell * 0.82, '#3f9e4f');
+    strokeBody(pts, snake, cell * 0.52, '#52b863');
+    // head
+    const h = pts[0]; const hr = cell * 0.46;
+    ctx.fillStyle = '#46a657'; ctx.beginPath(); ctx.arc(h.x, h.y, hr, 0, 7); ctx.fill();
+    // eyes (look in travel direction)
+    const ex = dir.x * hr * 0.42, ey = dir.y * hr * 0.42;
+    const perpx = -dir.y, perpy = dir.x;
+    for (const s of [-1, 1]) {
+      const eX = h.x + ex + perpx * hr * 0.4 * s, eY = h.y + ey + perpy * hr * 0.4 * s;
+      ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(eX, eY, hr * 0.28, 0, 7); ctx.fill();
+      ctx.fillStyle = '#1c2a1e'; ctx.beginPath(); ctx.arc(eX + dir.x * hr * 0.1, eY + dir.y * hr * 0.1, hr * 0.15, 0, 7); ctx.fill();
+    }
+
+    // eaten-berry bursts (drawn on top of the serpent): bright core flash + expanding ring + flying sparkles
+    for (let i = eatFx.length - 1; i >= 0; i--) {
+      const fx = eatFx[i]; fx.t += dt; const p = fx.t / EAT_FX_DUR;
+      if (p >= 1) { eatFx.splice(i, 1); continue; }
+      const cx = ox + (fx.x + 0.5) * cell, cy = oy + (fx.y + 0.5) * cell;
+      ctx.save();
+      const cf = Math.max(0, 1 - p / 0.35);
+      if (cf > 0) { ctx.globalAlpha = cf; ctx.fillStyle = '#fffbe6'; ctx.beginPath(); ctx.arc(cx, cy, cell * 0.30 * (0.7 + 0.5 * p), 0, 7); ctx.fill(); }
+      ctx.globalAlpha = 1 - p;
+      ctx.strokeStyle = '#ffe066'; ctx.lineWidth = Math.max(1.5, cell * 0.12 * (1 - p));
+      ctx.beginPath(); ctx.arc(cx, cy, cell * (0.24 + 0.62 * p), 0, 7); ctx.stroke();
+      ctx.fillStyle = '#fff3b0';
+      for (let k = 0; k < 7; k++) { const a = (k / 7) * Math.PI * 2 + p; const d = cell * (0.14 + 0.78 * p);
+        ctx.beginPath(); ctx.arc(cx + Math.cos(a) * d, cy + Math.sin(a) * d, Math.max(0.8, cell * 0.11 * (1 - p)), 0, 7); ctx.fill(); }
+      ctx.restore();
+    }
+  }
+
+  // ---- HUD / flow ----------------------------------------------------
+  function updateHud() { document.getElementById('hud-berries').textContent = score; document.getElementById('hud-len').textContent = snake.length; }
+  function showGoalBanner() { const b = document.getElementById('goal-banner'); b.classList.add('show'); setTimeout(() => b.classList.remove('show'), 2400); }
+
+  function startGame() { window.KiddoMetrics?.start("default");
+    reset((Math.random() * 1e9) >>> 0); started = true; over = false;
+    document.getElementById('title').classList.add('hidden'); document.getElementById('win').classList.add('hidden');
+    document.getElementById('hud').classList.add('on'); document.getElementById('home-btn').classList.add('on');
+    updateHud(); showGoalBanner();
+  }
+  function goHome() { window.KiddoMetrics?.leave();
+    started = false; over = false;
+    document.getElementById('hud').classList.remove('on'); document.getElementById('home-btn').classList.remove('on');
+    document.getElementById('win').classList.add('hidden'); document.getElementById('title').classList.remove('hidden');
+  }
+
+  // ---- input ---------------------------------------------------------
+  addEventListener('keydown', e => {
+    const k = e.key;
+    if (k === 'ArrowUp' || k === 'w') setDir(0, -1);
+    else if (k === 'ArrowDown' || k === 's') setDir(0, 1);
+    else if (k === 'ArrowLeft' || k === 'a') setDir(-1, 0);
+    else if (k === 'ArrowRight' || k === 'd') setDir(1, 0);
+    if (k.startsWith('Arrow')) e.preventDefault();
+  });
+  let touchStart = null;
+  canvas.addEventListener('touchstart', e => { const t = e.touches[0]; touchStart = { x: t.clientX, y: t.clientY }; }, { passive: true });
+  canvas.addEventListener('touchmove', e => {
+    if (!touchStart) return; const t = e.touches[0]; const dx = t.clientX - touchStart.x, dy = t.clientY - touchStart.y;
+    if (Math.hypot(dx, dy) < 24) return;
+    if (Math.abs(dx) > Math.abs(dy)) setDir(dx > 0 ? 1 : -1, 0); else setDir(0, dy > 0 ? 1 : -1);
+    touchStart = { x: t.clientX, y: t.clientY };
+  }, { passive: true });
+
+  const modes = document.querySelectorAll('.diff');
+  modes.forEach(button => button.addEventListener('click', () => {
+    mode = button.dataset.mode;
+    modes.forEach(choice => {
+      const selected = choice === button;
+      choice.classList.toggle('sel', selected);
+      choice.setAttribute('aria-pressed', String(selected));
+    });
+  }));
+  document.getElementById('start-btn').addEventListener('click', startGame);
+  document.getElementById('again-btn').addEventListener('click', startGame);
+  document.getElementById('home-btn').addEventListener('click', goHome);
+  document.getElementById('win-home-btn').addEventListener('click', goHome);
+
+  // ---- main loop -----------------------------------------------------
+  let lastT = 0;
+  function tick(now) { const dt = lastT ? Math.min((now - lastT) / 1000, 0.05) : 0; lastT = now; update(dt); draw(dt); requestAnimationFrame(tick); }
+  requestAnimationFrame(tick);
+
+  // ---- debug hooks (headless evals) ---------------------------------
+  window._bs = {
+    get state() { return { started, over, score, length: snake.length, mode, dir: { ...dir },
+      head: snake[0] ? { ...snake[0] } : null, berry: { ...berry }, cols: COLS, rows: ROWS, interval }; },
+    COLS, ROWS, seed,
+    setMode(m) { mode = m; },
+    forceStart(m, sd) { if (m) mode = m; reset(sd); started = true; over = false;
+      document.getElementById('title').classList.add('hidden'); document.getElementById('win').classList.add('hidden');
+      document.getElementById('hud').classList.add('on'); document.getElementById('home-btn').classList.add('on'); updateHud(); },
+    goHome,
+    setDir,                       // queue a turn (same as a key press)
+    stepMove,                     // advance exactly one logical cell (headless)
+    step(dt) { update(dt); },     // advance by dt (timed moves), for completeness
+    snakeCells() { return snake.map(c => ({ ...c })); },
+    render() { draw(0); },        // draw one frame (for strobe/visual evals)
+    sample() { const sw=32,sh=18; const t=document.createElement('canvas'); t.width=sw; t.height=sh; const tc=t.getContext('2d'); tc.drawImage(canvas,0,0,sw,sh); const d=tc.getImageData(0,0,sw,sh).data; let s=0; for(let i=0;i<d.length;i+=4) s+=0.2126*d[i]+0.7152*d[i+1]+0.0722*d[i+2]; return s/(sw*sh)/255; },
+    // freeze + set an exact scene for deterministic screenshots (scenario setup)
+    setScene(s) { started = !!s.play; over = false;   // play:true keeps it live for headless logic tests; default frozen for screenshots
+      if (s.snake) snake = s.snake.map(c => ({ ...c }));
+      prevSnake = (s.prev || s.snake || snake).map(c => ({ ...c }));
+      moveAcc = (s.acc != null ? s.acc : 0);
+      if (s.dir) { dir = { ...s.dir }; nextDir = { ...s.dir }; dirQueue = []; }
+      if (s.berry) berry = { ...s.berry };
+      if (s.eatFx) eatFx = s.eatFx.map(e => ({ ...e }));
+      if (s.berryAppear != null) berryAppear = s.berryAppear;
+      if (s.interval != null) interval = s.interval; },
+    winVisible() { return !document.getElementById('win').classList.contains('hidden'); },
+  };
+})();
+</script>
+
+<script>try{GH.ready()}catch(e){}</script>
+</body>
+</html>

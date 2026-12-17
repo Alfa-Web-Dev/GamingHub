@@ -1,0 +1,295 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<script src="../_shared/gh.js"></script><script src="../_shared/kidshim.js"></script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Berry Slice</title>
+
+<style>
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #2a1430;
+    font-family: "Trebuchet MS","Segoe UI",system-ui,sans-serif; color: #fff; user-select: none; -webkit-user-select: none; touch-action: none; }
+  #wrap { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; }
+  canvas { display: block; }
+
+  #hud { position: fixed; top: 14px; left: 14px; right: 14px; z-index: 10; display: none; justify-content: space-between; pointer-events: none; }
+  #hud.on { display: flex; }
+  .card { background: rgba(42,20,48,0.85); border-radius: 16px; padding: 10px 18px; font-weight: 800; line-height: 1.2; box-shadow: 0 4px 14px rgba(0,0,0,0.25); }
+  .card .label { font-size: 11px; letter-spacing: 1.5px; opacity: 0.8; }
+  .card .val { font-size: 26px; } #score-card .val { color: #ffd84d; } #life-card .val { color: #ff8ab0; letter-spacing: 2px; }
+
+  #home-btn { position: fixed; bottom: 14px; left: 50%; transform: translateX(-50%); z-index: 20; display: none; height: 42px; padding: 0 20px; border-radius: 14px; line-height: 42px; border: 2px solid rgba(255,255,255,0.4); background: rgba(42,20,48,0.85); color: #fff; font-size: 17px; font-weight: 800; cursor: pointer; }
+  #home-btn.on { display: block; } #home-btn:active { transform: translateX(-50%) scale(0.95); }
+
+  .overlay { position: fixed; inset: 0; z-index: 30; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 24px; background: linear-gradient(160deg, rgba(46,22,52,0.96), rgba(34,18,44,0.96)); }
+  .overlay.hidden { display: none; }
+  .eyebrow { letter-spacing: 4px; font-weight: 800; color: #ff9ad0; font-size: 14px; }
+  h1 { font-size: clamp(38px,8.5vw,78px); margin: 6px 0; font-weight: 900; background: linear-gradient(90deg,#ff8ab0,#ffd23a,#7ad06a); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .blurb { max-width: 540px; font-size: 18px; line-height: 1.5; opacity: 0.92; }
+  .steps { display: flex; gap: 18px; margin: 18px 0 4px; flex-wrap: wrap; justify-content: center; }
+  .step { background: rgba(42,20,48,0.7); border-radius: 18px; padding: 12px 20px; display: flex; align-items: center; gap: 10px; font-size: 20px; font-weight: 800; }
+  .step .ic { font-size: 34px; }
+  .diffs { display: flex; gap: 12px; margin: 10px 0 4px; flex-wrap: wrap; justify-content: center; }
+  .diff { background: rgba(42,20,48,0.6); border: 2px solid rgba(255,255,255,0.18); border-radius: 16px; padding: 12px 22px; font-weight: 800; cursor: pointer; }
+  .diff .sub { font-size: 11px; opacity: 0.7; font-weight: 600; }
+  .diff.sel { border-color: #ff9ad0; box-shadow: 0 0 16px rgba(255,154,208,0.6); }
+  button.big { margin-top: 16px; padding: 15px 44px; border: none; border-radius: 999px; background: linear-gradient(180deg,#ff9ec0,#e85a90); color: #3a0e22; font-size: 23px; font-weight: 900; letter-spacing: 1px; cursor: pointer; box-shadow: 0 6px 0 #b83a6a; }
+  button.big:active { transform: translateY(4px); box-shadow: 0 2px 0 #b83a6a; }
+  button.big.alt { background: linear-gradient(180deg,#9fb6c8,#6f8aa0); box-shadow: 0 6px 0 #4a6072; margin-top: 12px; color:#fff; }
+  #win-big { font-size: 56px; font-weight: 900; color: #ffd84d; margin: 4px 0; } #win-msg { font-size: 20px; font-weight: 800; }
+
+  #goal-banner { position: fixed; left: 0; right: 0; top: 24%; z-index: 25; display: flex; justify-content: center; opacity: 0; transition: opacity 0.4s; pointer-events: none; }
+  #goal-banner.show { opacity: 1; } #goal-banner .step { font-size: 26px; } #goal-banner .step .ic { font-size: 44px; }
+</style>
+
+
+<noscript><style>
+  #title .diffs, #start-btn { display: none; }
+</style></noscript>
+<style>
+  /* Keep Start in place with or without the navigation script. */
+  #title.overlay { justify-content: safe center; overflow-y: auto; touch-action: pan-y; }
+  #title > * { flex-shrink: 0; }
+  .start-row { display: contents; }
+  .start-row > #start-btn { flex-shrink: 0; min-height: 44px; }
+  #title .diff { color: inherit; font-family: inherit; font-size: inherit; }
+  #title .diff .sub { display: block; }
+  #title .diff:focus-visible { outline: 3px solid currentColor; outline-offset: 3px; }
+  @media (max-height: 760px) {
+    #title { padding: 10px 12px; }
+    #title h1 { font-size: 30px; margin: 4px 0; }
+    #title .blurb { font-size: 16px; line-height: 1.3; margin: 4px 0; }
+    #title .steps { order: 1; gap: 6px; margin: 12px 0 4px; }
+    #title .step { padding: 5px 8px; font-size: 15px; }
+    #title .diffs { margin: 6px 0; gap: 6px; }
+    #title .diff { min-height: 44px; padding: 6px 10px; }
+  }
+  @media (max-height: 450px) {
+    #title .eyebrow { display: none; }
+    #title h1 { font-size: 26px; }
+    #title #start-btn { padding-block: 8px; margin-top: 6px; }
+  }
+</style>
+
+</head>
+<body>
+<div id="wrap"><canvas id="c"></canvas></div>
+
+<div id="hud">
+  <div class="card" id="score-card"><div class="label">★ SLICED</div><div class="val" id="hud-score">0</div></div>
+  <div class="card" id="life-card"><div class="label">LIVES</div><div class="val" id="hud-lives">&#9829;&#9829;&#9829;</div></div>
+</div>
+<button id="home-btn">🏠 MENU</button>
+<div id="goal-banner"><div class="step"><span class="ic">🍓</span><span>Swipe to slice the berries!</span></div></div>
+
+<div class="overlay" id="title">
+  <div class="eyebrow">THE ORCHARD TOSS</div>
+  <h1>BERRY SLICE</h1>
+  <p class="blurb">Berries are flying! Swipe across them to slice them up and score. But watch out, do not slice the spiky burrs!</p>
+  <div class="steps">
+    <div class="step"><span class="ic">✋</span><span>Swipe across berries</span></div>
+    <div class="step"><span class="ic">💥</span><span>Avoid the spiky burrs</span></div>
+  </div>
+  <div class="diffs" role="group" aria-label="Choose a difficulty">
+    <button type="button" class="diff sel" data-mode="gentle" aria-pressed="true">BREEZY<span class="sub">slow toss</span></button>
+    <button type="button" class="diff" data-mode="brave" aria-pressed="false">FLURRY<span class="sub">fast, more burrs</span></button>
+  </div>
+  <noscript><p class="blurb">Turn on JavaScript and reload to slice the flying berries.</p></noscript>
+  <div class="start-row">
+    <button class="big" id="start-btn">▶ START</button>
+  </div>
+
+  
+</div>
+
+<div class="overlay hidden" id="win">
+  <div class="eyebrow" id="win-title">JUICY!</div>
+  <div id="win-big">0</div>
+  <div id="win-msg">berries sliced</div>
+  <div id="win-best" style="font-size:18px;font-weight:800;margin:6px 0 2px;opacity:0.9;"></div>
+  <button class="big" id="again-btn">PLAY AGAIN</button>
+  <button class="big alt" id="win-home-btn">🏠 MENU</button>
+</div>
+
+<script>
+// =====================================================================
+// Berry Slice  (single file, no deps): the Fruit Ninja mechanic re-skinned
+// to slicing tossed berries (avoid spiky burrs). Forgiving for kids: only
+// burrs cost a life, missed berries are free. Fully evaluable via window._bz.
+// =====================================================================
+(function () {
+  const canvas = document.getElementById('c'); const ctx = canvas.getContext('2d');
+
+  const PW = 480, PH = 600, R = 26, BLADE = 8;
+  const G = 760;                              // gravity
+  const BERRY = ['#ff6a8a','#c83a6a','#7a4aff','#ff9a52','#ffd23a'];
+
+  const MODES = {
+    gentle: { every: 1.05, batch: [1,2], up: [560,660], bomb: 0.07 },
+    brave:  { every: 0.72, batch: [1,3], up: [600,720], bomb: 0.15 },
+  };
+  let chosenMode='gentle', cfg=MODES.gentle;
+
+  // ---- seeded RNG ----------------------------------------------------
+  let _seed=29; function srand(){ _seed=(_seed*1664525+1013904223)>>>0; return _seed/4294967296; } function seed(s){ _seed=(s>>>0)||1; }
+  const rr2=(a,b)=>a+srand()*(b-a);
+
+  // ---- state ---------------------------------------------------------
+  let started=false, over=false, score=0, lives=3, best=0;
+  let objs=[], halves=[], splats=[], trail=[], spawnAcc=0, combo=0, comboT=0;
+
+  function reset(mode, sd){ if(mode) chosenMode=mode; cfg=MODES[chosenMode]||MODES.gentle; if(sd!=null) seed(sd);
+    // Session best continues from the stored record for this mode.
+    try { best = parseInt(localStorage.getItem('bz_best_' + chosenMode) || '0', 10); } catch (e) { best = 0; }
+    objs=[]; halves=[]; splats=[]; trail=[]; score=0; lives=3; over=false; spawnAcc=0; combo=0; comboT=0; }
+
+  function spawnBatch(){ const n = (rr2(cfg.batch[0], cfg.batch[1]+1))|0 || 1;
+    for(let i=0;i<n;i++){ const bomb = srand() < cfg.bomb; const x = rr2(PW*0.18, PW*0.82);
+      const up = rr2(cfg.up[0], cfg.up[1]); const vx = rr2(-90,90);
+      objs.push({ x, y: PH+R, vx, vy: -up, type: bomb?'bomb':'berry', col: BERRY[(srand()*BERRY.length)|0], rot: srand()*7, vr: rr2(-3,3), sliced:false }); } }
+
+  // ---- slice a segment (live + headless) ---------------------------
+  function distToSeg(px,py, x1,y1,x2,y2){ const dx=x2-x1, dy=y2-y1; const L=dx*dx+dy*dy; if(L<1e-6) return Math.hypot(px-x1,py-y1);
+    let t=((px-x1)*dx+(py-y1)*dy)/L; t=Math.max(0,Math.min(1,t)); return Math.hypot(px-(x1+t*dx), py-(y1+t*dy)); }
+  function slice(x1,y1,x2,y2){ if(!started||over) return 0; let n=0, hitBomb=false;
+    for(const o of objs){ if(o.sliced) continue; if(distToSeg(o.x,o.y, x1,y1,x2,y2) < R+BLADE){
+      o.sliced=true; if(o.type==='bomb'){ hitBomb=true; splats.push({x:o.x,y:o.y,t:0,bomb:true}); }
+      else { n++; score++; window.KiddoMetrics?.progress?.(); const ang=Math.atan2(y2-y1,x2-x1); makeHalves(o, ang); splats.push({x:o.x,y:o.y,t:0,col:o.col}); } } }
+    if(n>0){ combo+=n; comboT=0.5; blip(560+score*3,0.05); updateHud(); }
+    if(hitBomb){ window.KiddoMetrics?.setback?.("hazard"); lives--; updateHud(); blip(150,0.2); if(lives<=0) endGame(); }
+    objs=objs.filter(o=>!o.sliced);   // sliced berries become halves; sliced burrs just vanish
+    return n; }
+  function makeHalves(o, ang){ for(const s of [-1,1]){ halves.push({ x:o.x, y:o.y, vx:o.vx + Math.cos(ang+Math.PI/2)*s*90, vy:o.vy*0.6 - 40, rot:o.rot, vr:s*4, col:o.col, side:s, t:0 }); } }
+
+  // ---- per-frame update --------------------------------------------
+  function update(dt){
+    if(!started||over) return;
+    spawnAcc += dt; if(spawnAcc >= cfg.every){ spawnAcc=0; spawnBatch(); }
+    for(const o of objs){ o.vy += G*dt; o.x += o.vx*dt; o.y += o.vy*dt; o.rot += o.vr*dt; }
+    objs = objs.filter(o => o.y < PH + R*2);   // missed berries just fall away (free)
+    for(const h of halves){ h.vy += G*dt; h.x += h.vx*dt; h.y += h.vy*dt; h.rot += h.vr*dt; h.t+=dt; }
+    halves = halves.filter(h => h.y < PH + R*2 && h.t < 2);
+    for(let i=splats.length-1;i>=0;i--){ splats[i].t+=dt; if(splats[i].t>0.4) splats.splice(i,1); }
+    if(comboT>0){ comboT-=dt; if(comboT<=0) combo=0; }
+    for(let i=trail.length-1;i>=0;i--){ trail[i].t+=dt; if(trail[i].t>0.16) trail.splice(i,1); }
+  }
+
+  function endGame(){ window.KiddoMetrics?.end("loss");  over=true; started=false; blip(170,0.2);
+    document.getElementById('hud').classList.remove('on'); document.getElementById('home-btn').classList.remove('on');
+    document.getElementById('win-title').textContent = score>=30?'BERRY MASTER!' : score>=12?'JUICY!' : 'OOPS!';
+    document.getElementById('win-big').textContent=score; document.getElementById('win-msg').textContent='berries sliced';
+    // Persistent best per mode.
+    try {
+      const key = 'bz_best_' + chosenMode;
+      const prev = parseInt(localStorage.getItem(key) || '0', 10);
+      const el = document.getElementById('win-best');
+      if (score > prev) {
+        localStorage.setItem(key, String(score));
+        el.innerHTML = prev > 0 ? '⭐ NEW BEST! ⭐' : '';
+        el.style.color = '#ffd84d';
+      } else {
+        el.innerHTML = prev > 0 ? 'Best: ' + prev : '';
+        el.style.color = '';
+      }
+    } catch (e) {}
+    best = Math.max(best, score);
+    document.getElementById('win').classList.remove('hidden'); }
+
+  // ---- audio ---------------------------------------------------------
+  let actx=null; function blip(f,d){ try{ if(!actx) actx=new (window.AudioContext||window.webkitAudioContext)(); const t0=actx.currentTime; const o=actx.createOscillator(),g=actx.createGain(); o.type='triangle'; o.frequency.value=f; g.gain.setValueAtTime(0.0001,t0); g.gain.exponentialRampToValueAtTime(0.09,t0+0.01); g.gain.exponentialRampToValueAtTime(0.0001,t0+d); o.connect(g); g.connect(actx.destination); o.start(t0); o.stop(t0+d+0.02);}catch(e){} }
+
+  // ---- layout + drawing ----------------------------------------------
+  let VW=0, VH=0, dpr=1, scale=1, offX=0, offY=0;
+  function layout(){ dpr=Math.min(window.devicePixelRatio||1,2); VW=window.innerWidth; VH=window.innerHeight;
+    canvas.style.width=VW+'px'; canvas.style.height=VH+'px'; canvas.width=Math.floor(VW*dpr); canvas.height=Math.floor(VH*dpr); ctx.setTransform(dpr,0,0,dpr,0,0);
+    scale=Math.min((VW-20)/PW,(VH-150)/PH); offX=(VW-PW*scale)/2; offY=(VH-PH*scale)/2; }
+  window.addEventListener('resize', layout);
+  const sx=x=>offX+x*scale, sy=y=>offY+y*scale, S=v=>v*scale;
+
+  function drawBerry(x,y,r,col,rot){ ctx.save(); ctx.translate(sx(x),sy(y)); ctx.rotate(rot);
+    ctx.fillStyle=col; ctx.beginPath(); ctx.ellipse(0,0,S(r),S(r*0.92),0,0,7); ctx.fill();
+    ctx.fillStyle='rgba(255,255,255,0.28)'; ctx.beginPath(); ctx.arc(-S(r*0.3),-S(r*0.35),S(r*0.28),0,7); ctx.fill();
+    ctx.fillStyle='#3f9e4f'; for(let i=0;i<3;i++){ ctx.save(); ctx.rotate(i*0.5-0.5); ctx.beginPath(); ctx.ellipse(0,-S(r*0.95),S(r*0.18),S(r*0.36),0,0,7); ctx.fill(); ctx.restore(); } ctx.restore(); }
+  function drawBurr(x,y,r,rot){ ctx.save(); ctx.translate(sx(x),sy(y)); ctx.rotate(rot);
+    ctx.fillStyle='#4a3a2a'; for(let i=0;i<10;i++){ const a=i/10*Math.PI*2; ctx.beginPath(); ctx.moveTo(Math.cos(a)*S(r),Math.sin(a)*S(r)); ctx.lineTo(Math.cos(a+0.31)*S(r*1.4),Math.sin(a+0.31)*S(r*1.4)); ctx.lineTo(Math.cos(a+0.63)*S(r),Math.sin(a+0.63)*S(r)); ctx.closePath(); ctx.fill(); }
+    ctx.fillStyle='#5a4634'; ctx.beginPath(); ctx.arc(0,0,S(r*0.85),0,7); ctx.fill(); ctx.fillStyle='#2a1f14'; ctx.beginPath(); ctx.arc(-S(r*0.2),-S(r*0.2),S(r*0.12),0,7); ctx.arc(S(r*0.2),-S(r*0.2),S(r*0.12),0,7); ctx.fill(); ctx.restore(); }
+
+  function draw(dt){
+    const g=ctx.createLinearGradient(0,0,0,VH); g.addColorStop(0,'#3a1f44'); g.addColorStop(1,'#54306a'); ctx.fillStyle=g; ctx.fillRect(0,0,VW,VH);
+    ctx.save(); ctx.beginPath(); ctx.rect(offX, sy(0), PW*scale, PH*scale); ctx.clip();
+    for(const s of splats){ const k=s.t/0.4; ctx.save(); ctx.globalAlpha=1-k; ctx.fillStyle=s.bomb?'#ffae5a':(s.col||'#ff6a8a');
+      for(let i=0;i<8;i++){ const a=i/8*Math.PI*2; const d=S((s.bomb?30:22)*(0.3+k)); ctx.beginPath(); ctx.arc(sx(s.x)+Math.cos(a)*d, sy(s.y)+Math.sin(a)*d, Math.max(1,S(6)*(1-k)),0,7); ctx.fill(); } ctx.restore(); }
+    for(const h of halves){ ctx.save(); ctx.translate(sx(h.x),sy(h.y)); ctx.rotate(h.rot); ctx.fillStyle=h.col; ctx.beginPath(); ctx.arc(0,0,S(R),h.side>0?-Math.PI/2:Math.PI/2, h.side>0?Math.PI/2:Math.PI*1.5); ctx.closePath(); ctx.fill(); ctx.fillStyle='rgba(255,255,255,0.2)'; ctx.beginPath(); ctx.arc(0,0,S(R*0.5),0,7); ctx.fill(); ctx.restore(); }
+    for(const o of objs){ if(o.type==='bomb') drawBurr(o.x,o.y,R,o.rot); else drawBerry(o.x,o.y,R,o.col,o.rot); }
+    // blade trail
+    if(trail.length>1){ ctx.strokeStyle='rgba(255,255,255,0.7)'; ctx.lineCap='round'; ctx.lineJoin='round';
+      for(let i=1;i<trail.length;i++){ ctx.lineWidth=S(BLADE)*(i/trail.length); ctx.beginPath(); ctx.moveTo(sx(trail[i-1].x),sy(trail[i-1].y)); ctx.lineTo(sx(trail[i].x),sy(trail[i].y)); ctx.stroke(); } }
+    // combo text
+    if(combo>=3 && comboT>0){ ctx.fillStyle='rgba(255,224,106,'+Math.min(1,comboT*3)+')'; ctx.font='900 '+S(34)+'px "Trebuchet MS",sans-serif'; ctx.textAlign='center'; ctx.fillText(combo+' COMBO!', VW/2, sy(PH*0.4)); }
+    ctx.restore();
+  }
+
+  // ---- HUD / flow ----------------------------------------------------
+  function updateHud(){ document.getElementById('hud-score').textContent=score; document.getElementById('hud-lives').textContent='♥'.repeat(Math.max(0,lives))||'-'; }
+  function showGoalBanner(){ const b=document.getElementById('goal-banner'); b.classList.add('show'); setTimeout(()=>b.classList.remove('show'),2200); }
+  function startGame(){ window.KiddoMetrics?.start(chosenMode);  reset(chosenMode, (Math.random()*1e9)>>>0); started=true; layout();
+    document.getElementById('title').classList.add('hidden'); document.getElementById('win').classList.add('hidden');
+    document.getElementById('hud').classList.add('on'); document.getElementById('home-btn').classList.add('on'); updateHud(); showGoalBanner(); }
+  function goHome(){ window.KiddoMetrics?.leave();  started=false; over=false; document.getElementById('hud').classList.remove('on'); document.getElementById('home-btn').classList.remove('on'); document.getElementById('win').classList.add('hidden'); document.getElementById('title').classList.remove('hidden'); }
+
+  // ---- input (swipe = slice) ----------------------------------------
+  let lastP=null;
+  function pt(clientX,clientY){ return { x:(clientX-offX)/scale, y:(clientY-offY)/scale }; }
+  function moveTo(clientX,clientY){ if(!started||over) return; const p=pt(clientX,clientY); trail.push({x:p.x,y:p.y,t:0}); if(trail.length>10) trail.shift();
+    if(lastP){ slice(lastP.x,lastP.y,p.x,p.y); } lastP=p; }
+  canvas.addEventListener('mousemove', e=>{ if(e.buttons&1) moveTo(e.clientX,e.clientY); else lastP=null; });
+  canvas.addEventListener('mousedown', e=>{ lastP=pt(e.clientX,e.clientY); });
+  canvas.addEventListener('mouseup', ()=>{ lastP=null; });
+  canvas.addEventListener('touchstart', e=>{ const t=e.touches[0]; lastP=pt(t.clientX,t.clientY); }, {passive:true});
+  canvas.addEventListener('touchmove', e=>{ e.preventDefault(); const t=e.touches[0]; moveTo(t.clientX,t.clientY); }, {passive:false});
+  canvas.addEventListener('touchend', ()=>{ lastP=null; }, {passive:true});
+  const difficulties = document.querySelectorAll('#title .diff');
+  difficulties.forEach(button => button.addEventListener('click', () => {
+    chosenMode = button.dataset.mode;
+    difficulties.forEach(choice => {
+      choice.classList.toggle('sel', choice === button);
+      choice.setAttribute('aria-pressed', String(choice === button));
+    });
+  }));
+  document.getElementById('start-btn').addEventListener('click', startGame);
+  document.getElementById('again-btn').addEventListener('click', startGame);
+  document.getElementById('home-btn').addEventListener('click', goHome);
+  document.getElementById('win-home-btn').addEventListener('click', goHome);
+
+  // ---- main loop -----------------------------------------------------
+  let lastT=0; function tick(now){ const dt=lastT?Math.min((now-lastT)/1000,0.05):0; lastT=now; update(dt); draw(dt); requestAnimationFrame(tick); }
+  layout(); requestAnimationFrame(tick);
+
+  // ---- reference "ideal" controller ---------------------------------
+  // slice the topmost unsliced berry whose slice segment does NOT cross a burr.
+  function suggestSlice(){ let best=null, by=1e9;
+    for(const o of objs){ if(o.sliced||o.type!=='berry') continue; if(o.y > PH-20) continue; if(o.y<by){ by=o.y; best=o; } }
+    if(!best) return null;
+    const x1=best.x-R*0.9, y1=best.y, x2=best.x+R*0.9, y2=best.y;
+    for(const o of objs){ if(o.type==='bomb' && distToSeg(o.x,o.y,x1,y1,x2,y2)<R+BLADE) return null; }   // would hit a burr
+    return { x1,y1,x2,y2 }; }
+
+  // ---- debug hooks (headless evals) ---------------------------------
+  window._bz = {
+    get state(){ return { started, over, score, lives, best, mode:chosenMode, objects:objs.length, PW, PH }; },
+    seed, setMode(m){ chosenMode=m; },
+    forceStart(m, sd){ reset(m, sd); started=true; layout(); document.getElementById('title').classList.add('hidden'); document.getElementById('win').classList.add('hidden'); document.getElementById('hud').classList.add('on'); document.getElementById('home-btn').classList.add('on'); updateHud(); },
+    goHome, slice, step(dt){ update(dt); }, freeze(){ started=false; over=false; },
+    objectsData(){ return objs.map(o=>({ x:+o.x.toFixed(1), y:+o.y.toFixed(1), type:o.type })); },
+    suggestSlice,
+    render(){ draw(0); },
+    sample(){ const sw=32,sh=18; const t=document.createElement('canvas'); t.width=sw; t.height=sh; const tc=t.getContext('2d'); tc.drawImage(canvas,0,0,sw,sh); const d=tc.getImageData(0,0,sw,sh).data; let s=0; for(let i=0;i<d.length;i+=4) s+=0.2126*d[i]+0.7152*d[i+1]+0.0722*d[i+2]; return s/(sw*sh)/255; },
+    winVisible(){ return !document.getElementById('win').classList.contains('hidden'); },
+  };
+})();
+</script>
+
+<script>try{GH.ready()}catch(e){}</script>
+</body>
+</html>

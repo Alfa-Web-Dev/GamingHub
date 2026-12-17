@@ -1,0 +1,355 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<script src="../_shared/gh.js"></script><script src="../_shared/kidshim.js"></script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Flutter Finch</title>
+
+<style>
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #1c3a4a;
+    font-family: "Trebuchet MS","Segoe UI",system-ui,sans-serif; color: #fff; user-select: none; -webkit-user-select: none; touch-action: none; }
+  #wrap { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; }
+  canvas { display: block; }
+
+  #hud { position: fixed; top: 14px; left: 112px; right: 14px; z-index: 10; display: none; justify-content: space-between; pointer-events: none; }
+  #hud.on { display: flex; }
+  .card { background: rgba(20,40,52,0.82); border-radius: 16px; padding: 10px 18px; font-weight: 800; line-height: 1.2; box-shadow: 0 4px 14px rgba(0,0,0,0.25); }
+  .card .label { font-size: 11px; letter-spacing: 1.5px; opacity: 0.8; }
+  .card .val { font-size: 26px; } #score-card .val { color: #ffd84d; } #best-card .val { color: #8af0c0; }
+
+  #home-btn { position: fixed; bottom: 14px; left: 50%; transform: translateX(-50%); z-index: 20; display: none; height: 44px; padding: 0 20px; border-radius: 14px; line-height: 44px; border: 2px solid rgba(255,255,255,0.4); background: rgba(20,40,52,0.82); color: #fff; font-size: 18px; font-weight: 800; cursor: pointer; }
+  #home-btn.on { display: block; } #home-btn:active { transform: translateX(-50%) scale(0.95); }
+
+  .overlay { position: fixed; inset: 0; z-index: 30; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 24px; background: linear-gradient(160deg, rgba(22,46,60,0.95), rgba(18,36,50,0.95)); }
+  .overlay.hidden { display: none; }
+  .eyebrow { letter-spacing: 4px; font-weight: 800; color: #8af0c0; font-size: 14px; }
+  h1 { font-size: clamp(38px,8.5vw,78px); margin: 6px 0; font-weight: 900; background: linear-gradient(90deg,#8af0c0,#ffe06a,#ff9a6a); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .blurb { max-width: 540px; font-size: 18px; line-height: 1.5; opacity: 0.92; }
+  .steps { display: flex; gap: 18px; margin: 18px 0 4px; flex-wrap: wrap; justify-content: center; }
+  .step { background: rgba(20,40,52,0.7); border-radius: 18px; padding: 12px 20px; display: flex; align-items: center; gap: 10px; font-size: 20px; font-weight: 800; }
+  .step .ic { font-size: 34px; }
+  .diffs { display: flex; gap: 12px; margin: 10px 0 4px; flex-wrap: wrap; justify-content: center; }
+  .diff { font: inherit; color: inherit; background: rgba(20,40,52,0.6); border: 2px solid rgba(255,255,255,0.18); border-radius: 16px; padding: 12px 22px; font-weight: 800; cursor: pointer; }
+  .diff .sub { font-size: 11px; opacity: 0.7; font-weight: 600; }
+  .diff.sel { border-color: #8af0c0; box-shadow: 0 0 16px rgba(138,240,192,0.6); }
+  .related-game { margin-top: 10px; }
+  .related-game a { display: inline-block; padding: 5px 8px; border-radius: 4px; color: #c3f5e0; font-size: 15px; font-weight: 700; text-underline-offset: 3px; }
+  #title :is(button, a):focus-visible { outline: 3px solid #ffe06a; outline-offset: 2px; }
+  @media (max-width: 420px), (max-height: 460px) {
+    #title { padding: 46px 14px 12px; }
+    #title h1 { font-size: 36px; margin: 3px 0; }
+    #title .blurb { font-size: 16px; line-height: 1.3; margin: 6px 0; }
+    #title .steps { gap: 5px; margin: 5px 0; flex-wrap: nowrap; }
+    #title .step { padding: 5px 8px; gap: 4px; font-size: 13px; }
+    #title .step .ic { font-size: 18px; }
+    #title .diffs { margin: 4px 0; }
+    #title .diff { padding: 6px 16px; }
+    #title #start-btn { margin-top: 6px; padding: 8px 32px; }
+  }
+  @media (max-height: 460px) and (min-width: 460px) {
+    #title { padding: 6px 14px; }
+    #title h1 { font-size: 30px; }
+  }
+  button.big { margin-top: 16px; padding: 15px 44px; border: none; border-radius: 999px; background: linear-gradient(180deg,#ffe06a,#e0a830); color: #3a2a08; font-size: 23px; font-weight: 900; letter-spacing: 1px; cursor: pointer; box-shadow: 0 6px 0 #a87c1e; }
+  button.big:disabled { opacity: 0.65; cursor: default; }
+  button.big:active { transform: translateY(4px); box-shadow: 0 2px 0 #a87c1e; }
+  button.big.alt { background: linear-gradient(180deg,#9fb6c8,#6f8aa0); box-shadow: 0 6px 0 #4a6072; margin-top: 12px; color:#fff; }
+  #win-big { font-size: 56px; font-weight: 900; color: #ffd84d; margin: 4px 0; } #win-msg { font-size: 20px; font-weight: 800; }
+
+  #goal-banner { position: fixed; left: 0; right: 0; bottom: calc(50% + 26px); z-index: 25; display: none; justify-content: center; pointer-events: none; }
+  #goal-banner.show { display: flex; } #goal-banner .step { padding: 8px 16px; font-size: clamp(17px, 4vw, 23px); }
+</style>
+
+
+<style>
+  /* Keep Start in the same row when nav.js arrives after the menu is visible. */
+  .start-row { display: contents; }
+  .start-row > * { flex-shrink: 0; }
+  #title.overlay { justify-content: safe center; overflow-y: auto; touch-action: pan-y; }
+  #title > * { flex-shrink: 0; }
+  @media (max-height: 360px) {
+    #title .eyebrow { display: none; }
+    #title .steps { order: 1; }
+    #title #start-btn { min-height: 44px; }
+  }
+</style>
+<noscript><style>
+  #title .diffs, #title .start-row, #title button { display: none; }
+  #title noscript p { max-width: 30rem; margin: 8px 0; line-height: 1.4; }
+</style></noscript>
+
+</head>
+<body>
+<div id="wrap"><canvas id="c"></canvas></div>
+
+<div id="hud">
+  <div class="card" id="score-card"><div class="label">★ SCORE</div><div class="val" id="hud-score">0</div></div>
+  <div class="card" id="best-card"><div class="label">BEST</div><div class="val" id="hud-best">0</div></div>
+</div>
+<button id="home-btn">🏠 MENU</button>
+<div id="goal-banner"><div class="step">Tap or press Space to fly</div></div>
+
+<div class="overlay" id="title">
+  <div class="eyebrow">THE HEDGE MAZE SKIES</div>
+  <h1>FLUTTER FINCH</h1>
+  <p class="blurb">Tap to flap! Keep the little finch flying through the gaps in the hedges. One gentle tap lifts her up, let go and she drifts down.</p>
+  <div class="steps">
+    <div class="step"><span class="ic">👆</span><span>Tap or space to flap</span></div>
+    <div class="step"><span class="ic">🌳</span><span>Fly through the gaps</span></div>
+  </div>
+  <noscript><p>Turn on JavaScript and reload to fly. Try Gentle for wider gaps or Brave for tighter ones.</p></noscript>
+  <div class="diffs">
+    <button type="button" class="diff sel" data-mode="gentle" aria-pressed="true">GENTLE<br><span class="sub">wide gaps</span></button>
+    <button type="button" class="diff" data-mode="brave" aria-pressed="false">BRAVE<br><span class="sub">tighter gaps</span></button>
+  </div>
+  <div class="start-row">
+    <button class="big" id="start-btn">▶ START</button>
+  </div>
+
+  
+</div>
+
+<div class="overlay hidden" id="win">
+  <div class="eyebrow" id="win-title">NICE FLYING!</div>
+  <div id="win-big">0</div>
+  <div id="win-msg">gaps cleared</div>
+  <div id="win-best" style="font-size:18px;font-weight:800;margin:6px 0 2px;opacity:0.9;"></div>
+  <button class="big" id="again-btn">PLAY AGAIN</button>
+  <button class="big alt" id="win-home-btn">🏠 MENU</button>
+</div>
+
+<script>
+// =====================================================================
+// Flutter Finch  (single file, no deps): the Flappy Bird mechanic re-skinned
+// to a finch flying through hedge gaps, kid-tuned to be forgiving (wide gaps,
+// gentle gravity, limited gap-to-gap jumps). Fully evaluable via window._ff.
+// =====================================================================
+(function () {
+  const canvas = document.getElementById('c'); const ctx = canvas.getContext('2d');
+
+  const PW = 400, PH = 600;                  // logical playfield
+  const BIRD_X = 116, BIRD_R = 15;
+  const GROUND = 64;                         // ground band height
+  const PIPE_W = 64;
+
+  // Eval-tuned per audience. apex of one flap ~ FLAP^2/2G; gaps comfortably
+  // larger so a kid can recover. gentle = 6yo, brave = 8yo.
+  // Eval-tuned: gentle is VERY forgiving (huge gap relative to a single flap's
+  // ~70px rise, gentle gravity, slow scroll) so an off-flap is recoverable;
+  // brave tightens it for the 8yo. Flappy is brutal by default, so gentle errs soft.
+  const MODES = {
+    gentle: { g: 880,  flap: 348, gap: 286, spacing: 290, scroll: 86,  maxDelta: 38 },
+    brave:  { g: 1180, flap: 405, gap: 204, spacing: 232, scroll: 132, maxDelta: 92 },
+  };
+  let chosenMode = 'gentle', cfg = MODES.gentle;
+
+  // ---- seeded RNG ----------------------------------------------------
+  let _seed = 17; function srand(){ _seed=(_seed*1664525+1013904223)>>>0; return _seed/4294967296; } function seed(s){ _seed=(s>>>0)||1; }
+
+  // ---- state ---------------------------------------------------------
+  let started=false, over=false, score=0, best=0;
+  let bird={ y: PH/2, vy: 0, flapT: 0 }, pipes=[], spawnX=0, scrolled=0, lastGapY=PH/2;
+  let puffs=[];
+  let waitingForFlap=false, reachedFirstHedge=false, retryFromZero=false;
+  function flightEvent(event) {
+    window.KiddoMetrics?.event('finch-v1.' + chosenMode + '.' + event);
+  }
+
+  function gapLimits(){ const top = cfg.gap/2 + 40, bot = PH - GROUND - cfg.gap/2 - 30; return [top, bot]; }
+  function nextGapY(){ const [lo,hi]=gapLimits(); let y = lastGapY + (srand()*2-1)*cfg.maxDelta; y=Math.max(lo,Math.min(hi,y)); lastGapY=y; return y; }
+  function spawnPipe(x){ pipes.push({ x, gapY: nextGapY(), passed:false }); }
+
+  function reset(mode, sd){ if(mode) chosenMode=mode; cfg=MODES[chosenMode]||MODES.gentle; if(sd!=null) seed(sd);
+    // The HUD BEST continues from the stored record for this mode.
+    try { best = parseInt(localStorage.getItem('ff_best_' + chosenMode) || '0', 10); } catch (e) { best = 0; }
+    waitingForFlap=false; reachedFirstHedge=false; retryFromZero=false;
+    bird={ y: PH/2, vy: 0, flapT: 0 }; pipes=[]; puffs=[]; score=0; over=false; scrolled=0; lastGapY=PH/2;
+    // first pipe a comfortable distance ahead
+    let x = PW + 60; for(let i=0;i<5;i++){ spawnPipe(x); x += cfg.spacing; } spawnX = x;
+  }
+
+  function flap(){
+    if(!started||over) return;
+    if(waitingForFlap) {
+      waitingForFlap=false;
+      document.getElementById('goal-banner').classList.remove('show');
+      flightEvent('flap');
+    }
+    bird.vy = -cfg.flap; bird.flapT = 0.18; puffs.push({x:BIRD_X-BIRD_R, y:bird.y+BIRD_R*0.5, t:0}); blip(620,0.05); }
+
+  // ---- per-frame update (rAF tick AND headless step share this) ------
+  function update(dt){
+    if(!started||over||waitingForFlap) return;
+    bird.vy += cfg.g*dt; if(bird.vy>720) bird.vy=720; bird.y += bird.vy*dt; if(bird.flapT>0) bird.flapT-=dt;
+    const dx = cfg.scroll*dt; scrolled += dx;
+    for(const p of pipes){ p.x -= dx;
+      if(!reachedFirstHedge && p.x < BIRD_X + BIRD_R){
+        reachedFirstHedge=true; flightEvent('first-hedge');
+      }
+      if(!p.passed && p.x + PIPE_W < BIRD_X - BIRD_R){
+        p.passed=true; score++; window.KiddoMetrics?.progress?.();
+        if(score===1){
+          flightEvent('first-clear');
+          if(retryFromZero) flightEvent('retry-clear');
+        }else if(score===2) flightEvent('second-clear');
+        else if(score===5) flightEvent('fifth-clear');
+        updateHud(); blip(880,0.06);
+      }
+    }
+    // recycle: remove off-screen left, spawn new on the right keeping spacing
+    pipes = pipes.filter(p => p.x + PIPE_W > -10);
+    let rightmost = pipes.reduce((m,p)=>Math.max(m,p.x),0);
+    while(rightmost < PW + cfg.spacing){ spawnPipe(rightmost + cfg.spacing); rightmost += cfg.spacing; }
+    // collision: ground / ceiling
+    if(bird.y + BIRD_R > PH - GROUND){ bird.y = PH - GROUND - BIRD_R; return endGame('ground'); }
+    if(bird.y - BIRD_R < 0){ bird.y = BIRD_R; bird.vy = 0; }
+    // collision with pipes (bird circle vs the two hedge rects)
+    for(const p of pipes){ if(p.x < BIRD_X + BIRD_R && p.x + PIPE_W > BIRD_X - BIRD_R){
+      const gapTop = p.gapY - cfg.gap/2, gapBot = p.gapY + cfg.gap/2;
+      if(bird.y - BIRD_R < gapTop) return endGame('upper');
+      if(bird.y + BIRD_R > gapBot) return endGame('lower');
+    } }
+    for(let i=puffs.length-1;i>=0;i--){ puffs[i].t+=dt; if(puffs[i].t>0.3) puffs.splice(i,1); }
+  }
+
+  const resultButtons = [document.getElementById('again-btn'), document.getElementById('win-home-btn')];
+  let enableResultsTimer;
+  function endGame(cause){
+    const phase=score>0?'later':reachedFirstHedge?'hedge':'flight';
+    flightEvent(cause+'-'+phase);
+    window.KiddoMetrics?.end("loss");  over=true; started=false; blip(170,0.2);
+    document.getElementById('hud').classList.remove('on'); document.getElementById('home-btn').classList.remove('on');
+    document.getElementById('win-title').textContent = score>=20?'AMAZING!' : score>=8?'NICE FLYING!' : 'WHOOPS!';
+    document.getElementById('win-big').textContent=score; document.getElementById('win-msg').textContent='gaps cleared';
+    // Persistent best per mode (HUD BEST seeds from this on reset).
+    try {
+      const key = 'ff_best_' + chosenMode;
+      const prev = parseInt(localStorage.getItem(key) || '0', 10);
+      const el = document.getElementById('win-best');
+      if (score > prev) {
+        localStorage.setItem(key, String(score));
+        el.innerHTML = prev > 0 ? '⭐ NEW BEST! ⭐' : '';
+        el.style.color = '#ffd84d';
+      } else {
+        el.innerHTML = prev > 0 ? 'Best: ' + prev : '';
+        el.style.color = '';
+      }
+    } catch (e) {}
+    best = Math.max(best, score);
+    // Give an in-flight flap time to land before the same spot becomes a result action.
+    clearTimeout(enableResultsTimer);
+    for (const button of resultButtons) button.disabled = true;
+    document.getElementById('win').classList.remove('hidden');
+    enableResultsTimer = setTimeout(() => {
+      for (const button of resultButtons) button.disabled = false;
+    }, 350);
+  }
+
+  // ---- audio ---------------------------------------------------------
+  let actx=null; function blip(f,d){ try{ if(!actx) actx=new (window.AudioContext||window.webkitAudioContext)(); const t0=actx.currentTime; const o=actx.createOscillator(),g=actx.createGain(); o.type='triangle'; o.frequency.value=f; g.gain.setValueAtTime(0.0001,t0); g.gain.exponentialRampToValueAtTime(0.09,t0+0.01); g.gain.exponentialRampToValueAtTime(0.0001,t0+d); o.connect(g); g.connect(actx.destination); o.start(t0); o.stop(t0+d+0.02);}catch(e){} }
+
+  // ---- layout + drawing ----------------------------------------------
+  let VW=0, VH=0, dpr=1, scale=1, offX=0, offY=0;
+  function layout(){ dpr=Math.min(window.devicePixelRatio||1,2); VW=window.innerWidth; VH=window.innerHeight;
+    canvas.style.width=VW+'px'; canvas.style.height=VH+'px'; canvas.width=Math.floor(VW*dpr); canvas.height=Math.floor(VH*dpr); ctx.setTransform(dpr,0,0,dpr,0,0);
+    scale=Math.min((VW-20)/PW,(VH-150)/PH); offX=(VW-PW*scale)/2; offY=(VH-PH*scale)/2; }
+  window.addEventListener('resize', layout);
+  const sx=x=>offX+x*scale, sy=y=>offY+y*scale, S=v=>v*scale;
+  function rr(x,y,w,h,r){ r=Math.min(r,w/2,h/2); ctx.beginPath(); ctx.moveTo(x+r,y); ctx.arcTo(x+w,y,x+w,y+h,r); ctx.arcTo(x+w,y+h,x,y+h,r); ctx.arcTo(x,y+h,x,y,r); ctx.arcTo(x,y,x+w,y,r); ctx.closePath(); }
+
+  function draw(dt){
+    const g=ctx.createLinearGradient(0,0,0,VH); g.addColorStop(0,'#2a5a72'); g.addColorStop(1,'#3f8a8a'); ctx.fillStyle=g; ctx.fillRect(0,0,VW,VH);
+    ctx.save(); ctx.beginPath(); ctx.rect(offX, sy(0), PW*scale, PH*scale); ctx.clip();
+    // clouds (parallax, decorative)
+    ctx.fillStyle='rgba(255,255,255,0.10)'; for(let i=0;i<4;i++){ const cxp=((i*150 - scrolled*0.2)%(PW+120)+(PW+120))%(PW+120)-60; ctx.beginPath(); ctx.ellipse(sx(cxp),sy(80+i*90),S(46),S(22),0,0,7); ctx.fill(); }
+    // pipes (hedges)
+    for(const p of pipes){ const gx=sx(p.x), gw=S(PIPE_W); const gapTop=sy(p.gapY-cfg.gap/2), gapBot=sy(p.gapY+cfg.gap/2);
+      ctx.fillStyle='#3f9e4f'; ctx.fillRect(gx, sy(0), gw, gapTop-sy(0)); ctx.fillRect(gx, gapBot, gw, sy(PH-GROUND)-gapBot);
+      ctx.fillStyle='#54b863'; ctx.fillRect(gx, gapTop-S(14), gw, S(14)); ctx.fillRect(gx, gapBot, gw, S(14));
+      ctx.fillStyle='rgba(255,255,255,0.10)'; ctx.fillRect(gx, sy(0), S(8), gapTop-sy(0)); ctx.fillRect(gx, gapBot, S(8), sy(PH-GROUND)-gapBot); }
+    // ground
+    ctx.fillStyle='#caa46a'; ctx.fillRect(offX, sy(PH-GROUND), PW*scale, S(GROUND));
+    ctx.fillStyle='#3f9e4f'; ctx.fillRect(offX, sy(PH-GROUND), PW*scale, S(10));
+    // puffs
+    for(const pf of puffs){ const k=pf.t/0.3; ctx.fillStyle='rgba(255,255,255,'+(0.5*(1-k))+')'; ctx.beginPath(); ctx.arc(sx(pf.x),sy(pf.y),S(6+k*10),0,7); ctx.fill(); }
+    // finch
+    drawFinch();
+    ctx.restore();
+  }
+  function drawFinch(){
+    const px=sx(BIRD_X), py=sy(bird.y), r=S(BIRD_R); const tilt=Math.max(-0.5,Math.min(0.7, bird.vy/700));
+    ctx.save(); ctx.translate(px,py); ctx.rotate(tilt);
+    ctx.fillStyle='#ffd24a'; ctx.beginPath(); ctx.ellipse(0,0,r*1.05,r*0.9,0,0,7); ctx.fill();        // body
+    ctx.fillStyle='#ffb24a'; const wf = bird.flapT>0?-0.5:0.3; ctx.beginPath(); ctx.ellipse(-r*0.2, r*0.1, r*0.6, r*0.4, wf, 0, 7); ctx.fill();  // wing
+    ctx.fillStyle='#ff8a4a'; ctx.beginPath(); ctx.moveTo(r*0.9,-r*0.1); ctx.lineTo(r*1.5,0); ctx.lineTo(r*0.9,r*0.18); ctx.closePath(); ctx.fill();  // beak
+    ctx.fillStyle='#fff'; ctx.beginPath(); ctx.arc(r*0.4,-r*0.35,r*0.3,0,7); ctx.fill();
+    ctx.fillStyle='#1c2a1e'; ctx.beginPath(); ctx.arc(r*0.5,-r*0.35,r*0.15,0,7); ctx.fill();
+    ctx.restore();
+  }
+
+  // ---- HUD / flow ----------------------------------------------------
+  function updateHud(){ document.getElementById('hud-score').textContent=score; document.getElementById('hud-best').textContent=best; }
+  function startGame(retrying){
+    const retry=retrying && over && score===0;
+    window.KiddoMetrics?.start(chosenMode);
+    reset(chosenMode, (Math.random()*1e9)>>>0);
+    started=true; waitingForFlap=true; retryFromZero=retry;
+    flightEvent('ready');
+    if(retry) flightEvent('retry');
+    layout();
+    document.getElementById('title').classList.add('hidden'); document.getElementById('win').classList.add('hidden');
+    document.getElementById('hud').classList.add('on'); document.getElementById('home-btn').classList.add('on'); updateHud(); document.getElementById('goal-banner').classList.add('show'); }
+  function goHome(){ document.getElementById('goal-banner').classList.remove('show'); window.KiddoMetrics?.leave();  started=false; over=false; document.getElementById('hud').classList.remove('on'); document.getElementById('home-btn').classList.remove('on'); document.getElementById('win').classList.add('hidden'); document.getElementById('title').classList.remove('hidden'); }
+
+  // ---- input ---------------------------------------------------------
+  addEventListener('keydown', e => {
+    if (!started || (e.key !== ' ' && e.key !== 'ArrowUp')) return;
+    if (e.key === ' ' && e.target.closest?.('button:not([disabled]), a')?.getClientRects().length) return;
+    e.preventDefault(); flap();
+  });
+  canvas.addEventListener('mousedown', ()=>{ if(started) flap(); });
+  canvas.addEventListener('touchstart', e=>{ e.preventDefault(); if(started) flap(); }, {passive:false});
+  const modeButtons = document.querySelectorAll('.diff');
+  modeButtons.forEach(button => button.addEventListener('click', () => {
+    chosenMode = button.dataset.mode;
+    for (const choice of modeButtons) {
+      choice.classList.toggle('sel', choice === button);
+      choice.setAttribute('aria-pressed', String(choice === button));
+    }
+  }));
+  document.getElementById('start-btn').addEventListener('click', () => startGame(false));
+  document.getElementById('again-btn').addEventListener('click', () => startGame(true));
+  document.getElementById('home-btn').addEventListener('click', goHome);
+  document.getElementById('win-home-btn').addEventListener('click', goHome);
+
+  // ---- main loop -----------------------------------------------------
+  let lastT=0; function tick(now){ const dt=lastT?Math.min((now-lastT)/1000,0.05):0; lastT=now; update(dt); draw(dt); requestAnimationFrame(tick); }
+  layout(); requestAnimationFrame(tick);
+
+  // ---- reference "ideal" controller ---------------------------------
+  function nextPipe(){ let best=null, bx=1e9; for(const p of pipes){ const right=p.x+PIPE_W; if(right > BIRD_X-BIRD_R && p.x < bx){ bx=p.x; best=p; } } return best; }
+  function suggestFlap(){ const p=nextPipe(); const target = p ? p.gapY : PH/2;
+    // flap if at/below the target and not already rising hard (keeps the finch near the gap center)
+    return (bird.y > target - 6) && bird.vy > -120; }
+
+  // ---- debug hooks (headless evals) ---------------------------------
+  window._ff = {
+    get state(){ return { started, over, score, best, mode: chosenMode, bird:{ y:+bird.y.toFixed(1), vy:+bird.vy.toFixed(1) }, PW, PH }; },
+    seed, setMode(m){ chosenMode=m; },
+    forceStart(m, sd){ reset(m, sd); started=true; layout(); document.getElementById('title').classList.add('hidden'); document.getElementById('win').classList.add('hidden'); document.getElementById('hud').classList.add('on'); document.getElementById('home-btn').classList.add('on'); updateHud(); },
+    goHome, flap, step(dt){ update(dt); }, freeze(){ started=false; over=false; },
+    pipes(){ return pipes.map(p=>({ x:+p.x.toFixed(1), gapY:+p.gapY.toFixed(1), passed:p.passed })); },
+    nextGap(){ const p=nextPipe(); return p?{x:+p.x.toFixed(1),gapY:+p.gapY.toFixed(1)}:null; },
+    suggestFlap, gap(){ return cfg.gap; },
+    render(){ draw(0); },
+    sample(){ const sw=32,sh=18; const t=document.createElement('canvas'); t.width=sw; t.height=sh; const tc=t.getContext('2d'); tc.drawImage(canvas,0,0,sw,sh); const d=tc.getImageData(0,0,sw,sh).data; let s=0; for(let i=0;i<d.length;i+=4) s+=0.2126*d[i]+0.7152*d[i+1]+0.0722*d[i+2]; return s/(sw*sh)/255; },
+    winVisible(){ return !document.getElementById('win').classList.contains('hidden'); },
+  };
+})();
+</script>
+
+<script>try{GH.ready()}catch(e){}</script>
+</body>
+</html>

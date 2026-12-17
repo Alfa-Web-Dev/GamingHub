@@ -1,0 +1,360 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<script src="../_shared/gh.js"></script><script src="../_shared/kidshim.js"></script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Acorn Push</title>
+
+<style>
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #2a1f14;
+    font-family: "Trebuchet MS","Segoe UI",system-ui,sans-serif; color: #fff; user-select: none; -webkit-user-select: none; touch-action: none; }
+  #wrap { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; }
+  canvas { display: block; }
+
+  #hud { position: fixed; top: 14px; left: 14px; right: 14px; z-index: 10; display: none; justify-content: space-between; pointer-events: none; }
+  #hud.on { display: flex; }
+  .card { background: rgba(42,31,20,0.85); border-radius: 16px; padding: 10px 18px; font-weight: 800; line-height: 1.2; box-shadow: 0 4px 14px rgba(0,0,0,0.25); }
+  .card .label { font-size: 11px; letter-spacing: 1.5px; opacity: 0.8; }
+  .card .val { font-size: 26px; } #lvl-card .val { color: #ffd84d; } #move-card .val { color: #ffb870; }
+
+  #btns { position: fixed; bottom: 14px; left: 50%; transform: translateX(-50%); z-index: 20; display: none; gap: 10px; }
+  #btns.on { display: flex; }
+  .tb { height: 44px; padding: 0 18px; border-radius: 14px; line-height: 42px; border: 2px solid rgba(255,255,255,0.4); background: rgba(42,31,20,0.85); color: #fff; font-size: 17px; font-weight: 800; cursor: pointer; }
+  .tb:active { transform: scale(0.95); }
+
+  .overlay { position: fixed; inset: 0; z-index: 30; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 24px; background: linear-gradient(160deg, rgba(48,34,20,0.96), rgba(36,26,16,0.96)); }
+  .overlay.hidden { display: none; }
+  .eyebrow { letter-spacing: 4px; font-weight: 800; color: #ffce7a; font-size: 14px; }
+  h1 { font-size: clamp(38px,8.5vw,78px); margin: 6px 0; font-weight: 900; background: linear-gradient(90deg,#ffce7a,#ff9a5a,#c98a52); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .blurb { max-width: 540px; font-size: 18px; line-height: 1.5; opacity: 0.92; }
+  .steps { display: flex; gap: 18px; margin: 18px 0 6px; flex-wrap: wrap; justify-content: center; }
+  .step { background: rgba(42,31,20,0.7); border-radius: 18px; padding: 12px 20px; display: flex; align-items: center; gap: 10px; font-size: 20px; font-weight: 800; }
+  .step .ic { font-size: 34px; }
+  button.big { margin-top: 18px; padding: 15px 44px; border: none; border-radius: 999px; background: linear-gradient(180deg,#ffb55a,#e0842f); color: #3a1e08; font-size: 23px; font-weight: 900; letter-spacing: 1px; cursor: pointer; box-shadow: 0 6px 0 #a85f1e; }
+  button.big:active { transform: translateY(4px); box-shadow: 0 2px 0 #a85f1e; }
+  button.big.alt { background: linear-gradient(180deg,#9fb6c8,#6f8aa0); box-shadow: 0 6px 0 #4a6072; margin-top: 12px; color:#fff; }
+  #win-big { font-size: 56px; font-weight: 900; margin: 4px 0; } #win-msg { font-size: 20px; font-weight: 800; }
+
+  #toast { position: fixed; left: 0; right: 0; top: 24%; z-index: 25; display: flex; justify-content: center; opacity: 0; transition: opacity 0.35s; pointer-events: none; }
+  #toast.show { opacity: 1; } #toast .pill { background: linear-gradient(180deg,#ffe3a6,#ffba5a); color: #5a3410; font-weight: 900; font-size: 25px; padding: 12px 26px; border-radius: 999px; display: flex; align-items: center; gap: 10px; box-shadow: 0 8px 22px rgba(0,0,0,0.4); }
+  #toast .pill .ic { font-size: 34px; }
+</style>
+
+
+<noscript><style>#start-btn { display: none; }</style></noscript>
+<style>
+  /* Keep Start in place when navigation arrives after the first paint. */
+  .start-row { display: contents; }
+  .start-row > #start-btn { flex-shrink: 0; min-height: 44px; }
+  #title.overlay { justify-content: safe center; overflow-y: auto; touch-action: pan-y; }
+  #title > * { flex-shrink: 0; }
+  @media (max-height: 760px) {
+    #title { padding: 10px 12px; }
+    #title h1 { font-size: 30px; margin: 4px 0; }
+    #title .blurb { font-size: 16px; line-height: 1.3; margin: 4px 0; }
+    #title .steps { order: 1; gap: 6px; margin: 12px 0 4px; }
+    #title .step { padding: 5px 8px; font-size: 15px; }
+  }
+  @media (max-height: 450px) {
+    #title .eyebrow { display: none; }
+    #title h1 { font-size: 26px; }
+    #title #start-btn { padding-block: 8px; margin-top: 6px; }
+  }
+</style>
+
+</head>
+<body>
+<div id="wrap"><canvas id="c"></canvas></div>
+
+<div id="hud">
+  <div class="card" id="lvl-card"><div class="label">★ LEVEL</div><div class="val"><span id="hud-lvl">1</span>/<span id="hud-total">6</span></div></div>
+  <div class="card" id="move-card"><div class="label">MOVES</div><div class="val" id="hud-moves">0</div></div>
+</div>
+<div id="btns">
+  <button class="tb" id="undo-btn">↩ UNDO</button>
+  <button class="tb" id="restart-btn">⟳ RETRY</button>
+  <button class="tb" id="menu-btn">🏠 MENU</button>
+</div>
+<div id="toast"><div class="pill"><span class="ic">🌰</span><span id="toast-text">Burrow filled!</span></div></div>
+
+<div class="overlay" id="title">
+  <div class="eyebrow">THE OAKWOOD BURROWS</div>
+  <h1>ACORN PUSH</h1>
+  <p class="blurb">Help the squirrel push every acorn into a burrow. Acorns only slide, they never pull, so plan each push! Stuck? Undo or retry any time.</p>
+  <noscript><p data-nosnippet>Turn on JavaScript and reload to play Acorn Push. You can still browse the games below.</p></noscript>
+  <div class="steps">
+    <div class="step"><span class="ic">⬆️</span><span>Arrows or swipe</span></div>
+    <div class="step"><span class="ic">🌰</span><span>Push acorns to burrows</span></div>
+  </div>
+  <div class="start-row">
+    <button class="big" id="start-btn">▶ START</button>
+  </div>
+
+  
+</div>
+
+<div class="overlay hidden" id="win">
+  <div class="eyebrow" id="win-title">ALL TUCKED IN!</div>
+  <div id="win-big">🌰</div>
+  <div id="win-msg"></div>
+  <div id="win-best" style="font-size:18px;font-weight:800;margin:6px 0 2px;opacity:0.9;"></div>
+  <button class="big" id="again-btn">PLAY AGAIN</button>
+  <button class="big alt" id="win-home-btn">🏠 MENU</button>
+</div>
+
+<script>
+// =====================================================================
+// Acorn Push  (single file, no deps): the Sokoban mechanic re-skinned to
+// a squirrel pushing acorns into burrows. Turn-based, so move(dir) is the
+// whole logic and it is fully evaluable headless. Undo + retry recover
+// from the genre's natural soft-locks. Debug hooks under window._ap.
+// =====================================================================
+(function () {
+  const canvas = document.getElementById('c'); const ctx = canvas.getContext('2d');
+
+  // Levels: '#' wall, ' ' floor, '.' burrow, '$' acorn, '*' acorn on burrow,
+  // '@' squirrel, '+' squirrel on burrow. Verified solvable by the _ap eval.
+  const LEVELS = [
+    [ '#######',
+      '#     #',
+      '# @$. #',
+      '#     #',
+      '#######' ],
+    [ '#######',
+      '#   . #',
+      '# $   #',
+      '# @   #',
+      '#######' ],
+    [ '#######',
+      '# . . #',
+      '# $ $ #',
+      '#  @  #',
+      '#######' ],
+    [ '########',
+      '#  .   #',
+      '# $$.  #',
+      '#  @   #',
+      '#      #',
+      '########' ],
+    [ '#######',
+      '# . . #',
+      '# $ $ #',
+      '#  @  #',
+      '#  $  #',
+      '#  .  #',
+      '#######' ],
+    [ '########',
+      '# .... #',
+      '# $$$$ #',
+      '#  @   #',
+      '#      #',
+      '########' ],
+  ];
+
+  // ---- state ---------------------------------------------------------
+  let started = false, allDone = false, levelIdx = 0;
+  let W = 0, H = 0, walls = new Set(), targets = new Set(), boxes = new Set(), player = { r: 0, c: 0 };
+  let moves = 0, undoStack = [], solved = false, fx = [];
+  let initSnap = null;                    // initial parsed level (for restart)
+  const key = (r, c) => r + ',' + c;
+
+  function parse(rows) {
+    W = Math.max(...rows.map(s => s.length)); H = rows.length;
+    walls = new Set(); targets = new Set(); boxes = new Set(); player = { r: 0, c: 0 };
+    for (let r = 0; r < H; r++) for (let c = 0; c < rows[r].length; c++) {
+      const ch = rows[r][c];
+      if (ch === '#') walls.add(key(r, c));
+      if (ch === '.' || ch === '*' || ch === '+') targets.add(key(r, c));
+      if (ch === '$' || ch === '*') boxes.add(key(r, c));
+      if (ch === '@' || ch === '+') player = { r, c };
+    }
+  }
+  function snapshot() { return { boxes: [...boxes], player: { ...player } }; }
+
+  function loadLevel(idx) {
+    levelIdx = Math.max(0, Math.min(LEVELS.length - 1, idx));
+    parse(LEVELS[levelIdx]);
+    initSnap = snapshot(); moves = 0; undoStack = []; solved = false; fx = [];
+    updateHud();
+  }
+
+  function isWin() { for (const t of targets) if (!boxes.has(t)) return false; return true; }
+
+  // ---- one move (the entire game logic; live AND headless) -----------
+  const DIRS = { up: [-1, 0], down: [1, 0], left: [0, -1], right: [0, 1] };
+  function move(dir) {
+    if (!started || solved || allDone) return false;
+    const d = DIRS[dir]; if (!d) return false;
+    const nr = player.r + d[0], nc = player.c + d[1], nk = key(nr, nc);
+    if (walls.has(nk)) return false;
+    if (boxes.has(nk)) {
+      const br = nr + d[0], bc = nc + d[1], bk = key(br, bc);
+      if (walls.has(bk) || boxes.has(bk)) return false;     // cannot push two, or into a wall
+      undoStack.push(snapshot());
+      boxes.delete(nk); boxes.add(bk); player = { r: nr, c: nc }; moves++;
+      if (targets.has(bk)) { fx.push({ r: br, c: bc, t: 0 }); blip(560, 0.05); blip(760, 0.06, 0.04); }
+    } else {
+      undoStack.push(snapshot()); player = { r: nr, c: nc }; moves++;
+    }
+    updateHud();
+    if (isWin()) onSolve();
+    return true;
+  }
+  function undo() { if (!undoStack.length || solved) return; const s = undoStack.pop(); boxes = new Set(s.boxes); player = s.player; moves = Math.max(0, moves - 1); updateHud(); }
+  function restart() { if (!initSnap) return; boxes = new Set(initSnap.boxes); player = { ...initSnap.player }; moves = 0; undoStack = []; solved = false; fx = []; updateHud(); }
+
+  function onSolve() { window.KiddoMetrics?.event("stage-clear");
+    solved = true; blip(680, 0.08); blip(900, 0.09, 0.06);
+    // Persistent fewest-moves per level; celebrate beating an old record.
+    let fewest = '';
+    try {
+      const key = 'ap_best_L' + levelIdx;
+      const prev = parseInt(localStorage.getItem(key) || '0', 10);
+      if (!prev || moves < prev) {
+        localStorage.setItem(key, String(moves));
+        if (prev) fewest = ' ⭐ fewest yet!';
+      }
+    } catch (e) {}
+    if (levelIdx >= LEVELS.length - 1) { setTimeout(winGame, 700); return; }
+    showToast((levelIdx + 2 <= LEVELS.length ? 'Level ' + (levelIdx + 1) + ' done!' : 'Done!') + fewest);
+    setTimeout(() => { loadLevel(levelIdx + 1); }, 850);
+  }
+  function winGame() { window.KiddoMetrics?.end("win");  allDone = true; finish('ALL TUCKED IN!', '🐿️', 'Every acorn is safe in its burrow!'); }
+  function finish(title, big, msg) {
+    started = false; document.getElementById('hud').classList.remove('on'); document.getElementById('btns').classList.remove('on');
+    document.getElementById('win-title').textContent = title; document.getElementById('win-big').textContent = big; document.getElementById('win-big').style.color = '#fff';
+    document.getElementById('win-msg').textContent = msg;
+    // Sum of per-level fewest-moves records, once every level has one.
+    try {
+      let tot = 0, all = true;
+      for (let i = 0; i < LEVELS.length; i++) {
+        const v = parseInt(localStorage.getItem('ap_best_L' + i) || '0', 10);
+        if (v) tot += v; else all = false;
+      }
+      document.getElementById('win-best').innerHTML = (all && tot > 0) ? 'Your fewest: ' + tot + ' moves' : '';
+    } catch (e) {}
+    document.getElementById('win').classList.remove('hidden');
+  }
+
+  // ---- audio ---------------------------------------------------------
+  let actx = null;
+  function blip(f, d, delay) { try { if (!actx) actx = new (window.AudioContext || window.webkitAudioContext)();
+    const t0 = actx.currentTime + (delay || 0); const o = actx.createOscillator(), g = actx.createGain(); o.type = 'triangle'; o.frequency.value = f;
+    g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(0.1, t0 + 0.01); g.gain.exponentialRampToValueAtTime(0.0001, t0 + d);
+    o.connect(g); g.connect(actx.destination); o.start(t0); o.stop(t0 + d + 0.02); } catch (e) {} }
+
+  // ---- layout + drawing ----------------------------------------------
+  let VW = 0, VH = 0, dpr = 1, cell = 0, ox = 0, oy = 0;
+  function layout() {
+    dpr = Math.min(window.devicePixelRatio || 1, 2);
+    VW = window.innerWidth; VH = window.innerHeight;
+    canvas.style.width = VW + 'px'; canvas.style.height = VH + 'px';
+    canvas.width = Math.floor(VW * dpr); canvas.height = Math.floor(VH * dpr); ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    cell = Math.floor(Math.min((VW - 36) / Math.max(W, 1), (VH - 170) / Math.max(H, 1)));
+    cell = Math.max(8, Math.min(cell, 84));
+    ox = (VW - cell * W) / 2; oy = (VH - cell * H) / 2;
+  }
+  window.addEventListener('resize', layout);
+  function rr(x, y, w, h, r) { r = Math.min(r, w / 2, h / 2); ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath(); }
+
+  let pulse = 0;
+  function draw(dt) {
+    pulse += dt;
+    ctx.clearRect(0, 0, VW, VH); ctx.fillStyle = '#2a1f14'; ctx.fillRect(0, 0, VW, VH);
+    if (!W) return;
+    for (let r = 0; r < H; r++) for (let c = 0; c < W; c++) {
+      const x = ox + c * cell, y = oy + r * cell, k = key(r, c);
+      if (walls.has(k)) { ctx.fillStyle = '#6b4c2e'; rr(x + 1, y + 1, cell - 2, cell - 2, cell * 0.16); ctx.fill();
+        ctx.fillStyle = 'rgba(0,0,0,0.18)'; rr(x + 1, y + cell * 0.55, cell - 2, cell * 0.43, cell * 0.16); ctx.fill(); }
+      else { ctx.fillStyle = ((r + c) % 2) ? '#3b2c1a' : '#42321f'; ctx.fillRect(x, y, cell, cell); }
+    }
+    // burrows (targets)
+    for (const t of targets) { const [r, c] = t.split(',').map(Number); const x = ox + c * cell, y = oy + r * cell;
+      ctx.fillStyle = '#241a10'; ctx.beginPath(); ctx.ellipse(x + cell / 2, y + cell / 2, cell * 0.26, cell * 0.2, 0, 0, 7); ctx.fill();
+      ctx.strokeStyle = '#caa46a'; ctx.lineWidth = Math.max(2, cell * 0.05); ctx.setLineDash([cell * 0.12, cell * 0.1]);
+      ctx.beginPath(); ctx.ellipse(x + cell / 2, y + cell / 2, cell * 0.31, cell * 0.25, 0, 0, 7); ctx.stroke(); ctx.setLineDash([]); }
+    // acorns (boxes)
+    for (const b of boxes) { const [r, c] = b.split(',').map(Number); const onT = targets.has(b); drawAcorn(ox + c * cell, oy + r * cell, onT); }
+    // squirrel
+    drawSquirrel(ox + player.c * cell, oy + player.r * cell);
+    // fx: a sparkle pop when an acorn lands in a burrow
+    for (let i = fx.length - 1; i >= 0; i--) { const f = fx[i]; f.t += dt; const p = f.t / 0.45; if (p >= 1) { fx.splice(i, 1); continue; }
+      const px = ox + (f.c + 0.5) * cell, py = oy + (f.r + 0.5) * cell; ctx.save(); ctx.globalAlpha = 1 - p;
+      ctx.strokeStyle = '#ffe066'; ctx.lineWidth = Math.max(1.5, cell * 0.09 * (1 - p)); ctx.beginPath(); ctx.arc(px, py, cell * (0.2 + 0.4 * p), 0, 7); ctx.stroke();
+      ctx.fillStyle = '#fff3b0'; for (let k = 0; k < 6; k++) { const a = k / 6 * Math.PI * 2 + p; const d2 = cell * (0.15 + 0.45 * p); ctx.beginPath(); ctx.arc(px + Math.cos(a) * d2, py + Math.sin(a) * d2, Math.max(0.7, cell * 0.07 * (1 - p)), 0, 7); ctx.fill(); } ctx.restore(); }
+  }
+  function drawAcorn(x, y, onTarget) {
+    const cxp = x + cell / 2, cyp = y + cell / 2, r = cell * 0.30;
+    if (onTarget) { ctx.fillStyle = 'rgba(255,224,102,0.25)'; ctx.beginPath(); ctx.arc(cxp, cyp, r * 1.25, 0, 7); ctx.fill(); }
+    ctx.fillStyle = '#caa46a'; ctx.beginPath(); ctx.ellipse(cxp, cyp + r * 0.18, r * 0.82, r * 0.9, 0, 0, 7); ctx.fill();     // nut body
+    ctx.fillStyle = '#6b4421'; rr(cxp - r * 0.85, cyp - r * 0.85, r * 1.7, r * 0.7, r * 0.3); ctx.fill();                     // cap
+    ctx.fillStyle = '#7d5128'; ctx.fillRect(cxp - r * 0.08, cyp - r * 1.15, r * 0.16, r * 0.34);                              // stem
+    ctx.fillStyle = 'rgba(255,255,255,0.22)'; ctx.beginPath(); ctx.ellipse(cxp - r * 0.25, cyp + r * 0.1, r * 0.2, r * 0.32, 0, 0, 7); ctx.fill();
+  }
+  function drawSquirrel(x, y) {
+    const cxp = x + cell / 2, cyp = y + cell / 2, r = cell * 0.32;
+    ctx.fillStyle = '#c8722f'; ctx.beginPath(); ctx.ellipse(cxp + r * 0.7, cyp + r * 0.2, r * 0.55, r * 0.85, -0.5, 0, 7); ctx.fill();  // tail
+    ctx.fillStyle = '#d98235'; ctx.beginPath(); ctx.arc(cxp, cyp, r, 0, 7); ctx.fill();                                       // body
+    ctx.beginPath(); ctx.arc(cxp - r * 0.1, cyp - r * 0.7, r * 0.55, 0, 7); ctx.fill();                                       // head
+    ctx.fillStyle = '#b06526'; ctx.beginPath(); ctx.arc(cxp - r * 0.45, cyp - r * 1.05, r * 0.2, 0, 7); ctx.arc(cxp + r * 0.25, cyp - r * 1.05, r * 0.2, 0, 7); ctx.fill(); // ears
+    ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(cxp - r * 0.25, cyp - r * 0.7, r * 0.14, 0, 7); ctx.arc(cxp + r * 0.08, cyp - r * 0.7, r * 0.14, 0, 7); ctx.fill();
+    ctx.fillStyle = '#1c130a'; ctx.beginPath(); ctx.arc(cxp - r * 0.25, cyp - r * 0.7, r * 0.07, 0, 7); ctx.arc(cxp + r * 0.08, cyp - r * 0.7, r * 0.07, 0, 7); ctx.fill();
+  }
+
+  // ---- HUD / flow ----------------------------------------------------
+  function updateHud() { document.getElementById('hud-lvl').textContent = levelIdx + 1; document.getElementById('hud-total').textContent = LEVELS.length; document.getElementById('hud-moves').textContent = moves; }
+  function showToast(txt) { const b = document.getElementById('toast'); document.getElementById('toast-text').textContent = txt; b.classList.add('show'); setTimeout(() => b.classList.remove('show'), 1100); }
+  function startGame() { window.KiddoMetrics?.start("default");
+    allDone = false; loadLevel(0); started = true; layout();
+    document.getElementById('title').classList.add('hidden'); document.getElementById('win').classList.add('hidden');
+    document.getElementById('hud').classList.add('on'); document.getElementById('btns').classList.add('on');
+  }
+  function goHome() { window.KiddoMetrics?.leave();
+    started = false; allDone = false;
+    document.getElementById('hud').classList.remove('on'); document.getElementById('btns').classList.remove('on');
+    document.getElementById('win').classList.add('hidden'); document.getElementById('title').classList.remove('hidden');
+  }
+
+  // ---- input ---------------------------------------------------------
+  addEventListener('keydown', e => {
+    const k = e.key;
+    if (k === 'ArrowUp' || k === 'w') move('up'); else if (k === 'ArrowDown' || k === 's') move('down');
+    else if (k === 'ArrowLeft' || k === 'a') move('left'); else if (k === 'ArrowRight' || k === 'd') move('right');
+    else if (k === 'u' || k === 'z') undo(); else if (k === 'r') restart();
+    if (k.startsWith('Arrow')) e.preventDefault();
+  });
+  let ts = null;
+  canvas.addEventListener('touchstart', e => { const t = e.touches[0]; ts = { x: t.clientX, y: t.clientY }; }, { passive: true });
+  canvas.addEventListener('touchend', e => { if (!ts) return; const t = e.changedTouches[0]; const dx = t.clientX - ts.x, dy = t.clientY - ts.y; ts = null;
+    if (Math.hypot(dx, dy) < 18) return; if (Math.abs(dx) > Math.abs(dy)) move(dx > 0 ? 'right' : 'left'); else move(dy > 0 ? 'down' : 'up'); }, { passive: true });
+  document.getElementById('start-btn').addEventListener('click', startGame);
+  document.getElementById('again-btn').addEventListener('click', startGame);
+  document.getElementById('undo-btn').addEventListener('click', undo);
+  document.getElementById('restart-btn').addEventListener('click', restart);
+  document.getElementById('menu-btn').addEventListener('click', goHome);
+  document.getElementById('win-home-btn').addEventListener('click', goHome);
+
+  // ---- main loop (draw only; logic is in move/undo/restart) ----------
+  let lastT = 0; function tick(now) { const dt = lastT ? Math.min((now - lastT) / 1000, 0.05) : 0; lastT = now; draw(dt); requestAnimationFrame(tick); }
+  layout(); requestAnimationFrame(tick);
+
+  // ---- debug hooks (headless evals) ---------------------------------
+  window._ap = {
+    get state() { let on = 0; for (const t of targets) if (boxes.has(t)) on++; return { started, allDone, levelIdx, levels: LEVELS.length, solved, moves, onTarget: on, total: targets.size, player: { ...player } }; },
+    levelCount: LEVELS.length,
+    forceStart(idx) { allDone = false; started = true; loadLevel(idx || 0); layout(); document.getElementById('title').classList.add('hidden'); document.getElementById('win').classList.add('hidden'); document.getElementById('hud').classList.add('on'); document.getElementById('btns').classList.add('on'); },
+    move, undo, restart, goHome,
+    isWin,
+    levelData() { return { W, H, walls: [...walls], targets: [...targets], boxes: [...boxes], player: { ...player } }; },
+    render() { draw(0); },
+    sample() { const sw = 32, sh = 18; const t = document.createElement('canvas'); t.width = sw; t.height = sh; const tc = t.getContext('2d'); tc.drawImage(canvas, 0, 0, sw, sh); const d = tc.getImageData(0, 0, sw, sh).data; let s = 0; for (let i = 0; i < d.length; i += 4) s += 0.2126 * d[i] + 0.7152 * d[i + 1] + 0.0722 * d[i + 2]; return s / (sw * sh) / 255; },
+    winVisible() { return !document.getElementById('win').classList.contains('hidden'); },
+  };
+})();
+</script>
+
+<script>try{GH.ready()}catch(e){}</script>
+</body>
+</html>

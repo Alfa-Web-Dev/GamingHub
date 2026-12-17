@@ -64,7 +64,7 @@ def main():
             # Load the game inside a tiny host page so GH.ready()'s postMessage has somewhere to go, with the same sandbox as the real app.
             host = ("<!doctype html><meta name='viewport' content='width=device-width,initial-scale=1'><body style='margin:0'><script>window.__ghReady=false;window.__scores=[];"
                     "addEventListener('message',e=>{if(!e.data)return;if(e.data.type==='gh-ready')__ghReady=true;if(e.data.type==='gh-score')__scores.push(e.data.value)});</script>"
-                    f"<iframe id=f src='{base}/games/{gid}/index.html' sandbox='allow-scripts allow-pointer-lock allow-popups' "
+                    f"<iframe id=f src='{base}/games/{gid}/index.html' sandbox='allow-scripts allow-pointer-lock allow-popups' allow='autoplay; fullscreen; gamepad; accelerometer; gyroscope' "
                     "style='border:0;width:390px;height:760px'></iframe></body>")
             def serve_host(route, request, body=host):
                 route.fulfill(status=200, content_type="text/html", body=body)
@@ -98,7 +98,8 @@ def main():
         page.wait_for_selector("#splash.hide", state="attached", timeout=4000); page.wait_for_timeout(500)
         n = page.locator("#view .grid").last.locator(".card").count()
         page.screenshot(path=str(OUT / "_home-mobile.png"))
-        if n != len(db["games"]): problems.append(("app", [f"home shows {n} cards, catalog has {len(db['games'])}"]))
+        want = len([g for g in db["games"] if not g.get("kids")])
+        if n != want: problems.append(("app", [f"home shows {n} cards, catalog has {want} (non-kids)"]))
         logs = [l for l in logs if "favicon" not in l]
         if logs: problems.append(("app", logs))
         browser.close()

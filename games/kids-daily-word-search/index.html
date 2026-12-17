@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en">
+  <head>
+<script src="../_shared/gh.js"></script><script src="../_shared/kidshim.js"></script>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Daily Word Search</title>
+
+    <link rel="stylesheet" href="./daily.css" />
+    
+    <script defer src="./daily.js"></script>
+  
+</head>
+  <body>
+    <main>
+      
+      <header>
+        <p id="date-line"><time id="puzzle-date"></time></p>
+        <h1>Daily Word Search</h1>
+        <p>Find three words across or down.</p>
+      </header>
+      <section id="puzzle" hidden aria-labelledby="theme">
+        <div class="puzzle-heading">
+          <h2 id="theme"></h2>
+          <span id="score">0 of 3</span>
+        </div>
+        <div class="play-area">
+          <div class="clues">
+            <h3>Find these words</h3>
+            <ul id="words"></ul>
+          </div>
+          <div
+            id="grid"
+            role="grid"
+            aria-label="Word search letters"
+            aria-describedby="how"
+            aria-rowcount="6"
+            aria-colcount="6"
+          ></div>
+          <div class="directions">
+            <p id="how">
+              Tap the first and last letters, or drag between them. With a
+              keyboard, use the arrows and Enter.
+            </p>
+            <p id="status" role="status"></p>
+          </div>
+        </div>
+      </section>
+      <noscript
+        ><p>Turn on JavaScript and reload to play today’s puzzle.</p></noscript
+      >
+      <p id="new-day" hidden>
+        A new puzzle is ready. <a href="./">Play today’s word search</a>.
+      </p>
+      <footer>
+        
+        <p>Everyone gets the same puzzle. A new one begins at midnight UTC.</p>
+      </footer>
+    </main>
+  <script>try{GH.ready()}catch(e){}</script>
+</body>
+</html>

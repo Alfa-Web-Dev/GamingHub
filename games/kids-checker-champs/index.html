@@ -1,0 +1,421 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<script src="../_shared/gh.js"></script><script src="../_shared/kidshim.js"></script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Checker Champs</title>
+
+<style>
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #7f1d1d;
+    font-family: "Trebuchet MS","Segoe UI",system-ui,sans-serif; color: #fff; user-select: none; -webkit-user-select: none; touch-action: none; }
+  #wrap { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; }
+  canvas { display: block; }
+
+  #hud { position: fixed; top: 14px; left: 14px; right: 14px; z-index: 10; display: none; justify-content: space-between; pointer-events: none; }
+  #hud.on { display: flex; }
+  .card { background: rgba(127,29,29,0.86); border-radius: 16px; padding: 10px 18px; font-weight: 800; line-height: 1.2; box-shadow: 0 4px 14px rgba(0,0,0,0.3); }
+  .card .label { font-size: 11px; letter-spacing: 1.5px; opacity: 0.8; }
+  .card .val { font-size: 26px; } #score-card .val { color: #fcd34d; } #lvl-card .val { color: #fca5a5; }
+  #lvl-card .lvl { font-size: 11px; opacity: 0.8; }
+
+  #prompt { position: fixed; top: 64px; left: 0; right: 0; z-index: 10; display: none; justify-content: center; pointer-events: none; }
+  #prompt.on { display: flex; }
+  #prompt .tag { background: rgba(127,29,29,0.92); border: 2px solid #fca5a5; border-radius: 18px; padding: 6px 22px; font-size: 18px; font-weight: 900; color: #fff; }
+
+  #snd-btn { position: fixed; top: 14px; left: 50%; transform: translateX(-50%); z-index: 21; display: none; height: 40px; width: 40px; border-radius: 12px; border: 2px solid rgba(255,255,255,0.3); background: rgba(127,29,29,0.8); color: #fff; font-size: 18px; cursor: pointer; }
+  #snd-btn.on { display: block; }
+  #home-btn { position: fixed; bottom: 14px; left: 50%; transform: translateX(-50%); z-index: 20; display: none; height: 38px; padding: 0 18px; border-radius: 12px; line-height: 34px; border: 2px solid rgba(255,255,255,0.3); background: rgba(127,29,29,0.8); color: #fff; font-size: 15px; font-weight: 800; cursor: pointer; }
+  #home-btn.on { display: block; }
+
+  .overlay { position: fixed; inset: 0; z-index: 30; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 24px; background: linear-gradient(160deg, rgba(127,29,29,0.96), rgba(60,10,10,0.97)); }
+  .overlay.hidden { display: none; }
+  .eyebrow { letter-spacing: 4px; font-weight: 800; color: #fca5a5; font-size: 14px; }
+  h1 { font-size: clamp(36px,8vw,72px); margin: 6px 0; font-weight: 900; background: linear-gradient(90deg,#fca5a5,#fcd34d,#fdba74); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .blurb { max-width: 540px; font-size: 18px; line-height: 1.5; opacity: 0.92; }
+  .steps { display: flex; gap: 14px; margin: 18px 0 4px; flex-wrap: wrap; justify-content: center; }
+  .step { background: rgba(127,29,29,0.6); border-radius: 18px; padding: 12px 18px; display: flex; align-items: center; gap: 10px; font-size: 17px; font-weight: 800; }
+  .step .ic { font-size: 30px; }
+  .diffs { display: flex; gap: 12px; margin: 14px 0 4px; flex-wrap: wrap; justify-content: center; }
+  .diff { background: rgba(127,29,29,0.55); border: 2px solid rgba(255,255,255,0.18); border-radius: 16px; padding: 12px 22px; font-weight: 800; cursor: pointer; }
+  .diff .sub { font-size: 11px; opacity: 0.7; font-weight: 600; }
+  .diff.sel { border-color: #fca5a5; box-shadow: 0 0 16px rgba(252,165,165,0.6); }
+  button.big { margin-top: 16px; padding: 15px 44px; border: none; border-radius: 999px; background: linear-gradient(180deg,#ef4444,#b91c1c); color: #fff; font-size: 23px; font-weight: 900; letter-spacing: 1px; cursor: pointer; box-shadow: 0 6px 0 #7f1d1d; }
+  button.big:active { transform: translateY(4px); box-shadow: 0 2px 0 #7f1d1d; }
+  button.big.alt { background: linear-gradient(180deg,#fcd34d,#d97706); box-shadow: 0 6px 0 #92400e; margin-top: 12px; color:#3a2207; }
+  #win-big { font-size: 56px; font-weight: 900; color: #fcd34d; margin: 4px 0; } #win-msg { font-size: 20px; font-weight: 800; }
+
+  #toast { position: fixed; left: 0; right: 0; top: 17%; z-index: 25; display: flex; justify-content: center; opacity: 0; transition: opacity 0.35s; pointer-events: none; }
+  #toast.show { opacity: 1; } #toast .pill { background: linear-gradient(180deg,#fee2e2,#fca5a5); color: #7f1d1d; font-weight: 900; font-size: 22px; padding: 12px 24px; border-radius: 999px; display: flex; align-items: center; gap: 10px; box-shadow: 0 8px 22px rgba(0,0,0,0.4); }
+  #toast .pill .ic { font-size: 30px; }
+  #title .blurb { user-select: text; -webkit-user-select: text; }
+  #title :focus-visible { outline: 3px solid #fff; outline-offset: -3px; }
+  .diff { color: inherit; font-size: inherit; font-family: inherit; }
+  .diff .sub { display: block; }
+</style>
+
+
+<style>
+  /* Keep one scroll area and the same tap targets when nav.js groups the instructions. */
+  #title.overlay:has(> .play-next) {
+    overflow-y: auto;
+    touch-action: pan-y;
+    justify-content: flex-start;
+    justify-content: safe center;
+  }
+  #title > .kg-menu-content { display: contents; }
+  #title > *, #title > .kg-menu-content > * { flex-shrink: 0; }
+  @media (max-height: 760px) {
+    #title.overlay { padding-inline: 12px; padding-bottom: 10px; }
+    #title.overlay:has(> .play-next) h1 { font-size: 30px; line-height: 1.06; margin: 4px 0; }
+    #title.overlay:has(> .play-next) .blurb { font-size: 16px; line-height: 1.3; margin: 4px 0; }
+    #title.overlay:has(> .play-next) .steps { order: 1; gap: 6px; margin: 12px 0 4px; }
+    #title.overlay:has(> .play-next) .step { gap: 5px; padding: 5px 8px; font-size: 15px; }
+    #title.overlay:has(> .play-next) .step .ic { font-size: 21px; }
+    #title.overlay:has(> .play-next) .diffs { margin: 6px 0; gap: 6px; }
+    #title.overlay:has(> .play-next) .diff { min-height: 44px; padding: 6px 10px; }
+  }
+  @media (max-height: 450px) {
+    #title .eyebrow { display: none; }
+    #title.overlay:has(> .play-next) h1 { font-size: 26px; }
+  }
+</style>
+<noscript><style>#title .diffs, #start-btn { display: none; }</style></noscript>
+
+</head>
+<body>
+<div id="wrap"><canvas id="c"></canvas></div>
+
+<div id="hud">
+  <div class="card" id="score-card"><div class="label">★ WINS</div><div class="val"><span id="hud-score">0</span>/<span id="hud-goal">3</span></div></div>
+  <div class="card" id="lvl-card"><div class="label" id="lives-label">TURN</div><div class="val" id="hud-lives">You</div><div class="lvl" id="hud-lvl">level 1</div></div>
+</div>
+<div id="prompt"><div class="tag">tap a piece, then where to move</div></div>
+<button id="snd-btn">🔊</button>
+<button id="home-btn">🏠 MENU</button>
+<div id="toast"><div class="pill"><span class="ic">🏁</span><span id="toast-text">Your move!</span></div></div>
+
+<div class="overlay" id="title">
+  <div class="eyebrow">CHECKERS VS THE FOX</div>
+  <h1>CHECKER CHAMPS</h1>
+  <p class="blurb">You play blue on a 6×6 board. Tap a blue checker, then tap a marked diagonal square to move. The computer fox takes the next turn.</p>
+  <div class="steps">
+    <div class="step"><span class="ic">🔵</span><span>move diagonally</span></div>
+    <div class="step"><span class="ic">⤵️</span><span>jump to capture</span></div>
+    <div class="step"><span class="ic">👑</span><span>crown a king</span></div>
+  </div>
+  <noscript><p>Turn on JavaScript and reload to play.</p></noscript>
+  <div class="diffs" role="group" aria-label="Choose a difficulty">
+    <button type="button" class="diff sel" data-mode="gentle" aria-pressed="true">GENTLE<span class="sub">an easy fox, keep playing</span></button>
+    <button type="button" class="diff" data-mode="brave" aria-pressed="false">BRAVE<span class="sub">a sharp fox, 3 lives</span></button>
+  </div>
+  <button class="big" id="start-btn">▶ START</button>
+
+  
+</div>
+
+<div class="overlay hidden" id="win">
+  <div class="eyebrow" id="win-title">CHAMPION!</div>
+  <div id="win-big">🏆</div>
+  <div id="win-msg"></div>
+  <div id="win-best" style="font-size:18px;font-weight:800;margin:6px 0 2px;opacity:0.9;"></div>
+  <button class="big" id="again-btn">PLAY AGAIN</button>
+  <button class="big alt" id="win-home-btn">🏠 MENU</button>
+</div>
+
+<script>
+// =====================================================================
+// Checker Champs (single file, no deps): checkers on a 6x6 board vs an
+// adaptive minimax fox. Men move diagonally forward and jump enemies (with
+// multi-jumps); reaching the far row crowns a king (moves both ways).
+// Captures are not forced (kid-friendly), but a started jump chain must
+// continue. The fox plays alpha-beta minimax whose depth + blunder rate scale
+// with the adaptive level. Win a game to sharpen the fox; lose three (brave)
+// and the match ends. A fun classic, so it gets the ENJOYMENT battery.
+// window._cc.
+// =====================================================================
+(function () {
+  const canvas = document.getElementById('c'); const ctx = canvas.getContext('2d');
+  const PW = 480, PH = 760;
+  const N = 6; // board size
+
+  // level -> AI { depth, blunder }
+  const LADDER = [
+    { depth:1, blunder:0.55 }, // 0
+    { depth:1, blunder:0.40 }, // 1
+    { depth:2, blunder:0.28 }, // 2
+    { depth:2, blunder:0.16 }, // 3
+    { depth:3, blunder:0.08 }, // 4
+    { depth:4, blunder:0.03 }, // 5
+  ];
+  const MODES = {
+    gentle: { startLevel: 0, minLevel: 0, maxLevel: 2, goal: 3, losses: Infinity },
+    brave:  { startLevel: 3, minLevel: 3, maxLevel: 5, goal: 3, losses: 3 },
+  };
+  const UP_STREAK = 1;
+
+  let _seed = 7; function srand(){ _seed=(_seed*1664525+1013904223)>>>0; return _seed/4294967296; } function seed(s){ _seed=(s>>>0)||1; }
+  const pick = arr => arr[(srand()*arr.length)|0];
+
+  let chosenMode='gentle';
+  let started=false, won=false, over=false;
+  let level=0, streak=0;
+  let board=[], turn='p', roundOver=false, result='', selected=-1, legalForSel=[], jumpChain=false;
+  let score=0, goal=3, losses=0, maxLosses=Infinity;
+  let anim=[], pendingFinish='', aiThink=0, plyCount=0;
+  const PLY_CAP = 120; // safety net: a game this long is called a draw and replayed
+
+  let soundOn = true;
+  function speak(text){ if(!soundOn) return; try { const u = new SpeechSynthesisUtterance(String(text)); u.rate = 0.98; u.pitch = 1.02; window.speechSynthesis.cancel(); window.speechSynthesis.speak(u); } catch(e){} }
+  let actx = null;
+  function blip(f, d, delay, type){ if(!soundOn) return; try { if(!actx) actx = new (window.AudioContext||window.webkitAudioContext)(); const t0 = actx.currentTime + (delay||0); const o = actx.createOscillator(), g = actx.createGain(); o.type=type||'sine'; o.frequency.value=f; g.gain.setValueAtTime(0.0001,t0); g.gain.exponentialRampToValueAtTime(0.11,t0+0.01); g.gain.exponentialRampToValueAtTime(0.0001,t0+d); o.connect(g); g.connect(actx.destination); o.start(t0); o.stop(t0+d+0.02); } catch(e){} }
+
+  function band(){ return MODES[chosenMode]; }
+  function levelUp(){ const bd=band(); if(level<bd.maxLevel){ level=Math.min(bd.maxLevel,level+1); } }
+
+  // ---- board + rules ------------------------------------------------
+  const idx=(r,c)=>r*N+c; const rc=i=>[(i/N)|0, i%N]; const inB=(r,c)=>r>=0&&r<N&&c>=0&&c<N;
+  const dark=(r,c)=>((r+c)&1)===1;
+  function freshBoard(){ const b=Array(N*N).fill(null);
+    for(let r=0;r<N;r++) for(let c=0;c<N;c++){ if(!dark(r,c)) continue;
+      if(r<2) b[idx(r,c)]={ side:'a', king:false };
+      else if(r>=N-2) b[idx(r,c)]={ side:'p', king:false };
+    } return b; }
+  function dirsFor(pc){ if(pc.king) return [[-1,-1],[-1,1],[1,-1],[1,1]]; return pc.side==='p'? [[-1,-1],[-1,1]] : [[1,-1],[1,1]]; }
+  const enemyOf=s=>s==='p'?'a':'p';
+  const kingRow=s=>s==='p'?0:N-1;
+
+  // generate all complete moves for a side on board b. move = {path:[from..to], caps:[sq...]}
+  function genMoves(b, side){
+    const jumps=[], simples=[];
+    for(let i=0;i<N*N;i++){ const pc=b[i]; if(!pc||pc.side!==side) continue; collectJumps(b, i, pc, [i], [], jumps); }
+    if(jumps.length) return jumps; // if any jump exists we still allow simples? (not forced) -> include simples too
+    for(let i=0;i<N*N;i++){ const pc=b[i]; if(!pc||pc.side!==side) continue; const [r,c]=rc(i);
+      for(const [dr,dc] of dirsFor(pc)){ const nr=r+dr, nc=c+dc; if(inB(nr,nc)&&dark(nr,nc)&&!b[idx(nr,nc)]) simples.push({ path:[i, idx(nr,nc)], caps:[] }); }
+    }
+    return simples;
+  }
+  // captures NOT forced: provide jumps AND simples together for choice
+  function allMoves(b, side){
+    const jumps=[]; for(let i=0;i<N*N;i++){ const pc=b[i]; if(!pc||pc.side!==side) continue; collectJumps(b, i, pc, [i], [], jumps); }
+    const simples=[]; for(let i=0;i<N*N;i++){ const pc=b[i]; if(!pc||pc.side!==side) continue; const [r,c]=rc(i);
+      for(const [dr,dc] of dirsFor(pc)){ const nr=r+dr, nc=c+dc; if(inB(nr,nc)&&dark(nr,nc)&&!b[idx(nr,nc)]) simples.push({ path:[i, idx(nr,nc)], caps:[] }); } }
+    return jumps.concat(simples);
+  }
+  // DFS collect maximal jump sequences from square `cur` for piece `pc`
+  function collectJumps(b, cur, pc, path, caps, out){
+    const [r,c]=rc(cur); let extended=false;
+    for(const [dr,dc] of dirsFor(pc)){ const mr=r+dr, mc=c+dc, lr=r+2*dr, lc=c+2*dc;
+      if(!inB(lr,lc)||!dark(lr,lc)) continue; const mid=idx(mr,mc), land=idx(lr,lc);
+      const midPc=b[mid]; if(!midPc||midPc.side===pc.side||caps.includes(mid)) continue; if(b[land]&&land!==path[0]) continue;
+      // promotion mid-jump ends the chain (men only)
+      const promotes = !pc.king && lr===kingRow(pc.side);
+      const nb=b.slice(); nb[cur]=null; nb[mid]=null; const np={ side:pc.side, king: pc.king||promotes }; nb[land]=np;
+      extended=true;
+      if(promotes){ out.push({ path:path.concat(land), caps:caps.concat(mid) }); }
+      else { const before=out.length; collectJumps(nb, land, np, path.concat(land), caps.concat(mid), out); if(out.length===before){ out.push({ path:path.concat(land), caps:caps.concat(mid) }); } }
+    }
+    return extended;
+  }
+  function applyMove(b, mv){ const nb=b.slice(); const from=mv.path[0], to=mv.path[mv.path.length-1]; const pc=nb[from]; nb[from]=null;
+    for(const cap of mv.caps) nb[cap]=null; const promotes = !pc.king && rc(to)[0]===kingRow(pc.side); nb[to]={ side:pc.side, king: pc.king||promotes }; return nb; }
+  function countPieces(b, side){ let n=0; for(const p of b) if(p&&p.side===side) n++; return n; }
+
+  // ---- AI (alpha-beta minimax) --------------------------------------
+  function evalBoard(b, ai){ const opp=enemyOf(ai); let s=0;
+    for(let i=0;i<N*N;i++){ const pc=b[i]; if(!pc) continue; const [r]=rc(i); const adv = pc.side==='p'? (N-1-r) : r;
+      let v = pc.king? 180 : 100 + adv*6; s += pc.side===ai? v : -v; }
+    return s; }
+  function minimax(b, side, depth, alpha, beta, ai){
+    const moves = allMoves(b, side);
+    if(!moves.length){ return side===ai? -100000 : 100000; } // side to move has no moves -> loses
+    if(depth===0) return evalBoard(b, ai);
+    if(side===ai){ let best=-1e9; for(const mv of moves){ const v=minimax(applyMove(b,mv), enemyOf(side), depth-1, alpha, beta, ai); if(v>best) best=v; if(best>alpha) alpha=best; if(alpha>=beta) break; } return best; }
+    else { let best=1e9; for(const mv of moves){ const v=minimax(applyMove(b,mv), enemyOf(side), depth-1, alpha, beta, ai); if(v<best) best=v; if(best<beta) beta=best; if(alpha>=beta) break; } return best; }
+  }
+  function aiPick(){ const moves=allMoves(board, 'a'); if(!moves.length) return null;
+    const k=LADDER[level];
+    if(srand()<k.blunder) return pick(moves); // blunder: random legal move
+    let best=null, bestV=-1e9; const shuffled=moves.slice(); for(let i=shuffled.length-1;i>0;i--){ const j=(srand()*(i+1))|0; const t=shuffled[i]; shuffled[i]=shuffled[j]; shuffled[j]=t; }
+    for(const mv of shuffled){ const v=minimax(applyMove(board,mv), 'p', k.depth-1, -1e9, 1e9, 'a'); if(v>bestV){ bestV=v; best=mv; } }
+    return best; }
+  // a "skill" player move: shallow minimax from player's perspective
+  function playerBest(depth){ const moves=allMoves(board, 'p'); if(!moves.length) return null;
+    let best=null, bestV=-1e9; const sh=moves.slice(); for(let i=sh.length-1;i>0;i--){ const j=(srand()*(i+1))|0; const t=sh[i]; sh[i]=sh[j]; sh[j]=t; }
+    for(const mv of sh){ const v=minimax(applyMove(board,mv), 'a', (depth||2)-1, -1e9, 1e9, 'p'); if(v>bestV){ bestV=v; best=mv; } }
+    return best; }
+
+  // ---- turn flow (pure transition; AI auto-driven only in live play) -
+  function forceMove(mv){ // applies mv for `turn`, switches turn, checks end
+    board = applyMove(board, mv); blip(520,0.04); plyCount++;
+    const opp = enemyOf(turn);
+    if(countPieces(board, opp)===0 || allMoves(board, opp).length===0){ endRound(turn==='p'?'win':'lose'); return; }
+    if(plyCount>=PLY_CAP){ endRound('draw'); return; }
+    turn = opp; selected=-1; legalForSel=[]; jumpChain=false;
+    updateHud();
+  }
+  function endRound(res){ roundOver=true; result=res; }
+
+  function selectPiece(i){ if(turn!=='p'||roundOver) return; const pc=board[i]; if(!pc||pc.side!=='p') return;
+    const mine = allMoves(board,'p').filter(m=>m.path[0]===i); if(!mine.length){ blip(200,0.08,0,'triangle'); return; }
+    selected=i; legalForSel=mine; blip(560,0.04); }
+  function playerTapDest(i){ if(selected<0) return; const mv = legalForSel.find(m=>m.path[m.path.length-1]===i); if(!mv) { // maybe selecting another piece
+      const pc=board[i]; if(pc&&pc.side==='p') selectPiece(i); return; }
+    doPlayerMove(mv); }
+  function doPlayerMove(mv){ // live play: apply + schedule AI
+    window.KiddoMetrics?.progress?.(); board=applyMove(board, mv); plyCount++; if(mv.caps.length){ blip(680,0.06); speak('Got one!'); } else blip(540,0.04);
+    selected=-1; legalForSel=[];
+    const opp='a';
+    if(countPieces(board, opp)===0 || allMoves(board, opp).length===0){ pendingFinish='win'; endRound('win'); afterRound(); return; }
+    if(plyCount>=PLY_CAP){ endRound('draw'); afterRound(); return; }
+    turn='a'; updateHud(); aiThink=0.45; }
+  function aiTurnNow(){ const mv=aiPick(); if(!mv){ endRound('win'); afterRound(); return; }
+    board=applyMove(board, mv); plyCount++; if(mv.caps.length){ blip(300,0.08,0,'sawtooth'); }
+    if(countPieces(board,'p')===0 || allMoves(board,'p').length===0){ endRound('lose'); afterRound(); return; }
+    if(plyCount>=PLY_CAP){ endRound('draw'); afterRound(); return; }
+    turn='p'; updateHud(); }
+
+  function afterRound(){
+    if(result==='win'){ score++; streak++; blip(700,0.09); blip(1020,0.11,0.08); speak('You win!'); showToast('🎉 You win this game!'); if(streak>=UP_STREAK){ streak=0; levelUp(); } }
+    else if(result==='draw'){ blip(420,0.1); speak('A draw! Play again.'); showToast('🤝 A draw!'); }
+    else { losses++; streak=0; blip(220,0.2,0,'sawtooth'); speak('The fox wins this one.'); showToast('🦊 Fox wins this game'); }
+    updateHud();
+  }
+
+  function startRun(){ const bd=band(); level=bd.startLevel; streak=0; score=0; losses=0; maxLosses=bd.losses; goal=bd.goal; won=false; over=false; pendingFinish='';
+    document.getElementById('hud-lvl').textContent='level ' + (level+1);
+    document.getElementById('lives-label').textContent = maxLosses===Infinity? 'TURN' : 'LIVES';
+    newRound(); }
+  function newRound(){ board=freshBoard(); turn='p'; roundOver=false; result=''; selected=-1; legalForSel=[]; jumpChain=false; aiThink=0; plyCount=0; updateHud(); speak('Your move.'); }
+
+  function continueAfterRound(){ // called on tap after a finished round
+    if(result==='win' && score>=goal){ finishWin(); return; }
+    if(result==='lose' && maxLosses!==Infinity && losses>=maxLosses){ finishLose(); return; }
+    newRound();
+  }
+
+  function update(dt){
+    if(!started||over) return;
+    if(aiThink>0 && !roundOver){ aiThink-=dt; if(aiThink<=0){ aiTurnNow(); } }
+    for(let i=anim.length-1;i>=0;i--){ anim[i].t+=dt; if(anim[i].t>1.2) anim.splice(i,1); }
+  }
+
+  function finishWin(){ window.KiddoMetrics?.end("win");  won=true; over=true; started=false; hideHud();
+    document.getElementById('win-title').textContent='GRAND CHAMPION!';
+    document.getElementById('win-big').textContent='🏆';
+    document.getElementById('win-msg').textContent='You beat the fox ' + goal + ' times! Losses: ' + losses;
+    try { const key='cc_best_'+chosenMode; const prev=localStorage.getItem(key); const prevN=prev===null?null:parseInt(prev,10); const el=document.getElementById('win-best');
+      if (prevN===null||losses<prevN){ localStorage.setItem(key,String(losses)); el.innerHTML=prevN===null?'':'⭐ NEW BEST! ⭐'; el.style.color='#fcd34d'; }
+      else { el.innerHTML='Best: '+prevN+' losses'; el.style.color=''; } } catch(e){}
+    document.getElementById('win').classList.remove('hidden'); blip(760,0.1); blip(990,0.12,0.08); speak('Grand champion!'); }
+  function finishLose(){ window.KiddoMetrics?.end("loss");  won=false; over=true; started=false; hideHud();
+    document.getElementById('win-title').textContent='THE FOX WINS';
+    document.getElementById('win-big').textContent='🦊';
+    document.getElementById('win-msg').textContent='Games won: ' + score + '. Try again!';
+    document.getElementById('win-best').textContent='';
+    document.getElementById('win').classList.remove('hidden'); blip(200,0.3,0,'sawtooth'); speak('The fox wins the match. Try again!'); }
+  function hideHud(){ ['hud','prompt','home-btn','snd-btn'].forEach(id=>document.getElementById(id).classList.remove('on')); }
+
+  function updateHud(){ document.getElementById('hud-score').textContent=score; document.getElementById('hud-goal').textContent=goal;
+    if(maxLosses===Infinity){ document.getElementById('hud-lives').textContent = roundOver? (result==='win'?'Won!':'Lost') : (turn==='p'?'You':'Fox'); }
+    else { document.getElementById('hud-lives').textContent = Math.max(0, maxLosses-losses); } }
+  function showToast(txt){ const b=document.getElementById('toast'); document.getElementById('toast-text').textContent=txt; b.classList.add('show'); setTimeout(()=>b.classList.remove('show'),1300); }
+
+  // ---- layout + drawing ---------------------------------------------
+  let VW=0, VH=0, dpr=1, scale=1, offX=0, offY=0;
+  function layout(){ dpr=Math.min(window.devicePixelRatio||1,2); VW=window.innerWidth; VH=window.innerHeight;
+    canvas.style.width=VW+'px'; canvas.style.height=VH+'px'; canvas.width=Math.floor(VW*dpr); canvas.height=Math.floor(VH*dpr); ctx.setTransform(dpr,0,0,dpr,0,0);
+    scale=Math.min(VW/PW, VH/PH); offX=(VW-PW*scale)/2; offY=(VH-PH*scale)/2; }
+  window.addEventListener('resize', layout);
+
+  function boardGeom(){ const sz=Math.min(PW-32, PH*0.56); const cell=sz/N; const ox=(PW-sz)/2, oy=PH*0.20; return { cell, ox, oy, sz }; }
+  function cellXY(i,g){ const [r,c]=rc(i); return { x:g.ox+c*g.cell, y:g.oy+r*g.cell }; }
+  function drawDisc(cx,cy,rad,side,king){ ctx.beginPath(); ctx.arc(cx,cy+3,rad,0,6.28); ctx.fillStyle='rgba(0,0,0,0.3)'; ctx.fill();
+    ctx.beginPath(); ctx.arc(cx,cy,rad,0,6.28); ctx.fillStyle= side==='p'? '#2563eb' : '#dc2626'; ctx.fill();
+    ctx.lineWidth=3; ctx.strokeStyle= side==='p'? '#1e40af' : '#7f1d1d'; ctx.stroke();
+    ctx.beginPath(); ctx.arc(cx,cy,rad*0.62,0,6.28); ctx.strokeStyle= side==='p'? '#60a5fa' : '#fca5a5'; ctx.lineWidth=2; ctx.stroke();
+    if(king){ ctx.fillStyle='#fcd34d'; ctx.font=(rad*1.1|0)+'px serif'; ctx.textAlign='center'; ctx.textBaseline='middle'; ctx.fillText('👑', cx, cy); } }
+
+  function draw(dt){
+    ctx.setTransform(dpr,0,0,dpr,0,0); ctx.clearRect(0,0,VW,VH);
+    const g0=ctx.createLinearGradient(0,0,0,VH); g0.addColorStop(0,'#991b1b'); g0.addColorStop(1,'#7f1d1d'); ctx.fillStyle=g0; ctx.fillRect(0,0,VW,VH);
+    ctx.setTransform(dpr*scale,0,0,dpr*scale,offX*dpr,offY*dpr);
+    if(!started) return;
+    const g=boardGeom();
+    // frame
+    ctx.fillStyle='#5b1414'; const fr=10; ctx.fillRect(g.ox-fr,g.oy-fr,g.sz+2*fr,g.sz+2*fr);
+    for(let r=0;r<N;r++) for(let c=0;c<N;c++){ const x=g.ox+c*g.cell, y=g.oy+r*g.cell; ctx.fillStyle= dark(r,c)? '#7c2d12' : '#fde9c9'; ctx.fillRect(x,y,g.cell,g.cell); }
+    // selected highlight + legal dests
+    if(selected>=0){ const s=cellXY(selected,g); ctx.fillStyle='rgba(96,165,250,0.45)'; ctx.fillRect(s.x,s.y,g.cell,g.cell);
+      for(const m of legalForSel){ const d=cellXY(m.path[m.path.length-1],g); ctx.fillStyle= m.caps.length? 'rgba(252,211,77,0.6)':'rgba(167,243,208,0.55)'; ctx.beginPath(); ctx.arc(d.x+g.cell/2,d.y+g.cell/2,g.cell*0.18,0,6.28); ctx.fill(); } }
+    // pieces
+    for(let i=0;i<N*N;i++){ const pc=board[i]; if(!pc) continue; const p=cellXY(i,g); drawDisc(p.x+g.cell/2, p.y+g.cell/2, g.cell*0.36, pc.side, pc.king); }
+    // round-over banner
+    if(roundOver){ ctx.fillStyle='rgba(0,0,0,0.55)'; ctx.fillRect(0,g.oy+g.sz*0.32,PW,g.cell*1.6);
+      ctx.fillStyle= result==='win'? '#a7f3d0': result==='draw'? '#fde68a':'#fca5a5'; ctx.font='900 30px "Trebuchet MS",sans-serif'; ctx.textAlign='center'; ctx.textBaseline='middle';
+      ctx.fillText(result==='win'?'You win this game!': result==='draw'?'A draw! Play again':'The fox wins this one', PW/2, g.oy+g.sz*0.32+g.cell*0.55);
+      ctx.fillStyle='#fff'; ctx.font='800 18px "Trebuchet MS",sans-serif'; ctx.fillText('tap to continue', PW/2, g.oy+g.sz*0.32+g.cell*1.15); }
+  }
+
+  // ---- input --------------------------------------------------------
+  function toLogical(cx,cy){ return { x:(cx-offX)/scale, y:(cy-offY)/scale }; }
+  function onTap(cx,cy){ if(!started||won||over) return; if(roundOver){ continueAfterRound(); return; } if(turn!=='p'||aiThink>0) return;
+    const p=toLogical(cx,cy); const g=boardGeom(); const c=Math.floor((p.x-g.ox)/g.cell), r=Math.floor((p.y-g.oy)/g.cell);
+    if(!inB(r,c)) return; const i=idx(r,c);
+    if(selected<0){ selectPiece(i); } else { playerTapDest(i); } }
+  canvas.addEventListener('mousedown', e=>onTap(e.clientX,e.clientY));
+  canvas.addEventListener('touchstart', e=>{ e.preventDefault(); const t=e.touches[0]; onTap(t.clientX,t.clientY); }, {passive:false});
+
+  // ---- flow ---------------------------------------------------------
+  function startGame(){ window.KiddoMetrics?.start(chosenMode);  try{ if(!actx) actx=new (window.AudioContext||window.webkitAudioContext)(); }catch(e){}
+    started=true; layout(); startRun();
+    document.getElementById('title').classList.add('hidden'); document.getElementById('win').classList.add('hidden');
+    ['hud','prompt','home-btn','snd-btn'].forEach(id=>document.getElementById(id).classList.add('on')); }
+  function goHome(){ window.KiddoMetrics?.leave();  started=false; won=false; over=false; hideHud(); document.getElementById('win').classList.add('hidden'); document.getElementById('title').classList.remove('hidden'); }
+
+  const modeButtons = document.querySelectorAll('.diff');
+  modeButtons.forEach(choice => choice.addEventListener('click', () => {
+    chosenMode = choice.dataset.mode;
+    modeButtons.forEach(option => {
+      option.classList.toggle('sel', option === choice);
+      option.setAttribute('aria-pressed', String(option === choice));
+    });
+  }));
+  document.getElementById('start-btn').addEventListener('click', startGame);
+  document.getElementById('again-btn').addEventListener('click', startGame);
+  document.getElementById('home-btn').addEventListener('click', goHome);
+  document.getElementById('win-home-btn').addEventListener('click', goHome);
+  document.getElementById('snd-btn').addEventListener('click', () => { soundOn=!soundOn; document.getElementById('snd-btn').textContent=soundOn?'🔊':'🔇'; if(!soundOn){ try{ window.speechSynthesis.cancel(); }catch(e){} } });
+
+  let lastT=0; function tick(now){ const dt=lastT?Math.min((now-lastT)/1000,0.05):0; lastT=now; update(dt); if(VW) draw(dt); requestAnimationFrame(tick); }
+  layout(); requestAnimationFrame(tick);
+
+  // ---- debug hooks --------------------------------------------------
+  window._cc = {
+    get state(){ return { started, won, over, mode: chosenMode, level, minLevel: band().minLevel, maxLevel: band().maxLevel,
+      turn, roundOver, result, score, goal, losses, maxLosses,
+      pPieces: countPieces(board,'p'), aPieces: countPieces(board,'a') }; },
+    LADDER, MODES, seed, setMode(m){ chosenMode=m; },
+    forceStart(m, sd){ if(m) chosenMode=m; if(sd!=null) seed(sd); startGame(); },
+    board(){ return board.map(p=>p? (p.side+(p.king?'K':'')):'.'); },
+    legalMoves(side){ return allMoves(board, side); },
+    turnOf(){ return turn; }, isOver(){ return roundOver; },
+    // headless: apply a move for whichever side's turn it is, switch + check end
+    forceMove, aiPick, playerBest, playerRandom(){ const m=allMoves(board,'p'); return m.length? pick(m):null; },
+    selected(){ return selected; }, legalDestsForSel(){ return legalForSel.map(m=>m.path[m.path.length-1]); }, aiPending(){ return aiThink; },
+    uiTap(i){ if(roundOver){ continueAfterRound(); return; } if(turn!=='p'||aiThink>0) return; if(selected<0) selectPiece(i); else playerTapDest(i); },
+    afterRound, continueAfterRound, newRound,
+    step(dt){ update(dt||1/60); },
+    goHome, setSound(v){ soundOn=!!v; },
+    render(){ if(VW) draw(0); },
+    sample(){ const sw=32,sh=22; const t=document.createElement('canvas'); t.width=sw; t.height=sh; const tc=t.getContext('2d'); tc.drawImage(canvas,0,0,sw,sh); const d=tc.getImageData(0,0,sw,sh).data; let s=0; for(let i=0;i<d.length;i+=4) s+=0.2126*d[i]+0.7152*d[i+1]+0.0722*d[i+2]; return s/(sw*sh)/255; },
+    winVisible(){ return !document.getElementById('win').classList.contains('hidden'); },
+    lost(){ return over && !won; },
+  };
+})();
+</script>
+
+<script>try{GH.ready()}catch(e){}</script>
+</body>
+</html>

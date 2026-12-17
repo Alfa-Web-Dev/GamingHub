@@ -136,14 +136,16 @@
   function pageHome() {
     setTab("home"); setTitle(""); setHead("GAMES", false);
     const rec = recent().map((id) => byId[id]).filter(Boolean).slice(0, 10);
-    const editors = DB.games.filter(is3d).concat(DB.games.filter((g) => !is3d(g))).slice(0, 8);
+    const main = DB.games.filter((g) => !g.kids), kidsList = DB.games.filter((g) => g.kids);
+    const editors = main.filter(is3d).concat(main.filter((g) => !is3d(g))).slice(0, 8);
     let h = sec("Explore Categories") + `<div class="cats">` + DB.categories.map((c, i) =>
       `<a class="cat" href="#/category/${esc(c.id)}"><i style="${grad(i)}">${esc(c.icon)}</i><span>${esc(c.name)}</span></a>`).join("") + `</div>`;
+    if (kidsList.length) h += sec("🧸 Kids Zone", "#/category/kids", `${kidsList.length} fun games for little players`) + `<div class="hs">${dayShuffle(kidsList).slice(0, 10).map(poster).join("")}</div>`;
     h += sec("Editor’s Choice", "", "Top games suggested for you") + `<div class="hs">${editors.map(poster).join("")}</div>`;
     if (rec.length) h += sec("Continue Playing", "#/recent") + `<div class="hs">${rec.map(mini).join("")}</div>`;
     h += adSlot("home");
-    h += sec("Our Top Picks For You", "#/categories") + `<div class="hs">${dayShuffle(DB.games).slice(0, 8).map(pick).join("")}</div>`;
-    h += sec(`All Games (${DB.games.length})`) + grid(DB.games);
+    h += sec("Our Top Picks For You", "#/categories") + `<div class="hs">${dayShuffle(main).slice(0, 8).map(pick).join("")}</div>`;
+    h += sec(`All Games (${main.length})`) + grid(main);
     h += `<div class="wrap"><div class="em">🎮✨🚀</div><h3>That’s a wrap!</h3><p>New games are added regularly. Keep playing!</p><button id="toTop">Back to Top ↑</button></div>`;
     view.innerHTML = h + footer();
     $("#toTop").onclick = () => window.scrollTo({ top: 0, behavior: "smooth" });
@@ -161,7 +163,7 @@
     if (!c) return pageNotFound();
     setTitle(c.name); setHead(c.name, true);
     const list = DB.games.filter((g) => g.category === id);
-    view.innerHTML = (list.length ? grid(list, "big") : `<div class="empty">No games here yet.</div>`) + adSlot("home") + footer();
+    view.innerHTML = (list.length ? grid(list, "big") : `<div class="empty">No games here yet.</div>`) + (id === "kids" ? "" : adSlot("home")) + footer();
   }
   function pageList(kind) {
     const isFavs = kind === "favorites";
@@ -241,10 +243,11 @@
     // early "blank page loaded" event can't hide the loading screen too soon.
     const frame = document.createElement("iframe");
     frame.id = "pFrame"; frame.title = g.title;
-    frame.setAttribute("allow", "autoplay; fullscreen; gamepad");
+    frame.setAttribute("allow", "autoplay; fullscreen; gamepad; accelerometer; gyroscope");
     frame.setAttribute("allowfullscreen", "");
     frame.setAttribute("sandbox", "allow-scripts allow-pointer-lock allow-popups");
     frame.addEventListener("load", () => setTimeout(done, 250));
+    try { const sv = store.get("save:" + id, null); if (sv && sv.ls) frame.name = "ghsave:" + JSON.stringify(sv.ls); } catch (e) { /* ignore */ }
     frame.src = "games/" + encodeURIComponent(id) + "/index.html";
     stage.appendChild(frame);
     const failTimer = setTimeout(done, 8000);

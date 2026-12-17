@@ -1,0 +1,4719 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<script src="../_shared/gh.js"></script><script src="../_shared/kidshim.js"></script>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" />
+<title>Castle Cup</title>
+
+<style>
+  html, body {
+    margin: 0; padding: 0; overflow: hidden; height: 100%;
+    background: linear-gradient(to bottom, #4a90e2 0%, #87ceeb 60%, #b0e0e6 100%);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    color: #fff;
+    user-select: none; -webkit-user-select: none; touch-action: none;
+  }
+  canvas { display: block; }
+
+  /* ============ HUD ============ */
+  #hud {
+    position: fixed; top: 14px; left: 108px; right: 14px;
+    display: flex; justify-content: space-between; align-items: flex-start;
+    pointer-events: none; z-index: 10;
+    opacity: 0; transition: opacity 0.3s;
+  }
+  #hud.visible { opacity: 1; }
+  /* Home / leave-race button. Hidden until the HUD is up (i.e. during a race);
+     auto-hides again on title + results because those clear #hud.visible.
+     Bottom-CENTER keeps it clear of the top clutter (item slot, lap, minimap),
+     the bottom-right speedo, AND the touch steer/accel pads (which flank the
+     bottom-left and bottom-right corners), so it never overlaps a control. */
+  #home-btn {
+    position: fixed; left: 50%; bottom: 14px; transform: translateX(-50%);
+    z-index: 30;
+    display: none;
+    padding: 10px 18px;
+    background: rgba(20,30,60,0.82);
+    color: #fff;
+    border: 2px solid rgba(255,255,255,0.45);
+    border-radius: 14px;
+    font-size: 14px; font-weight: 800;
+    letter-spacing: 1.5px;
+    cursor: pointer;
+    box-shadow: 0 4px 14px rgba(0,0,0,0.35);
+    backdrop-filter: blur(6px);
+    -webkit-tap-highlight-color: transparent;
+    touch-action: manipulation;
+  }
+  #home-btn:hover { background: rgba(40,55,95,0.9); border-color: rgba(255,255,255,0.7); }
+  #home-btn:active { transform: translateX(-50%) translateY(2px); box-shadow: 0 2px 8px rgba(0,0,0,0.35); }
+  #hud.visible ~ #home-btn { display: block; }
+  .hud-card {
+    background: rgba(20,30,60,0.78);
+    color: #fff;
+    padding: 10px 16px;
+    border-radius: 14px;
+    font-weight: 800;
+    line-height: 1.4;
+    box-shadow: 0 4px 14px rgba(0,0,0,0.3);
+    backdrop-filter: blur(6px);
+  }
+  .hud-card .label { font-size: 11px; opacity: 0.7; letter-spacing: 1.5px; }
+  .hud-card .value { font-size: 22px; }
+  /* MK8-D HUD — saturated MK colors with deep purple stroke */
+  #position-card {
+    background: rgba(40, 32, 72, 0.7);
+    padding: 14px 22px 12px;
+    border-radius: 22px;
+    border: 3px solid rgba(255, 216, 77, 0.95);
+    box-shadow: 0 6px 24px rgba(0,0,0,0.4);
+  }
+  #position-card .label {
+    font-size: 11px; opacity: 0.95; letter-spacing: 2px;
+    color: #ffd84d; text-align: center;
+  }
+  #position-card .value {
+    font-family: "Arial Black", "Trebuchet MS", sans-serif;
+    font-style: italic;
+    font-weight: 900;
+    font-size: 58px;
+    line-height: 1;
+    color: #fff5d8;
+    text-align: center;
+    text-shadow:
+      -3px -3px 0 #2f2848, 3px -3px 0 #2f2848,
+      -3px  3px 0 #2f2848, 3px  3px 0 #2f2848,
+      0 6px 0 #b85e0a, 0 10px 18px rgba(0,0,0,0.4);
+    -webkit-background-clip: initial;
+    background-clip: initial;
+    -webkit-text-fill-color: #fff5d8;
+  }
+  #position-card .value .ord {
+    font-size: 28px; vertical-align: super; margin-left: 2px;
+    color: #ffd84d;
+  }
+  /* ============ Title screen ============ */
+  #title-screen {
+    position: fixed; inset: 0;
+    background: linear-gradient(135deg, rgba(40,20,70,0.85), rgba(80,30,90,0.85));
+    backdrop-filter: blur(10px);
+    display: flex; flex-direction: column;
+    align-items: center; justify-content: center;
+    z-index: 50; padding: 20px;
+    box-sizing: border-box; text-align: center;
+  }
+  #title-screen h1 {
+    font-size: 64px; margin: 0;
+    background: linear-gradient(135deg, #ffd84d 0%, #ff5482 50%, #ff8a5c 100%);
+    -webkit-background-clip: text; background-clip: text;
+    -webkit-text-fill-color: transparent;
+    letter-spacing: 4px; font-weight: 900;
+    text-shadow: 0 8px 30px rgba(0,0,0,0.4);
+  }
+  #title-screen h2 {
+    font-size: 18px; margin: 0 0 24px;
+    letter-spacing: 4px; color: #ffd6a0;
+    font-weight: 700;
+  }
+  #title-screen .story {
+    max-width: 480px; font-size: 15px;
+    line-height: 1.6; opacity: 0.92;
+    margin: 0 auto 18px;
+  }
+  #title-screen .story b { color: #ffd84d; }
+
+  .roster {
+    display: flex; flex-wrap: wrap;
+    gap: 12px; justify-content: center;
+    margin: 12px 0 20px;
+    max-width: 580px;
+  }
+  .pick-hint {
+    font-size: 14px; letter-spacing: 2px;
+    color: #ffd6a0; font-weight: 700;
+    margin: 4px 0 0; text-transform: uppercase;
+  }
+  .racer-card {
+    background: rgba(255,255,255,0.1);
+    border: 2px solid rgba(255,255,255,0.2);
+    border-radius: 14px;
+    padding: 10px 14px;
+    min-width: 110px;
+    text-align: center;
+    cursor: pointer;
+    transition: transform 0.12s, border-color 0.12s, box-shadow 0.12s, background 0.12s;
+  }
+  button.racer-card, button.easy-drive { color: inherit; font-family: inherit; }
+  .racer-card span { display: block; }
+  #title-screen :focus-visible { outline: 3px solid #fff1aa; outline-offset: 3px; }
+  .racer-card:hover { transform: translateY(-3px); border-color: rgba(255,255,255,0.55); }
+  .racer-card .icon { font-size: 28px; }
+  .racer-card .name {
+    font-size: 14px; font-weight: 800;
+    letter-spacing: 1px; margin-top: 4px;
+  }
+  .racer-card .role {
+    font-size: 10px; opacity: 0.7;
+    letter-spacing: 1.5px; margin-top: 2px;
+    text-transform: uppercase;
+  }
+  /* Selected character card (exactly one at a time). .you kept as an alias. */
+  .racer-card.selected, .racer-card.you {
+    border-color: #ffd84d;
+    background: rgba(255,216,77,0.18);
+    box-shadow: 0 0 20px rgba(255,216,77,0.5);
+    transform: translateY(-2px);
+  }
+  .racer-card.selected::after {
+    content: "✓ YOU";
+    display: block;
+    margin-top: 6px;
+    font-size: 10px; font-weight: 900;
+    letter-spacing: 1.5px;
+    color: #2a1450;
+    background: #ffd84d;
+    border-radius: 999px;
+    padding: 2px 0;
+  }
+
+  #start-btn {
+    padding: 18px 48px;
+    background: linear-gradient(180deg, #ffd84d 0%, #ff9020 100%);
+    color: #2a1450;
+    border: none;
+    border-radius: 999px;
+    font-size: 22px; font-weight: 900;
+    cursor: pointer;
+    letter-spacing: 3px;
+    box-shadow: 0 8px 0 #b85e0a, 0 18px 28px rgba(0,0,0,0.4);
+    margin-top: 4px;
+  }
+  #start-btn:active { transform: translateY(5px); box-shadow: 0 3px 0 #b85e0a, 0 8px 16px rgba(0,0,0,0.3); }
+
+  .controls-hint {
+    font-size: 12px; opacity: 0.65;
+    margin-top: 18px;
+    letter-spacing: 1px;
+  }
+
+  #first-bend { width: min(100%, 360px); margin: 5px auto; font-size: 14px; letter-spacing: normal; }
+  #first-bend summary { cursor: pointer; }
+  #first-bend img { display: block; width: 100%; height: auto; margin-top: 6px; border-radius: 8px; }
+  #first-bend p { margin: 4px; }
+  /* Easy Drive toggle (kids assist) */
+  .easy-drive {
+    margin: 16px auto 0;
+    display: inline-flex; align-items: center; gap: 10px;
+    background: rgba(255,255,255,0.10);
+    border: 2px solid rgba(255,255,255,0.35);
+    border-radius: 999px;
+    padding: 10px 22px;
+    font-weight: 800; font-size: 16px; letter-spacing: 1px;
+    cursor: pointer; user-select: none; -webkit-user-select: none;
+    transition: background 0.15s, border-color 0.15s;
+  }
+  .easy-drive:hover { background: rgba(255,255,255,0.18); }
+  .easy-drive.on { background: rgba(80,200,120,0.28); border-color: #6bcf7f; }
+  .easy-drive .ed-pill {
+    background: rgba(255,255,255,0.18);
+    border-radius: 999px; padding: 2px 12px; font-size: 13px;
+  }
+  .easy-drive.on .ed-pill { background: #4caf60; }
+  .ed-hint { font-size: 12px; opacity: 0.6; margin-top: 6px; }
+
+  @media (max-height: 440px) and (min-width: 500px) {
+    #title-screen { padding: 10px 16px; }
+    #title-screen h1 { font-size: 38px; }
+    #title-screen h2, #title-screen .story { margin-block: 4px; }
+    #title-screen .roster { gap: 8px; margin: 6px 0; }
+    #title-screen .racer-card { min-width: 92px; padding: 5px 8px; }
+    #title-screen .racer-card .icon { font-size: 22px; }
+    #title-screen .easy-drive { margin: 6px 0 0; padding: 6px 16px; }
+    #title-screen .kg-related-games { margin-top: 2px; }
+    #title-screen .controls-hint { margin-top: 8px; }
+    #start-btn { padding: 10px 36px; }
+  }
+
+  /* ============ Countdown ============ */
+  #countdown {
+    position: fixed; top: 40%; left: 50%;
+    transform: translate(-50%, -50%);
+    font-size: 180px; font-weight: 900;
+    color: #fff;
+    text-shadow: 0 10px 40px rgba(0,0,0,0.5);
+    display: none;
+    z-index: 40;
+    pointer-events: none;
+    animation: pulse 1s ease-out;
+  }
+  #countdown.go {
+    background: linear-gradient(135deg, #70d878 0%, #4caf60 100%);
+    -webkit-background-clip: text; background-clip: text;
+    -webkit-text-fill-color: transparent;
+  }
+  @keyframes pulse {
+    0% { transform: translate(-50%, -50%) scale(0.5); opacity: 0; }
+    30% { transform: translate(-50%, -50%) scale(1.2); opacity: 1; }
+    100% { transform: translate(-50%, -50%) scale(1); opacity: 0.3; }
+  }
+
+  /* ============ End-of-race screen ============ */
+  #race-end {
+    position: fixed; inset: 0;
+    background: rgba(20,30,60,0.75);
+    backdrop-filter: blur(10px);
+    display: none;
+    flex-direction: column;
+    align-items: center; justify-content: center;
+    z-index: 60; text-align: center; padding: 24px;
+    box-sizing: border-box;
+  }
+  #race-end.visible { display: flex; }
+  #race-end .panel {
+    background: linear-gradient(180deg, #fff 0%, #fff5e0 100%);
+    color: #2a1450;
+    padding: 32px 44px;
+    border-radius: 24px;
+    min-width: 320px;
+    box-shadow: 0 30px 80px rgba(0,0,0,0.4);
+    border: 4px solid #ffd84d;
+  }
+  #race-end h2 {
+    font-size: 36px; font-weight: 900; margin: 0;
+    background: linear-gradient(135deg, #ff5482, #ffd84d);
+    -webkit-background-clip: text; background-clip: text;
+    -webkit-text-fill-color: transparent;
+    letter-spacing: 2px;
+  }
+  #race-end .pos-line { font-size: 56px; font-weight: 900; margin: 14px 0; }
+  #race-end .standings {
+    text-align: left;
+    margin: 16px auto;
+    font-size: 16px;
+    font-weight: 700;
+    line-height: 1.7;
+    max-width: 300px;
+  }
+  #race-end .standings .row {
+    display: flex; justify-content: space-between;
+    padding: 4px 12px;
+    border-radius: 8px;
+  }
+  #race-end .standings .row.you {
+    background: rgba(255,216,77,0.4);
+    font-weight: 900;
+  }
+  #race-end button {
+    margin-top: 18px;
+    padding: 14px 32px;
+    background: linear-gradient(180deg, #6bcf7f 0%, #4caf60 100%);
+    color: #fff;
+    border: none;
+    border-radius: 999px;
+    font-size: 18px;
+    font-weight: 800;
+    cursor: pointer;
+    box-shadow: 0 6px 0 #2e7c3e, 0 12px 20px rgba(0,0,0,0.25);
+    letter-spacing: 2px;
+  }
+  #race-end button:active { transform: translateY(4px); box-shadow: 0 2px 0 #2e7c3e; }
+
+  /* ============ Speedometer + Mini-map ============ */
+  #speedo {
+    position: fixed;
+    bottom: 24px;
+    right: 24px;
+    background: rgba(20,30,60,0.78);
+    padding: 14px 22px;
+    border-radius: 18px;
+    color: #fff;
+    font-weight: 900;
+    box-shadow: 0 4px 14px rgba(0,0,0,0.3);
+    backdrop-filter: blur(6px);
+    z-index: 10;
+    opacity: 0;
+    transition: opacity 0.3s;
+    text-align: center;
+    pointer-events: none;
+  }
+  #hud.visible ~ #speedo { opacity: 1; }
+  #speedo .speedo-value { font-size: 30px; line-height: 1; }
+  #speedo .speedo-unit { font-size: 13px; opacity: 0.7; font-weight: 700; }
+  #boost-bar {
+    margin-top: 8px;
+    height: 8px;
+    width: 130px;
+    background: rgba(255,255,255,0.18);
+    border-radius: 999px;
+    overflow: hidden;
+  }
+  #boost-fill {
+    height: 100%; width: 0%;
+    background: linear-gradient(90deg, #5ab8f5, #ffd84d, #ff5482, #b88eff);
+    transition: width 0.08s linear;
+  }
+  #minimap {
+    position: fixed;
+    top: 110px;
+    right: 14px;
+    background: rgba(20,30,60,0.78);
+    border-radius: 14px;
+    padding: 6px;
+    box-shadow: 0 4px 14px rgba(0,0,0,0.3);
+    backdrop-filter: blur(6px);
+    z-index: 11;
+    opacity: 0;
+    transition: opacity 0.3s;
+    pointer-events: none;
+    display: block;
+  }
+  #hud.visible ~ #minimap { opacity: 1; }
+
+  /* ============ Touch controls ============ */
+  #touch-controls {
+    position: fixed; bottom: 0; left: 0; right: 0;
+    pointer-events: none;
+    display: none;
+    z-index: 15;
+  }
+  .touch-btn {
+    position: absolute;
+    width: 84px; height: 84px;
+    border-radius: 50%;
+    border: 4px solid rgba(255,255,255,0.7);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 32px; font-weight: 800;
+    pointer-events: auto;
+    color: #fff;
+    text-shadow: 0 2px 4px rgba(0,0,0,0.4);
+    backdrop-filter: blur(4px);
+  }
+  .touch-btn.active { transform: scale(0.92); }
+  #btn-accel { bottom: 24px; right: 24px;
+    background: linear-gradient(180deg, #ffd84d, #ff8a20);
+    color: #2a1450; }
+  #btn-brake { bottom: 24px; right: 124px;
+    background: linear-gradient(180deg, #6e7588, #4a5060); }
+  #btn-left { bottom: 24px; left: 24px;
+    background: linear-gradient(180deg, #5ab8f5, #3a8dd0); }
+  #btn-right { bottom: 24px; left: 124px;
+    background: linear-gradient(180deg, #5ab8f5, #3a8dd0); }
+  @media (hover: none) and (pointer: coarse) {
+    #touch-controls.visible { display: block; }
+
+    @media (max-width: 600px), (max-height: 450px) {
+      :root {
+        --race-pad-size: clamp(52px, 16vw, 72px);
+        --race-pad-bottom: max(10px, env(safe-area-inset-bottom));
+        --race-hud-bottom: calc(var(--race-pad-bottom) + var(--race-pad-size) + 8px);
+      }
+      #touch-controls.visible {
+        display: flex;
+        gap: clamp(8px, 2vw, 14px);
+        padding: 0 max(12px, env(safe-area-inset-right)) var(--race-pad-bottom) max(12px, env(safe-area-inset-left));
+      }
+      #touch-controls .touch-btn {
+        position: static;
+        box-sizing: border-box;
+        flex: none;
+        width: var(--race-pad-size);
+        height: var(--race-pad-size);
+        border-width: 3px;
+        font-size: 26px;
+      }
+      #btn-brake { margin-left: auto; }
+      #home-btn, #speedo { bottom: var(--race-hud-bottom); }
+      #speedo { right: max(12px, env(safe-area-inset-right)); padding: 6px 8px; }
+      #speedo .speedo-value { font-size: 20px; }
+      #boost-bar { width: 62px; height: 5px; margin-top: 3px; }
+    }
+
+    @media (max-height: 450px) {
+      #minimap { width: 64px; height: 64px; top: 84px; padding: 3px; }
+    }
+  }
+  @media (max-width: 480px) {
+    #hud { top: 52px; left: 12px; right: 12px; }
+    .hud-card, #position-card { padding: 5px 9px; }
+    #position-card .value { font-size: 32px; }
+    #position-card .value .ord { font-size: 16px; }
+    #minimap { top: 126px; width: 64px; height: 64px; padding: 3px; }
+  }
+  /* Keep the racer choices and Start in the same scroll area. */
+  #title-screen:has(> .roster) {
+    overflow-y: auto;
+    touch-action: pan-y;
+    justify-content: flex-start;
+    justify-content: safe center;
+  }
+  #title-screen:has(> .roster) > * { flex-shrink: 0; }
+  @media (max-width: 600px), (max-height: 450px) {
+    #title-screen:has(> .roster) { padding: 10px 12px; }
+    #title-screen:has(> .roster) > h1 { font-size: 32px; letter-spacing: 2px; }
+    #title-screen:has(> .roster) > h2 { font-size: 11px; margin-bottom: 4px; letter-spacing: .5px; }
+    #title-screen:has(> .roster) > .story { order: 1; margin-block: 10px; }
+    #title-screen > .roster { display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px; margin: 8px 0; }
+    #title-screen > .roster .racer-card { min-width: 0; padding: 4px 6px; }
+    #title-screen > .roster .icon { font-size: 21px; }
+    #title-screen > .roster .role { letter-spacing: .5px; }
+    #title-screen .start-row > #start-btn { font-size: 21px; padding: 12px 30px; }
+  }
+  @media (min-width: 500px) and (max-height: 450px) {
+    #title-screen:has(> .roster) { padding-block: 4px; }
+    #title-screen:has(> .roster) > h1 { font-size: 26px; }
+    #title-screen > .roster { grid-template-columns: repeat(4, 1fr); margin: 4px 0; }
+    #title-screen > .roster .racer-card { padding-block: 2px; }
+    #title-screen:has(> .roster) > .easy-drive { margin-top: 0; min-height: 44px; }
+    #title-screen:has(> .roster) > .ed-hint { margin-top: 2px; }
+    #title-screen:has(> .roster) > h2 { display: none; }
+  }
+</style>
+<link rel="modulepreload" href="../../vendor/three-0.160/three.module.min.js">
+<script src="../_shared/three-game-loader.js" data-on-demand data-start="#start-btn" onerror="document.addEventListener('DOMContentLoaded', () => { const button = document.querySelector('#start-btn'); button.textContent = 'Try again'; document.getElementById('loader-error').hidden = false; button.onclick = () => location.reload(); })"></script>
+
+
+<style>
+  /* A dedicated Start row keeps nav.js from regrouping the menu after first paint. */
+  .start-row { display: contents; }
+  .start-row > * { flex-shrink: 0; }
+</style>
+<style>
+  /* The loader inserts its own status and 2D link when WebGL is unavailable. */
+  .flat-race { display: none; }
+  #title-screen:has(.start-row > [role="status"]:not([hidden])) {
+    padding: 48px 12px 12px;
+  }
+  #title-screen:has(.start-row > [role="status"]:not([hidden]))
+    > :is(h2, .story, .pick-hint, .roster, .easy-drive, .ed-hint, .kg-related-games, .play-next, .controls-hint) {
+    display: none;
+  }
+  #title-screen:has(.start-row > [role="status"]:not([hidden])) #start-btn { margin-top: 16px; }
+  .start-row > [role="status"] { max-width: 28rem; margin: 22px 0 0; line-height: 1.35; }
+  .start-row > [role="status"]:not([hidden]):not(:has(a)) ~ .flat-race,
+  .start-row > [role="status"] a, #title-screen noscript a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    margin-top: 6px;
+    font-weight: bold;
+    color: #fff1aa;
+    text-underline-offset: 3px;
+  }
+</style>
+<noscript><style>
+  #title-screen > :is(h2, .story, .pick-hint, .roster, .easy-drive, .ed-hint, .start-row, .play-next) { display: none; }
+  #title-screen noscript { max-width: 28rem; line-height: 1.4; }
+  #title-screen noscript p { margin-bottom: 0; }
+  #title-screen .controls-hint { opacity: 1; }
+</style></noscript>
+
+</head>
+<body>
+
+<!-- Title -->
+<div id="title-screen">
+  <h2>★ THE KINGDOM OF ARDONIA PRESENTS ★</h2>
+  <h1>CASTLE CUP</h1>
+  <p class="story">
+    Every hundred years, the four realms of <b>Ardonia</b> send their fastest
+    champion to compete for the <b>Crown of Stars</b>. The track winds through
+    every kingdom &mdash; past the Royal Castle, around the slopes of Ember
+    Mountain, deep into the Mystic Grove, and across the Sun Savanna.
+    Choose your champion. Three legends stand in your way.
+  </p>
+  <noscript>
+    <p>Castle Cup needs JavaScript and 3D graphics. Turn on JavaScript and reload to race.</p>
+    
+  </noscript>
+  <p id="racer-prompt" class="pick-hint">Choose your racer</p>
+  <div class="roster" role="group" aria-labelledby="racer-prompt">
+    <button type="button" class="racer-card selected" data-char="drake" aria-pressed="true" aria-labelledby="racer-drake" aria-describedby="realm-drake">
+      <span class="icon" aria-hidden="true">🐉</span>
+      <span class="name" id="racer-drake">DRAKE</span>
+      <span class="role" id="realm-drake">Ember Mountain</span>
+    </button>
+    <button type="button" class="racer-card" data-char="piper" aria-pressed="false" aria-labelledby="racer-piper" aria-describedby="realm-piper">
+      <span class="icon" aria-hidden="true">👑</span>
+      <span class="name" id="racer-piper">PIPER</span>
+      <span class="role" id="realm-piper">Royal Castle</span>
+    </button>
+    <button type="button" class="racer-card" data-char="vex" aria-pressed="false" aria-labelledby="racer-vex" aria-describedby="realm-vex">
+      <span class="icon" aria-hidden="true">🧙</span>
+      <span class="name" id="racer-vex">VEX</span>
+      <span class="role" id="realm-vex">Mystic Grove</span>
+    </button>
+    <button type="button" class="racer-card" data-char="turbo" aria-pressed="false" aria-labelledby="racer-turbo" aria-describedby="realm-turbo">
+      <span class="icon" aria-hidden="true">🐆</span>
+      <span class="name" id="racer-turbo">TURBO</span>
+      <span class="role" id="realm-turbo">Sun Savanna</span>
+    </button>
+  </div>
+  <button type="button" id="easy-drive-toggle" class="easy-drive" aria-pressed="false" aria-labelledby="easy-drive-name" aria-describedby="easy-drive-hint">
+    <span class="ed-icon" aria-hidden="true">🛟</span>
+    <span id="easy-drive-name">EASY DRIVE</span>
+    <span class="ed-pill" id="ed-state" aria-hidden="true">OFF</span>
+  </button>
+  <div id="easy-drive-hint" class="ed-hint">Auto speed + steering helper for younger racers</div>
+  <!-- Related games:start -->
+  
+  <!-- Related games:end -->
+  <div class="start-row">
+    <button id="start-btn">▶ START RACE</button>
+    <p role="status" id="loader-error" hidden>The race couldn’t load. Check your connection and try again.</p>
+    
+  </div>
+
+  <div class="controls-hint">
+    ↑ accelerate · ↓ brake · ← → steer · SPACE drift<br>
+    Drift through corners for a mini-turbo boost. 3 laps to win the Crown.
+    <details id="first-bend"><summary>See a corner and try Easy Drive</summary>
+      <img src="first-bend.webp" width="589" height="360" loading="lazy" alt="Karts entering a right-hand bend beside the wooden rail">
+      <p>Easy Drive accelerates for you. Steer into the bend with Left or Right. Near the rail, the steering helper nudges you back toward the track when you let go.</p>
+    </details>
+  </div>
+</div>
+
+<!-- HUD -->
+<div id="hud">
+  <div class="hud-card" id="lap-card"><div class="label">LAP</div><div class="value"><span id="hud-lap">1</span> / 3</div></div>
+  <div id="position-card"><div class="label">POSITION</div><div class="value"><span id="hud-pos-num">1</span><span class="ord" id="hud-pos-ord">st</span></div></div>
+  <div class="hud-card" id="time-card"><div class="label">TIME</div><div class="value" id="hud-time">0.0s</div></div>
+</div>
+
+<!-- Speedometer (bottom-right) + mini-map (top-right) -->
+<div id="speedo">
+  <div class="speedo-value"><span id="speedo-num">0</span> <span class="speedo-unit">km/h</span></div>
+  <div id="boost-bar"><div id="boost-fill"></div></div>
+</div>
+<canvas id="minimap" width="140" height="140"></canvas>
+
+<div id="countdown"></div>
+
+<!-- End -->
+<div id="race-end">
+  <div class="panel">
+    <h2 id="end-title">FINISH!</h2>
+    <div class="pos-line" id="end-pos">🥇 1ST</div>
+    <div class="standings" id="end-standings"></div>
+    <div style="font-size:14px;opacity:0.7;">Time: <b id="end-time">0.0s</b></div>
+    <div id="end-best"></div>
+    <button id="race-again-btn">RACE AGAIN</button>
+  </div>
+</div>
+
+<!-- Touch controls -->
+<div id="touch-controls">
+  <div id="btn-left" class="touch-btn">◀</div>
+  <div id="btn-right" class="touch-btn">▶</div>
+  <div id="btn-brake" class="touch-btn">↓</div>
+  <div id="btn-accel" class="touch-btn">▲</div>
+</div>
+
+<!-- Home / leave-race button (visible only during a race; bottom-left keeps it
+     clear of the crowded top corners + the bottom-right speedo, and is
+     thumb-reachable on touch). Shown via the #hud.visible ~ sibling rule so it
+     auto-hides on the title + results screens. -->
+<button id="home-btn" title="Back to menu">🏠 MENU</button>
+
+<script type="module">
+let selectedCharId = 'drake';
+let previewCharacter;
+function selectCharacter(id) {
+  const cards = Array.from(document.querySelectorAll('.racer-card'));
+  if (id === selectedCharId || !cards.some(card => card.dataset.char === id)) return;
+  selectedCharId = id;
+  for (const card of cards) {
+    const selected = card.dataset.char === id;
+    card.classList.toggle('selected', selected);
+    card.setAttribute('aria-pressed', String(selected));
+  }
+  previewCharacter?.(id);
+}
+document.querySelectorAll('.racer-card').forEach(card => {
+  card.addEventListener('click', () => selectCharacter(card.dataset.char));
+});
+let easyDrive = false;
+try { easyDrive = localStorage.getItem('cc_easy') === '1'; } catch (e) {}
+// Easy Drive toggle: tap to flip, remembered across visits.
+function renderEasyDrive() {
+  const toggle = document.getElementById('easy-drive-toggle');
+  toggle.classList.toggle('on', easyDrive);
+  toggle.setAttribute('aria-pressed', String(easyDrive));
+  document.getElementById('ed-state').textContent = easyDrive ? 'ON' : 'OFF';
+}
+document.getElementById('easy-drive-toggle').addEventListener('click', () => {
+  easyDrive = !easyDrive;
+  try { localStorage.setItem('cc_easy', easyDrive ? '1' : '0'); } catch (e) {}
+  renderEasyDrive();
+});
+renderEasyDrive();
+
+
+window.Kiddo3D?.load(async THREE => {
+const sharedGeometry = window.Kiddo3D.createGeometryCache();
+await window.Kiddo3D.yieldForInput();
+
+// =====================================================================
+// CONSTANTS
+// =====================================================================
+// Kart controller ported from Lunakepio/Mario-Kart-3.js — algorithm faithfully
+// reimplemented in vanilla Three.js. The original uses an arcade kinematic
+// model (no real physics): speed is a scalar damped toward target, heading
+// is a scalar damped from input, movement direction LAGS heading via a
+// smoothedDir lerp, and drift is just a +1.4 bias on the steer input.
+// That lag is what makes the drift slide look right.
+const NUM_LAPS         = 3;
+const TRACK_WIDTH      = 18;     // wider so a kid can drive without scraping rails
+// Speed (m/s units; values mirror Lunakepio's kartSettings.speed)
+const SPEED_MAX        = 30;      // top speed without turbo
+const SPEED_MIN        = -10;     // reverse cap
+const SPEED_DAMP       = 1.5;     // catch-up rate (lower = slower accel)
+const BOOST_SPEED      = 20;      // added on top of SPEED_MAX while turbo active (was 40 — too fast to corner)
+// Heading / rotation feel — tuned to the arcade-kart benchmark (~80°/sec
+// max yaw at top speed, ~200ms input-to-direction latency). The original
+// 43°/sec / 400ms felt sluggish to a kid; Mario Kart 8 sits closer to
+// 90°/sec with sub-150ms latency, which is what an 8-year-old expects.
+const ROTATION_DAMP    = 12;      // player heading catch-up rate (was 8)
+const ROT_INPUT_DAMP   = 7;       // input → rotation_speed catch-up (was 4)
+const STEER_SCALE      = 0.13;    // inputTurn = (L - R + driftDir) * STEER_SCALE (was 0.1)
+// Drift slide visual (the "fake physics" trick). Kept lazy so drift still
+// reads as a slide, not just "kart turns faster".
+const DIRECTION_LERP   = 12;      // smoothedDir lerp rate toward heading
+const VISUAL_DAMP      = 6;       // kart visual yaw catch-up rate
+// Drift (jump button held + steer)
+const DRIFT_LEFT       = 1.4;
+const DRIFT_RIGHT      = -1.4;
+const DRIFT_MIN_SPEED  = 20;      // drop drift below this speed
+const DRIFT_TIER1      = 1;       // s charged → blue (0.5s boost on release)
+const DRIFT_TIER2      = 3;       // s charged → yellow (1.5s boost)
+const DRIFT_TIER3      = 6;       // s charged → purple (3.0s boost)
+// Off-track + walls
+const OFF_TRACK_SLOW   = 0.55;    // grass caps you at SPEED_MAX * this
+const SOFT_WALL_DIST   = 0.5;     // start nudging past this distance off-center
+const SOFT_WALL_PUSH   = 8;       // m/s² gentle push back toward track
+const COLLISION_BOUNCE = -15;     // m/s set on hard hit
+const STUN_DURATION    = 1.5;     // s with no acceleration after wall hit
+
+// Linear-time damping (matches three's MathUtils.damp / Lunakepio's usage).
+// Returns current → target over time, rate `lambda` per second.
+function damp(current, target, lambda, dt) {
+  return current + (target - current) * (1 - Math.exp(-lambda * dt));
+}
+
+// =====================================================================
+// THREE.JS SETUP
+// =====================================================================
+const scene = new THREE.Scene();
+// Exponential fog density tinted to match horizon. Density 0.0035 gives
+// noticeable haze around 200m and full whiteout around 800m — matches
+// the painterly horizon dissolve MK8 uses on outdoor tracks.
+// Muted dusty-peach fog — softer than saturated MK8.
+scene.fog = new THREE.FogExp2(0xe8cdb0, 0.0032);
+
+const camera = new THREE.PerspectiveCamera(60, window.innerWidth / window.innerHeight, 0.1, 3500);
+
+const touchGraphics = matchMedia('(pointer: coarse)').matches;
+const renderer = new THREE.WebGLRenderer({
+  antialias: !touchGraphics, powerPreference: 'high-performance',
+  // Logarithmic depth buffer fixes z-fighting between near-coplanar
+  // surfaces (track + lane markings + boost pads) at the cost of a
+  // tiny per-fragment shader op. Needed because our sky dome at 2000m
+  // forces a far plane of ~3500 which kills 24-bit depth precision.
+  logarithmicDepthBuffer: true,
+});
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, touchGraphics ? 1.5 : 2));
+renderer.setSize(window.innerWidth, window.innerHeight);
+renderer.shadowMap.enabled = !touchGraphics;
+renderer.shadowMap.type = THREE.PCFShadowMap;
+// ACES Filmic tone mapping: makes emissive materials (boost flames,
+// neon signs, item box glow) look luminous WITHOUT needing real bloom.
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.0;
+document.body.appendChild(renderer.domElement);
+
+// =====================================================================
+// SKY DOME — true 2000m inverted sphere with vertical gradient shader
+// =====================================================================
+// Three colors blended by world Y. Below horizon = warm ground-haze,
+// at horizon = peach/cream, above = deep blue zenith. Renders FIRST
+// (renderOrder -1) and ignores fog so it stays clean at infinity.
+// Muted painterly sky — soft slate-blue zenith → dusty pastel peach →
+// warm tan haze. Saturation pulled ~40% so karts pop against it.
+const skyUniforms = {
+  topColor:     { value: new THREE.Color(0x5d7da6) },  // soft slate-blue
+  horizonColor: { value: new THREE.Color(0xe8cdb0) },  // dusty pastel peach
+  groundColor:  { value: new THREE.Color(0xc2a988) },  // muted warm tan
+  horizonY:     { value: 0.0 },
+  scale:        { value: 0.0006 },
+};
+const skyDome = new THREE.Mesh(
+  new THREE.SphereGeometry(2000, 32, 16),
+  new THREE.ShaderMaterial({
+    uniforms: skyUniforms,
+    side: THREE.BackSide,
+    depthWrite: false,
+    fog: false,
+    vertexShader: `
+      varying vec3 vWorld;
+      void main() {
+        vWorld = (modelMatrix * vec4(position, 1.0)).xyz;
+        gl_Position = projectionMatrix * viewMatrix * vec4(vWorld, 1.0);
+      }`,
+    fragmentShader: `
+      varying vec3 vWorld;
+      uniform vec3 topColor;
+      uniform vec3 horizonColor;
+      uniform vec3 groundColor;
+      uniform float horizonY;
+      uniform float scale;
+      void main() {
+        float h = (vWorld.y - horizonY) * scale;
+        vec3 col;
+        if (h > 0.0) {
+          // Above horizon: horizon -> top
+          float t = clamp(pow(h, 0.55), 0.0, 1.0);
+          col = mix(horizonColor, topColor, t);
+        } else {
+          // Below horizon: horizon -> ground haze
+          float t = clamp(-h * 1.5, 0.0, 1.0);
+          col = mix(horizonColor, groundColor, t);
+        }
+        gl_FragColor = vec4(col, 1.0);
+      }`,
+  })
+);
+skyDome.renderOrder = -1;
+scene.add(skyDome);
+
+// ── MK8-D lighting: stronger key, more contrast, vivid ambient ─────
+scene.add(new THREE.AmbientLight(0xfff0d6, 0.4));
+const sun = new THREE.DirectionalLight(0xffeec0, 1.35);
+sun.position.set(60, 90, 30);
+sun.castShadow = true;
+sun.shadow.mapSize.set(1024, 1024);
+sun.shadow.camera.left = -120;
+sun.shadow.camera.right = 120;
+sun.shadow.camera.top = 120;
+sun.shadow.camera.bottom = -120;
+sun.shadow.camera.near = 1;
+sun.shadow.camera.far = 240;
+sun.shadow.bias = -0.0003;
+scene.add(sun);
+// Hemisphere fill: warm peach sky, mossy ground bounce
+scene.add(new THREE.HemisphereLight(0xf0c898, 0x4a6b3a, 0.5));
+// Cool sky-blue rim from opposite side
+const rim = new THREE.DirectionalLight(0x6090e0, 0.32);
+rim.position.set(-60, 40, -40);
+scene.add(rim);
+// Two zone-tinted accent PointLights that follow the camera. Their
+// colors lerp toward the player's current zone palette in animateScenery,
+// adding a cheap atmospheric color cast that changes as you drive.
+const zoneAccentA = new THREE.PointLight(0xffffff, 0.5, 80, 1.6);
+zoneAccentA.position.set(0, 8, 0);
+scene.add(zoneAccentA);
+const zoneAccentB = new THREE.PointLight(0xffffff, 0.4, 80, 1.6);
+zoneAccentB.position.set(0, 4, 0);
+scene.add(zoneAccentB);
+
+// =====================================================================
+// PARALLAX SILHOUETTE RINGS — 3 layers of background depth
+// =====================================================================
+// Three concentric inverted cylinders, each with a CanvasTexture-painted
+// black silhouette horizon. Far ring is barely-visible distant peaks;
+// mid ring is castle/tower outlines; near ring is trees + small towers.
+// All rings follow the player position each frame and rotate slowly for
+// cheap parallax — exactly how MK8 stretches its sense of scale.
+function makeSilhouetteCanvas(w, h, palette) {
+  const c = document.createElement('canvas');
+  c.width = w; c.height = h;
+  const ctx = c.getContext('2d');
+  ctx.clearRect(0, 0, w, h);
+  // Random themed silhouettes painted at the BOTTOM half of the canvas
+  // (so they appear at horizon level on the cylinder).
+  const baseline = h * 0.95;
+  for (const layer of palette) {
+    ctx.fillStyle = layer.color;
+    let x = 0;
+    while (x < w) {
+      const peakWidth = 30 + Math.random() * layer.maxWidth;
+      const peakHeight = layer.minH + Math.random() * (layer.maxH - layer.minH);
+      const shape = Math.random();
+      ctx.beginPath();
+      ctx.moveTo(x, baseline);
+      if (shape < 0.4) {
+        // Triangular mountain peak
+        ctx.lineTo(x + peakWidth / 2, baseline - peakHeight);
+        ctx.lineTo(x + peakWidth, baseline);
+      } else if (shape < 0.7) {
+        // Rounded hill
+        ctx.quadraticCurveTo(x + peakWidth / 2, baseline - peakHeight, x + peakWidth, baseline);
+      } else {
+        // Castle / tower block with crenellations
+        const wallH = peakHeight * 0.7;
+        ctx.lineTo(x, baseline - wallH);
+        const merlons = Math.floor(peakWidth / 6);
+        for (let i = 0; i < merlons; i++) {
+          const mx = x + (i / merlons) * peakWidth;
+          const mw = peakWidth / merlons;
+          ctx.lineTo(mx + mw * 0.2, baseline - wallH);
+          ctx.lineTo(mx + mw * 0.2, baseline - wallH - peakHeight * 0.15);
+          ctx.lineTo(mx + mw * 0.8, baseline - wallH - peakHeight * 0.15);
+          ctx.lineTo(mx + mw * 0.8, baseline - wallH);
+        }
+        ctx.lineTo(x + peakWidth, baseline - wallH);
+        ctx.lineTo(x + peakWidth, baseline);
+      }
+      ctx.closePath();
+      ctx.fill();
+      x += peakWidth * (0.6 + Math.random() * 0.5);
+    }
+  }
+  // Solid ground bar at the very bottom
+  ctx.fillStyle = palette[palette.length - 1].color;
+  ctx.fillRect(0, baseline, w, h - baseline);
+  const tex = new THREE.CanvasTexture(c);
+  tex.wrapS = THREE.RepeatWrapping;
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
+function makeSilhouetteRing(radius, height, yCenter, canvas, rotSpeed) {
+  const geom = new THREE.CylinderGeometry(radius, radius, height, 64, 1, true);
+  const mat = new THREE.MeshBasicMaterial({
+    map: canvas, transparent: true, side: THREE.BackSide,
+    depthWrite: false, fog: false,
+  });
+  const mesh = new THREE.Mesh(geom, mat);
+  mesh.position.y = yCenter;
+  mesh.userData = { rotSpeed };
+  // Render after the sky dome but before the world
+  mesh.renderOrder = -0.5;
+  scene.add(mesh);
+  return mesh;
+}
+
+const silhouetteRings = [];
+silhouetteRings.push(makeSilhouetteRing(
+  1500, 380, 100,
+  makeSilhouetteCanvas(2048, 256, [
+    { color: 'rgba(50, 35, 75, 0.65)', maxWidth: 280, minH: 30, maxH: 110 },
+  ]),
+  0.0004
+));
+silhouetteRings.push(makeSilhouetteRing(
+  500, 180, 50,
+  makeSilhouetteCanvas(1536, 256, [
+    { color: 'rgba(35, 25, 55, 0.85)', maxWidth: 160, minH: 50, maxH: 160 },
+  ]),
+  0.0007
+));
+silhouetteRings.push(makeSilhouetteRing(
+  280, 90, 25,
+  makeSilhouetteCanvas(1024, 256, [
+    { color: 'rgba(20, 15, 30, 0.95)', maxWidth: 100, minH: 60, maxH: 200 },
+  ]),
+  0.0012
+));
+
+// ── Sun disk in the sky (visible from camera) ────────────────────────
+const sunDisk = new THREE.Mesh(
+  new THREE.SphereGeometry(28, 24, 16),
+  new THREE.MeshBasicMaterial({ color: 0xfff8d0, fog: false })
+);
+sunDisk.position.set(280, 220, -400);
+scene.add(sunDisk);
+// Soft halo glow around sun
+const sunHalo = new THREE.Mesh(
+  new THREE.SphereGeometry(56, 24, 16),
+  new THREE.MeshBasicMaterial({
+    color: 0xffdd88, transparent: true, opacity: 0.4,
+    fog: false, side: THREE.BackSide,
+  })
+);
+sunHalo.position.copy(sunDisk.position);
+scene.add(sunHalo);
+
+// =====================================================================
+// TOON SHADING — MK8-style 5-band hue-shifted gradient
+// =====================================================================
+// Deep cool purple shadow → warm cream highlight. More vibrancy than
+// watercolor but still hue-shifted (shadows lean purple-violet, highlights
+// lean warm yellow-white). Never pure white at the top.
+const toonGradient = (() => {
+  const c = document.createElement('canvas');
+  c.width = 5; c.height = 1;
+  const ctx = c.getContext('2d');
+  const bands = [
+    '#2f2848',  // 0: deep cool purple shadow
+    '#6a5a8a',  // 1: mid shadow mauve
+    '#b0a3a8',  // 2: warm grey-pink midtone
+    '#ead0a8',  // 3: warm cream-amber
+    '#fff5d8',  // 4: warm cream highlight (no pure white)
+  ];
+  bands.forEach((c2, i) => {
+    ctx.fillStyle = c2;
+    ctx.fillRect(i, 0, 1, 1);
+  });
+  const tex = new THREE.CanvasTexture(c);
+  tex.minFilter = THREE.NearestFilter;
+  tex.magFilter = THREE.NearestFilter;
+  tex.generateMipmaps = false;
+  return tex;
+})();
+
+// Drop-in replacement for MeshStandardMaterial. Strips PBR-only params
+// (roughness, metalness) that MeshToonMaterial doesn't understand.
+function toon(opts) {
+  const { roughness, metalness, ...rest } = opts;
+  return new THREE.MeshToonMaterial({ ...rest, gradientMap: toonGradient });
+}
+
+// =====================================================================
+// OBSTACLE COLLISION REGISTRY
+// =====================================================================
+// Decorative meshes the kart should NOT drive through. Each entry is a
+// circle in the XZ plane: { x, z, r }. updateKart() iterates this list
+// each frame and shoves the kart out if it's inside (pole_r + kart_r).
+const obstacles = [];
+function addObstacle(x, z, r) { obstacles.push({ x, z, r }); }
+const KART_RADIUS = 0.9;
+
+// =====================================================================
+// WORLD: ground, sky decor, castle
+// =====================================================================
+// Base grass plane — soft sage-green (muted, painterly).
+const groundMat = toon({
+  color: 0x86a575, emissive: 0x2a3a1a, emissiveIntensity: 0.06,
+});
+const ground = new THREE.Mesh(new THREE.PlaneGeometry(900, 900, 1, 1), groundMat);
+ground.rotation.x = -Math.PI / 2;
+ground.receiveShadow = true;
+scene.add(ground);
+
+// ── Themed terrain zones for the four realms of Ardonia ─────────────
+// Each disc sits just above the grass and tints the area around the
+// corresponding character's homeland. Track placement: oval centered at
+// (0, 65), semi-axes 110 x 65; outer edges at ±117 X and z ∈ [-7, 137].
+function makeTerrainZone(x, z, radius, color, label) {
+  // Layered: big soft disc + smaller emissive accent disc on top
+  const mat = toon({
+    color, roughness: 1, emissive: color, emissiveIntensity: 0.08,
+  });
+  const disc = new THREE.Mesh(new THREE.CircleGeometry(radius, 32), mat);
+  disc.rotation.x = -Math.PI / 2;
+  disc.position.set(x, 0.02, z);
+  disc.receiveShadow = true;
+  disc.name = label;
+  scene.add(disc);
+  // Soft inner accent (slightly brighter)
+  const accent = new THREE.Mesh(
+    new THREE.CircleGeometry(radius * 0.55, 24),
+    toon({
+      color, roughness: 0.95,
+      emissive: color, emissiveIntensity: 0.2,
+    })
+  );
+  accent.rotation.x = -Math.PI / 2;
+  accent.position.set(x, 0.04, z);
+  scene.add(accent);
+  return disc;
+}
+// Muted painterly zone tints.
+makeTerrainZone(0, -90, 75, 0xd5c8b0, 'royal-zone');      // pale cream stone
+makeTerrainZone(210, 65, 80, 0xc2a274, 'sun-zone');       // muted ochre
+makeTerrainZone(0, 220, 85, 0x5c4452, 'ember-zone');      // muted plum-brown
+makeTerrainZone(-210, 65, 80, 0x6f5a85, 'mystic-zone');   // soft dusty violet
+
+// Softened coral glow accents in the Ember zone
+const emberGlowMat = new THREE.MeshBasicMaterial({ color: 0xc28080, fog: false });
+for (let i = 0; i < 8; i++) {
+  const r = 1.5 + Math.random() * 2.5;
+  const a = Math.random() * Math.PI * 2;
+  const d = Math.random() * 60;
+  const glow = new THREE.Mesh(new THREE.CircleGeometry(r, 12), emberGlowMat);
+  glow.rotation.x = -Math.PI / 2;
+  glow.position.set(Math.cos(a) * d, 0.06, 220 + Math.sin(a) * d);
+  scene.add(glow);
+}
+// Tiny shimmer accents in the Mystic zone
+const mysticGlowMat = new THREE.MeshBasicMaterial({ color: 0xb8a5c2, fog: false });
+for (let i = 0; i < 10; i++) {
+  const r = 0.8 + Math.random() * 1.4;
+  const a = Math.random() * Math.PI * 2;
+  const d = Math.random() * 55;
+  const glow = new THREE.Mesh(new THREE.CircleGeometry(r, 10), mysticGlowMat);
+  glow.rotation.x = -Math.PI / 2;
+  glow.position.set(-210 + Math.cos(a) * d, 0.06, 65 + Math.sin(a) * d);
+  scene.add(glow);
+}
+
+// ─── ROYAL CASTLE (south landmark — Piper's home) ────────────────────
+// A grand multi-towered castle behind the start line. Much larger and
+// more elaborate than before.
+function makeRoyalCastle(x, z) {
+  const g = new THREE.Group();
+  const stoneMat = toon({ color: 0xddd5c4 });
+  const stoneDarkMat = toon({ color: 0xb0a594 });
+  const roofMat = toon({
+    color: 0xc28575,  // muted terracotta (was bright red)
+    emissive: 0x5c403a, emissiveIntensity: 0.08,
+  });
+  const goldMat = toon({
+    color: 0xd4b86f,  // muted gold (was bright yellow)
+    emissive: 0x8a6e30, emissiveIntensity: 0.14,
+  });
+  // Outer perimeter wall (octagonal-ish via 8 box segments)
+  const wallH = 8;
+  for (let i = 0; i < 8; i++) {
+    const a = (i / 8) * Math.PI * 2;
+    const segLen = 12;
+    const r = 24;
+    const wall = new THREE.Mesh(
+      new THREE.BoxGeometry(segLen, wallH, 2),
+      stoneDarkMat
+    );
+    wall.position.set(Math.cos(a) * r, wallH / 2, Math.sin(a) * r);
+    wall.rotation.y = -a;
+    wall.castShadow = true;
+    wall.receiveShadow = true;
+    g.add(wall);
+  }
+  // Corner towers (4 of them, taller, on diagonals)
+  for (let i = 0; i < 4; i++) {
+    const a = Math.PI / 4 + (i / 4) * Math.PI * 2;
+    const r = 22;
+    const tower = new THREE.Mesh(
+      new THREE.CylinderGeometry(3, 3.5, 18, 14), stoneMat
+    );
+    tower.position.set(Math.cos(a) * r, 9, Math.sin(a) * r);
+    tower.castShadow = true;
+    g.add(tower);
+    const roof = new THREE.Mesh(
+      new THREE.ConeGeometry(4, 8, 14), roofMat
+    );
+    roof.position.set(Math.cos(a) * r, 22, Math.sin(a) * r);
+    g.add(roof);
+    // Pennant flag (alternating colors of the 4 realms)
+    const flagColors = [0xff5482, 0xffd84d, 0x4a90e2, 0xb088ff];
+    const flagMat = toon({
+      color: flagColors[i], side: THREE.DoubleSide,
+    });
+    const flag = new THREE.Mesh(new THREE.PlaneGeometry(2.5, 1.5), flagMat);
+    flag.position.set(Math.cos(a) * r + 1.3, 27, Math.sin(a) * r);
+    g.add(flag);
+    const pole = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.1, 0.1, 4, 6),
+      toon({ color: 0x442222 })
+    );
+    pole.position.set(Math.cos(a) * r, 28, Math.sin(a) * r);
+    g.add(pole);
+  }
+  // Grand central keep (tall, rectangular, with a peaked roof)
+  const keep = new THREE.Mesh(new THREE.BoxGeometry(16, 32, 14), stoneMat);
+  keep.position.y = 16;
+  keep.castShadow = true;
+  g.add(keep);
+  // Keep roof (pyramidal)
+  const keepRoof = new THREE.Mesh(new THREE.ConeGeometry(11, 10, 4), roofMat);
+  keepRoof.position.y = 37;
+  keepRoof.rotation.y = Math.PI / 4;
+  g.add(keepRoof);
+  // Big crown on top (golden — the Crown of Stars)
+  const crownBand = new THREE.Mesh(
+    new THREE.CylinderGeometry(2.5, 2.5, 1.2, 14), goldMat
+  );
+  crownBand.position.y = 43;
+  g.add(crownBand);
+  for (let i = 0; i < 7; i++) {
+    const a = (i / 7) * Math.PI * 2;
+    const spike = new THREE.Mesh(new THREE.ConeGeometry(0.5, 2, 5), goldMat);
+    spike.position.set(Math.cos(a) * 2.2, 45, Math.sin(a) * 2.2);
+    g.add(spike);
+  }
+  // Crenellations along the keep top
+  for (let i = 0; i < 6; i++) {
+    for (const side of [-1, 1]) {
+      const merlon = new THREE.Mesh(
+        new THREE.BoxGeometry(1.6, 1.6, 1.6), stoneMat
+      );
+      merlon.position.set(-6.5 + i * 2.6, 33, side * 6.8);
+      g.add(merlon);
+    }
+    for (const side of [-1, 1]) {
+      const merlon = new THREE.Mesh(
+        new THREE.BoxGeometry(1.6, 1.6, 1.6), stoneMat
+      );
+      merlon.position.set(side * 7.8, 33, -5.5 + i * 2.2);
+      g.add(merlon);
+    }
+  }
+  // Glowing windows
+  const winMat = new THREE.MeshBasicMaterial({ color: 0xffd66e, fog: false });
+  for (let h of [10, 18, 25]) {
+    for (const side of [-1, 1]) {
+      for (const z0 of [-3, 3]) {
+        const w = new THREE.Mesh(new THREE.PlaneGeometry(1, 1.4), winMat);
+        w.position.set(side * 8.05, h, z0);
+        w.rotation.y = side > 0 ? Math.PI / 2 : -Math.PI / 2;
+        g.add(w);
+      }
+    }
+  }
+  // Drawbridge (front face, facing the track / +Z direction)
+  const bridge = new THREE.Mesh(
+    new THREE.BoxGeometry(5, 0.4, 8),
+    toon({ color: 0x6a4020, roughness: 0.9 })
+  );
+  bridge.position.set(0, 0.2, 28);
+  bridge.castShadow = true;
+  g.add(bridge);
+  g.position.set(x, 0, z);
+  g.scale.setScalar(1.6);  // Phase 5: bigger landmarks for MK8-scale silhouettes
+  scene.add(g);
+}
+makeRoyalCastle(0, -110);
+
+// ─── EMBER MOUNTAIN (north landmark — Drake's home) ─────────────────
+// Tall jagged volcanic peak with glowing crater and lava streams.
+function makeEmberMountain(x, z) {
+  const g = new THREE.Group();
+  const rockMat = toon({ color: 0x5c4452 });          // muted plum-brown
+  const darkRockMat = toon({ color: 0x40303a });      // deep eggplant
+  const lavaMat = new THREE.MeshBasicMaterial({ color: 0xc28080, fog: false });        // muted coral
+  const emberGlowMat = new THREE.MeshBasicMaterial({ color: 0xd8a890, transparent: true, opacity: 0.5, fog: false });
+  // Main volcano cone (tall)
+  const mountain = new THREE.Mesh(
+    new THREE.ConeGeometry(34, 70, 14, 8), rockMat
+  );
+  mountain.position.y = 35;
+  mountain.castShadow = true;
+  g.add(mountain);
+  // Inner darker cone for depth
+  const innerCone = new THREE.Mesh(
+    new THREE.ConeGeometry(30, 60, 12, 6), darkRockMat
+  );
+  innerCone.position.y = 33;
+  g.add(innerCone);
+  // Glowing crater at the top — open cylinder with lava inside
+  const crater = new THREE.Mesh(
+    new THREE.CylinderGeometry(8, 6, 6, 14, 1, true),
+    darkRockMat
+  );
+  crater.position.y = 70;
+  g.add(crater);
+  const lavaPool = new THREE.Mesh(
+    new THREE.CircleGeometry(7, 16), lavaMat
+  );
+  lavaPool.rotation.x = -Math.PI / 2;
+  lavaPool.position.y = 69;
+  g.add(lavaPool);
+  // Glowing aura over the crater
+  const auraGlow = new THREE.Mesh(
+    new THREE.SphereGeometry(14, 16, 10), emberGlowMat
+  );
+  auraGlow.scale.y = 0.4;
+  auraGlow.position.y = 73;
+  g.add(auraGlow);
+  // Lava streams flowing down (long red planes)
+  for (let i = 0; i < 4; i++) {
+    const a = (i / 4) * Math.PI * 2 + 0.3;
+    const stream = new THREE.Mesh(
+      new THREE.PlaneGeometry(2.5, 40), lavaMat
+    );
+    stream.position.set(Math.cos(a) * 17, 35, Math.sin(a) * 17);
+    stream.rotation.y = -a + Math.PI / 2;
+    stream.rotation.x = -0.05;
+    g.add(stream);
+  }
+  // Foothills around the base
+  for (let i = 0; i < 6; i++) {
+    const a = (i / 6) * Math.PI * 2;
+    const r = 38 + Math.random() * 12;
+    const hill = new THREE.Mesh(
+      new THREE.ConeGeometry(6 + Math.random() * 5, 10 + Math.random() * 8, 8, 4),
+      rockMat
+    );
+    hill.position.set(Math.cos(a) * r, 5, Math.sin(a) * r);
+    hill.castShadow = true;
+    g.add(hill);
+  }
+  // Subtle point light at the crater (orange glow)
+  const craterLight = new THREE.PointLight(0xc2807a, 0.8, 70, 2);  // soft coral, dimmer
+  craterLight.position.y = 72;
+  if (!touchGraphics) g.add(craterLight);
+  g.position.set(x, 0, z);
+  g.scale.setScalar(1.6);  // Phase 5: bigger landmarks for MK8-scale silhouettes
+  scene.add(g);
+}
+if (!touchGraphics) makeEmberMountain(0, 220);
+
+// ─── WIZARD'S TOWER (west landmark — Vex's home) ────────────────────
+// Tall narrow spiral tower with glowing orb at top.
+function makeWizardTower(x, z) {
+  const g = new THREE.Group();
+  const stoneMat = toon({ color: 0x6b5d7a });   // soft mauve stone
+  const trimMat = toon({ color: 0x4a3850 });    // deep eggplant trim
+  const glowMat = new THREE.MeshBasicMaterial({ color: 0xb8a5c2, fog: false });  // dusty lavender
+  const orbMat = new THREE.MeshBasicMaterial({
+    color: 0xc2b8d6, transparent: true, opacity: 0.7, fog: false,
+  });
+  // 5-level stacked tower (each level slightly narrower)
+  const levels = 5;
+  let curY = 0;
+  for (let i = 0; i < levels; i++) {
+    const r1 = 5 - i * 0.5;
+    const r0 = r1 + 0.3;
+    const h = 8;
+    const sect = new THREE.Mesh(
+      new THREE.CylinderGeometry(r1, r0, h, 12),
+      stoneMat
+    );
+    sect.position.y = curY + h / 2;
+    sect.castShadow = true;
+    g.add(sect);
+    // Trim ring between levels
+    const ring = new THREE.Mesh(
+      new THREE.CylinderGeometry(r1 + 0.4, r1 + 0.4, 0.8, 14),
+      trimMat
+    );
+    ring.position.y = curY + h - 0.4;
+    g.add(ring);
+    // Windows (glowing)
+    for (let j = 0; j < 4; j++) {
+      const a = (j / 4) * Math.PI * 2 + i * 0.3;
+      const w = new THREE.Mesh(new THREE.PlaneGeometry(0.7, 1.2), glowMat);
+      w.position.set(Math.cos(a) * (r1 + 0.05), curY + h / 2, Math.sin(a) * (r1 + 0.05));
+      w.lookAt(Math.cos(a) * 100, curY + h / 2, Math.sin(a) * 100);
+      g.add(w);
+    }
+    curY += h;
+  }
+  // Conical hat at top
+  const hat = new THREE.Mesh(new THREE.ConeGeometry(3.5, 8, 12), trimMat);
+  hat.position.y = curY + 4;
+  g.add(hat);
+  // Glowing orb on the very top
+  const orb = new THREE.Mesh(new THREE.SphereGeometry(2.5, 18, 12), orbMat);
+  orb.position.y = curY + 10;
+  g.add(orb);
+  const orbCore = new THREE.Mesh(
+    new THREE.SphereGeometry(1.4, 14, 10),
+    new THREE.MeshBasicMaterial({ color: 0xffffff, fog: false })
+  );
+  orbCore.position.y = curY + 10;
+  g.add(orbCore);
+  // Point light from the orb (purple)
+  const orbLight = new THREE.PointLight(0xb8a5c2, 1.0, 75, 2);  // dusty lavender, dimmer
+  orbLight.position.y = curY + 10;
+  if (!touchGraphics) g.add(orbLight);
+  // Floating runic stones around the tower
+  const runeMat = toon({
+    color: 0x8576a0, emissive: 0x8576a0, emissiveIntensity: 0.18,
+  });
+  for (let i = 0; i < 6; i++) {
+    const a = (i / 6) * Math.PI * 2;
+    const r = 9;
+    const h = 12 + Math.random() * 18;
+    const stone = new THREE.Mesh(
+      new THREE.BoxGeometry(1.2, 2.5, 0.6),
+      runeMat
+    );
+    stone.position.set(Math.cos(a) * r, h, Math.sin(a) * r);
+    stone.rotation.y = -a;
+    stone.rotation.z = (Math.random() - 0.5) * 0.4;
+    g.add(stone);
+  }
+  g.position.set(x, 0, z);
+  g.scale.setScalar(1.6);  // Phase 5: bigger landmarks for MK8-scale silhouettes
+  scene.add(g);
+}
+await window.Kiddo3D.yieldForInput();
+if (!touchGraphics) makeWizardTower(-205, 65);
+
+// ─── SUN TEMPLE (east landmark — Turbo's home) ──────────────────────
+// Stepped pyramid in warm gold with a sun symbol on top.
+function makeSunTemple(x, z) {
+  const g = new THREE.Group();
+  const stoneMat = toon({
+    color: 0xc2a274,  // muted ochre (was bright gold)
+    emissive: 0x5c4730, emissiveIntensity: 0.06,
+  });
+  const darkStoneMat = toon({ color: 0x8d785a });
+  const goldMat = toon({
+    color: 0xd4b86f,  // muted gold (was bright yellow)
+    emissive: 0x8a6e30, emissiveIntensity: 0.18,
+  });
+  const sunGlowMat = new THREE.MeshBasicMaterial({
+    color: 0xead9bf, transparent: true, opacity: 0.45, fog: false,
+  });
+  // 5 stepped levels (decreasing size)
+  const levels = 5;
+  let curY = 0;
+  for (let i = 0; i < levels; i++) {
+    const w = 28 - i * 5;
+    const h = 6;
+    const tier = new THREE.Mesh(new THREE.BoxGeometry(w, h, w), stoneMat);
+    tier.position.y = curY + h / 2;
+    tier.castShadow = true;
+    tier.receiveShadow = true;
+    g.add(tier);
+    // Edge trim (darker)
+    const trim = new THREE.Mesh(
+      new THREE.BoxGeometry(w + 0.4, 0.8, w + 0.4),
+      darkStoneMat
+    );
+    trim.position.y = curY + h - 0.4;
+    g.add(trim);
+    curY += h;
+  }
+  // Central staircase up the front (facing the track = -X direction since
+  // this is east, facing west)
+  for (let i = 0; i < levels * 3; i++) {
+    const step = new THREE.Mesh(
+      new THREE.BoxGeometry(4, 0.4, 0.8),
+      darkStoneMat
+    );
+    step.position.set(-12 + i * 0.27, i * 0.65, 0);
+    g.add(step);
+  }
+  // Sun disk on top (golden ring with rays)
+  const sunBase = new THREE.Mesh(
+    new THREE.CylinderGeometry(2.5, 2.5, 1, 18), goldMat
+  );
+  sunBase.position.y = curY + 0.5;
+  g.add(sunBase);
+  const sunRing = new THREE.Mesh(
+    new THREE.TorusGeometry(3.5, 0.4, 8, 24), goldMat
+  );
+  sunRing.position.y = curY + 1;
+  sunRing.rotation.x = Math.PI / 2;
+  g.add(sunRing);
+  // Sun rays (8 cones radiating out)
+  for (let i = 0; i < 8; i++) {
+    const a = (i / 8) * Math.PI * 2;
+    const ray = new THREE.Mesh(new THREE.ConeGeometry(0.4, 2.5, 6), goldMat);
+    ray.position.set(Math.cos(a) * 5, curY + 1, Math.sin(a) * 5);
+    ray.rotation.z = -Math.PI / 2 - a;
+    g.add(ray);
+  }
+  // Sun glow
+  const sunGlow = new THREE.Mesh(
+    new THREE.SphereGeometry(6, 16, 10), sunGlowMat
+  );
+  sunGlow.position.y = curY + 1;
+  g.add(sunGlow);
+  // Warm point light from the temple
+  const templeLight = new THREE.PointLight(0xd4b86f, 0.9, 75, 2);  // muted gold, dimmer
+  templeLight.position.y = curY + 2;
+  if (!touchGraphics) g.add(templeLight);
+  g.position.set(x, 0, z);
+  g.scale.setScalar(1.6);  // Phase 5: bigger landmarks for MK8-scale silhouettes
+  scene.add(g);
+}
+if (!touchGraphics) makeSunTemple(205, 65);
+
+// Animated clouds — share a single geometry/material across all puffs
+// to keep the draw count down. Each cloud has 3-4 spheres at low LOD.
+const clouds = [];
+const cloudGeom = new THREE.SphereGeometry(3, 8, 6);  // shared low-poly
+const cloudMat = toon({
+  color: 0xffffff, roughness: 1,
+  emissive: 0xfff0e0, emissiveIntensity: 0.18,
+});
+for (let i = 0; i < 14; i++) {
+  const dist = 80 + Math.random() * 280;
+  const angle = Math.random() * Math.PI * 2;
+  const scale = 0.8 + Math.random() * 1.4;
+  const cg = new THREE.Group();
+  const n = 3 + Math.floor(Math.random() * 2);
+  for (let j = 0; j < n; j++) {
+    const ball = new THREE.Mesh(cloudGeom, cloudMat);
+    ball.scale.setScalar((0.85 + Math.random() * 0.5) * scale);
+    ball.position.set(
+      (Math.random() - 0.5) * 5 * scale,
+      (Math.random() - 0.5) * 0.8 * scale,
+      (Math.random() - 0.5) * 4 * scale,
+    );
+    cg.add(ball);
+  }
+  cg.position.set(
+    Math.cos(angle) * dist,
+    40 + Math.random() * 40,
+    Math.sin(angle) * dist,
+  );
+  cg.userData.drift = 0.6 + Math.random() * 0.6;
+  cg.userData.bob = Math.random() * Math.PI * 2;
+  scene.add(cg);
+  clouds.push(cg);
+}
+
+// =====================================================================
+// TRACK
+// =====================================================================
+// Waypoints define the track centerline (x,z pairs). Start near (0,0), looping CCW.
+// Smooth oval — no sharp direction changes, every corner gentle enough that
+// the kart can take it at top speed. Start at (0,0) heading east.
+const RAW_WAYPOINTS = (() => {
+  const a = 110, b = 65;
+  const cz = 65; // center the oval up the +Z axis so start (0,0) is on its south rim
+  const N = 16;
+  const pts = [];
+  for (let i = 0; i < N; i++) {
+    const angle = -Math.PI / 2 + (i / N) * Math.PI * 2;
+    pts.push([Math.cos(angle) * a, Math.sin(angle) * b + cz]);
+  }
+  return pts;
+})();
+
+// Build a smooth curve through the waypoints
+const curvePoints = RAW_WAYPOINTS.map(([x, z]) => new THREE.Vector3(x, 0, z));
+const trackCurve = new THREE.CatmullRomCurve3(curvePoints, true, 'catmullrom', 0.5);
+
+// Sample N points along the curve for collision + AI
+const TRACK_SAMPLES = 220;
+const trackSamples = []; // { pos: Vector3, tangent: Vector3, normal: Vector3 (in-plane, left), index }
+for (let i = 0; i < TRACK_SAMPLES; i++) {
+  const t = i / TRACK_SAMPLES;
+  const pos = trackCurve.getPointAt(t);
+  const tan = trackCurve.getTangentAt(t).normalize();
+  // In-plane left normal (perpendicular to tangent, in xz plane)
+  const left = new THREE.Vector3(-tan.z, 0, tan.x);
+  trackSamples.push({ pos, tangent: tan, normal: left, t });
+}
+
+// Build the track ribbon mesh
+function buildTrackMesh() {
+  const positions = [];
+  const colors = [];
+  const indices = [];
+  const trackColor = new THREE.Color(0xc9a87a);  // sandy stone
+  const edgeColor = new THREE.Color(0xfff5d0);   // pale edge stripes
+
+  for (let i = 0; i < TRACK_SAMPLES; i++) {
+    const s = trackSamples[i];
+    // Vertices: outer-left, inner-left, inner-right, outer-right
+    const outerL = s.pos.clone().addScaledVector(s.normal, TRACK_WIDTH / 2);
+    const innerL = s.pos.clone().addScaledVector(s.normal, TRACK_WIDTH / 2 - 0.4);
+    const innerR = s.pos.clone().addScaledVector(s.normal, -TRACK_WIDTH / 2 + 0.4);
+    const outerR = s.pos.clone().addScaledVector(s.normal, -TRACK_WIDTH / 2);
+    positions.push(outerL.x, 0.02, outerL.z);
+    positions.push(innerL.x, 0.02, innerL.z);
+    positions.push(innerR.x, 0.02, innerR.z);
+    positions.push(outerR.x, 0.02, outerR.z);
+    // Colors
+    colors.push(edgeColor.r, edgeColor.g, edgeColor.b);
+    colors.push(trackColor.r, trackColor.g, trackColor.b);
+    colors.push(trackColor.r, trackColor.g, trackColor.b);
+    colors.push(edgeColor.r, edgeColor.g, edgeColor.b);
+  }
+
+  for (let i = 0; i < TRACK_SAMPLES; i++) {
+    const a = (i * 4);
+    const b = ((i + 1) % TRACK_SAMPLES) * 4;
+    // 3 strips: outerL→innerL, innerL→innerR, innerR→outerR
+    for (let k = 0; k < 3; k++) {
+      indices.push(a + k, b + k, a + k + 1);
+      indices.push(b + k, b + k + 1, a + k + 1);
+    }
+  }
+
+  const geom = new THREE.BufferGeometry();
+  geom.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+  geom.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
+  geom.setIndex(indices);
+  geom.computeVertexNormals();
+  const mat = toon({
+    vertexColors: true, roughness: 0.9, metalness: 0.0
+  });
+  const mesh = new THREE.Mesh(geom, mat);
+  mesh.receiveShadow = true;
+  scene.add(mesh);
+  return mesh;
+}
+await window.Kiddo3D.yieldForInput();
+const trackMesh = buildTrackMesh();
+
+// ─── PAINTED ROAD MARKINGS — dashed centerline + white edges ─────────
+// Builds a flat ribbon at y=0.05 (just above the track surface) with a
+// canvas-painted texture: white edge stripes + double yellow dashes.
+// This is the single biggest "this is a road, not an abstract ribbon"
+// upgrade — every MK8 outdoor track has it.
+function buildTrackMarkings() {
+  const markingWidth = TRACK_WIDTH - 0.8;  // inset 0.4m from cream stripes
+
+  // Canvas: 64 wide (V across the road) × 256 tall (U along the road).
+  // U increases along the track length so we can wrapS = Repeat.
+  const c = document.createElement('canvas');
+  c.width = 64; c.height = 256;
+  const ctx = c.getContext('2d');
+  // Soft sandy clay base — quieter than primary-yellow asphalt.
+  ctx.fillStyle = '#b59e7e';
+  ctx.fillRect(0, 0, 64, 256);
+  for (let n = 0; n < 1200; n++) {
+    const x = Math.random() * 64, y = Math.random() * 256;
+    ctx.fillStyle = Math.random() < 0.5
+      ? 'rgba(255,240,220,0.04)'
+      : 'rgba(60,40,55,0.06)';
+    ctx.fillRect(x, y, 1, 1);
+  }
+  // Edge stripes: bright, wide white-cream lines so a kid can read the road
+  // edge at speed. (Were thin pale 3px stripes that vanished against the tan
+  // surface; widened to 6px and pushed to near-white for clear contrast.)
+  ctx.fillStyle = '#fffaf0';
+  ctx.fillRect(3, 0, 6, 256);
+  ctx.fillRect(55, 0, 6, 256);
+  // Dashed center line: brighter warm gold, slightly wider, for a clear
+  // "aim down the middle" cue.
+  ctx.fillStyle = '#ffd860';
+  const dashLen = 32, dashGap = 24;
+  for (let y = 0; y < 256; y += dashLen + dashGap) {
+    ctx.fillRect(27, y, 4, dashLen);
+    ctx.fillRect(33, y, 4, dashLen);
+  }
+
+  const tex = new THREE.CanvasTexture(c);
+  tex.wrapS = THREE.RepeatWrapping;
+  tex.wrapT = THREE.ClampToEdgeWrapping;
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = 4;
+
+  // Build a thin ribbon mesh sitting just above the track surface.
+  // UVs: V is across the road (0=left, 1=right), U is along the road
+  // (incremented by segLen/16 so the texture repeats every 16m).
+  const positions = [];
+  const uvs = [];
+  const indices = [];
+  let u = 0;
+  for (let i = 0; i < TRACK_SAMPLES; i++) {
+    const s = trackSamples[i];
+    const left  = s.pos.clone().addScaledVector(s.normal,  markingWidth / 2);
+    const right = s.pos.clone().addScaledVector(s.normal, -markingWidth / 2);
+    positions.push(left.x,  0.12, left.z);
+    positions.push(right.x, 0.12, right.z);
+    uvs.push(u, 0);
+    uvs.push(u, 1);
+    const nextIdx = (i + 1) % TRACK_SAMPLES;
+    const a = i * 2;
+    const b = nextIdx * 2;
+    indices.push(a, a + 1, b);
+    indices.push(b, a + 1, b + 1);
+    const segLen = s.pos.distanceTo(trackSamples[nextIdx].pos);
+    u += segLen / 16;  // 16 meters per texture cycle
+  }
+  const geom = new THREE.BufferGeometry();
+  geom.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+  geom.setAttribute('uv',       new THREE.Float32BufferAttribute(uvs, 2));
+  geom.setIndex(indices);
+  geom.computeVertexNormals();
+  const mat = toon({ map: tex });
+  mat.polygonOffset = true;
+  mat.polygonOffsetFactor = -1;
+  mat.polygonOffsetUnits = -1;
+  const mesh = new THREE.Mesh(geom, mat);
+  mesh.receiveShadow = true;
+  scene.add(mesh);
+}
+buildTrackMarkings();
+
+// Start/Finish line — a striped strip across the track at sample 0
+// ─── GRAND START ARCHWAY (sample 0) ──────────────────────────────────
+// A stone arch with the checkered flag + giant pink banner overhead,
+// flanked by two heraldic pillars. The kart drives THROUGH this arch.
+function buildStartArch() {
+  const s = trackSamples[0];
+  const g = new THREE.Group();
+  const stoneMat = toon({ color: 0xd6cab2, roughness: 0.85 });
+  const stoneDarkMat = toon({ color: 0xa89880, roughness: 0.9 });
+  const tanAngle = Math.atan2(s.tangent.x, s.tangent.z);
+
+  // Checkered finish line stripes painted on the track
+  const stripeMat1 = new THREE.MeshBasicMaterial({ color: 0xffffff });
+  const stripeMat2 = new THREE.MeshBasicMaterial({ color: 0x1a1a1a });
+  for (let i = 0; i < 12; i++) {
+    const offset = (i - 5.5) * (TRACK_WIDTH / 12);
+    const pos = s.pos.clone().addScaledVector(s.normal, offset);
+    const stripe = new THREE.Mesh(
+      new THREE.PlaneGeometry(TRACK_WIDTH / 12, 2.0),
+      i % 2 === 0 ? stripeMat1 : stripeMat2
+    );
+    stripe.rotation.x = -Math.PI / 2;
+    stripe.rotation.z = tanAngle;
+    stripe.position.copy(pos);
+    stripe.position.y = 0.16;  // above lane markings (0.12) — start line on top
+    g.add(stripe);
+  }
+
+  // Two massive stone pillars
+  for (const side of [-1, 1]) {
+    const basePos = s.pos.clone().addScaledVector(s.normal, side * (TRACK_WIDTH / 2 + 1.5));
+    // Register the pillar as a solid obstacle (base + main pillar both
+    // share this x,z position; base is 2.4×2.4 → effective radius ~1.7).
+    addObstacle(basePos.x, basePos.z, 1.7);
+    // Pillar base (wider)
+    const base = new THREE.Mesh(
+      new THREE.BoxGeometry(2.4, 1.5, 2.4), stoneDarkMat
+    );
+    base.position.copy(basePos);
+    base.position.y = 0.75;
+    base.castShadow = true;
+    g.add(base);
+    // Main pillar
+    const pillar = new THREE.Mesh(
+      new THREE.CylinderGeometry(1.0, 1.2, 12, 12), stoneMat
+    );
+    pillar.position.copy(basePos);
+    pillar.position.y = 7.5;
+    pillar.castShadow = true;
+    g.add(pillar);
+    // Top capital
+    const cap = new THREE.Mesh(
+      new THREE.BoxGeometry(2.4, 0.8, 2.4), stoneDarkMat
+    );
+    cap.position.copy(basePos);
+    cap.position.y = 14;
+    g.add(cap);
+    // Spire on top
+    const spire = new THREE.Mesh(
+      new THREE.ConeGeometry(1.4, 4, 8),
+      toon({
+        color: 0xffd84d, roughness: 0.3, metalness: 0.7,
+        emissive: 0xffd84d, emissiveIntensity: 0.4,
+      })
+    );
+    spire.position.copy(basePos);
+    spire.position.y = 16.4;
+    g.add(spire);
+  }
+
+  // Curved stone arch connecting the pillars (top)
+  // Build it from a few box segments
+  const archCenter = s.pos.clone();
+  const segCount = 9;
+  for (let i = 0; i < segCount; i++) {
+    const t = (i / (segCount - 1)) - 0.5;  // -0.5..+0.5
+    const angle = t * Math.PI;             // -π/2..+π/2
+    const ax = Math.sin(angle) * (TRACK_WIDTH / 2 + 1.5);  // horizontal offset
+    const ay = 14 + Math.cos(angle) * 3.0; // vertical curve
+    const pos = archCenter.clone().addScaledVector(s.normal, ax);
+    const seg = new THREE.Mesh(
+      new THREE.BoxGeometry(2.4, 1.3, 1.3), stoneMat
+    );
+    seg.position.copy(pos);
+    seg.position.y = ay;
+    seg.rotation.y = tanAngle;
+    seg.rotation.x = angle;
+    g.add(seg);
+  }
+
+  // Big grand banner across — painted "START / FINISH" with checkered border
+  const startBannerCanvas = (() => {
+    const c = document.createElement('canvas');
+    c.width = 1024; c.height = 192;
+    const ctx = c.getContext('2d');
+    // Muted dusty-pink gradient base
+    const grad = ctx.createLinearGradient(0, 0, 0, 192);
+    grad.addColorStop(0, '#d68aa5');
+    grad.addColorStop(1, '#a06078');
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, 1024, 192);
+    // Softer cream + muted eggplant checkered borders
+    for (let x = 0; x < 1024; x += 24) {
+      ctx.fillStyle = ((x / 24) % 2 === 0) ? '#ead9bf' : '#4a3850';
+      ctx.fillRect(x, 0, 24, 18);
+      ctx.fillRect(x, 174, 24, 18);
+    }
+    ctx.fillStyle = '#d4b86f';
+    ctx.fillRect(0, 22, 1024, 4);
+    ctx.fillRect(0, 166, 1024, 4);
+    ctx.fillStyle = '#fff0d6';
+    ctx.font = 'italic bold 88px "Arial Black", sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.strokeStyle = '#4a3850';
+    ctx.lineWidth = 6;
+    ctx.strokeText('CASTLE  CUP', 512, 96);
+    ctx.fillText('CASTLE  CUP', 512, 96);
+    ctx.fillStyle = '#d4b86f';
+    ctx.font = 'bold 44px sans-serif';
+    ctx.fillText('★', 130, 100);
+    ctx.fillText('★', 894, 100);
+    const tex = new THREE.CanvasTexture(c);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    return tex;
+  })();
+  const bigBanner = new THREE.Mesh(
+    new THREE.PlaneGeometry(TRACK_WIDTH + 3, 3.2),
+    new THREE.MeshBasicMaterial({
+      map: startBannerCanvas, side: THREE.DoubleSide, fog: false,
+    })
+  );
+  bigBanner.position.copy(s.pos);
+  bigBanner.position.y = 12.0;
+  bigBanner.rotation.y = tanAngle + Math.PI / 2;
+  g.add(bigBanner);
+
+  // Checkered underside flag — visible to the kart from below
+  const checkUnder = (() => {
+    const c = document.createElement('canvas');
+    c.width = 256; c.height = 32;
+    const ctx = c.getContext('2d');
+    for (let x = 0; x < 256; x += 16) {
+      ctx.fillStyle = ((x / 16) % 2 === 0) ? '#ead9bf' : '#4a3850';
+      ctx.fillRect(x, 0, 16, 16);
+      ctx.fillStyle = ((x / 16) % 2 === 0) ? '#4a3850' : '#ead9bf';
+      ctx.fillRect(x, 16, 16, 16);
+    }
+    const tex = new THREE.CanvasTexture(c);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    return tex;
+  })();
+  const underFlag = new THREE.Mesh(
+    new THREE.PlaneGeometry(TRACK_WIDTH + 2, 0.4),
+    new THREE.MeshBasicMaterial({
+      map: checkUnder, side: THREE.DoubleSide, fog: false,
+    })
+  );
+  underFlag.position.copy(s.pos);
+  underFlag.position.y = 9.5;
+  underFlag.rotation.y = tanAngle + Math.PI / 2;
+  g.add(underFlag);
+
+  // Smaller bunting strip just under the big banner
+  const strip = new THREE.Mesh(
+    new THREE.PlaneGeometry(TRACK_WIDTH + 3, 0.6),
+    toon({
+      color: 0xffd84d, side: THREE.DoubleSide,
+    })
+  );
+  strip.position.copy(s.pos);
+  strip.position.y = 9.8;
+  strip.rotation.y = tanAngle + Math.PI / 2;
+  g.add(strip);
+
+  scene.add(g);
+}
+buildStartArch();
+
+// ─── THEMED ARCHWAYS at section transitions ─────────────────────────
+// 3 mid-track arches in the colors of each themed section.
+function buildThemedArch(sampleIdx, colorMain, colorAccent, label) {
+  const s = trackSamples[sampleIdx];
+  const g = new THREE.Group();
+  const stoneMat = toon({ color: 0xc8b896, roughness: 0.9 });
+  const accentMat = toon({
+    color: colorAccent, roughness: 0.6,
+    emissive: colorAccent, emissiveIntensity: 0.35,
+  });
+  const tanAngle = Math.atan2(s.tangent.x, s.tangent.z);
+  for (const side of [-1, 1]) {
+    const basePos = s.pos.clone().addScaledVector(s.normal, side * (TRACK_WIDTH / 2 + 1.0));
+    addObstacle(basePos.x, basePos.z, 1.1);  // themed arch pillar
+    const pillar = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.8, 1.0, 10, 10), stoneMat
+    );
+    pillar.position.copy(basePos);
+    pillar.position.y = 5;
+    pillar.castShadow = true;
+    g.add(pillar);
+    // Themed orb at top of each pillar
+    const orb = new THREE.Mesh(
+      new THREE.SphereGeometry(0.9, 14, 10), accentMat
+    );
+    orb.position.copy(basePos);
+    orb.position.y = 11;
+    g.add(orb);
+  }
+  // Connecting banner
+  const banner = new THREE.Mesh(
+    new THREE.PlaneGeometry(TRACK_WIDTH + 2, 1.4),
+    toon({
+      color: colorMain, side: THREE.DoubleSide,
+      emissive: colorMain, emissiveIntensity: 0.25,
+    })
+  );
+  banner.position.copy(s.pos);
+  banner.position.y = 9.5;
+  banner.rotation.y = tanAngle + Math.PI / 2;
+  banner.name = label;
+  g.add(banner);
+  scene.add(g);
+}
+// East section (entering Sun Savanna): gold
+buildThemedArch(Math.floor(TRACK_SAMPLES * 0.18), 0xffc44d, 0xffd84d, 'sun-arch');
+// North section (entering Ember Mountain): red
+buildThemedArch(Math.floor(TRACK_SAMPLES * 0.50), 0xff5a3a, 0xff7030, 'ember-arch');
+// West section (entering Mystic Grove): purple
+buildThemedArch(Math.floor(TRACK_SAMPLES * 0.78), 0x9966cc, 0xb088ff, 'mystic-arch');
+
+// ─── TRACK-SIDE LANTERNS (glowing posts) ────────────────────────────
+// Every N samples, on alternating sides. Each lantern has a stone post
+// with a glowing orb cap that emits light.
+const lanternFlames = [];  // for animation
+function buildLanterns() {
+  const postMat = toon({ color: 0x5a3a20, roughness: 0.9 });
+  const flameMat = new THREE.MeshBasicMaterial({
+    color: 0xd4b86f, transparent: true, opacity: 0.85, fog: false,
+  });
+  for (let i = 0; i < TRACK_SAMPLES; i += 14) {
+    const s = trackSamples[i];
+    const side = (i / 14) % 2 === 0 ? -1 : 1;
+    const basePos = s.pos.clone().addScaledVector(s.normal, side * (TRACK_WIDTH / 2 + 1.2));
+    addObstacle(basePos.x, basePos.z, 0.35);  // lantern post
+    // Post
+    const post = new THREE.Mesh(
+      sharedGeometry(THREE.CylinderGeometry, 0.15, 0.2, 3.5, 8), postMat
+    );
+    post.position.copy(basePos);
+    post.position.y = 1.75;
+    post.castShadow = true;
+    scene.add(post);
+    // Glass enclosure (small box, slightly transparent)
+    const lampGlass = new THREE.Mesh(
+      sharedGeometry(THREE.BoxGeometry, 0.6, 0.7, 0.6),
+      toon({
+        color: 0xfff5cc, transparent: true, opacity: 0.6,
+        emissive: 0xffaa30, emissiveIntensity: 0.5,
+      })
+    );
+    lampGlass.position.copy(basePos);
+    lampGlass.position.y = 3.7;
+    scene.add(lampGlass);
+    // Flame (animated, registered)
+    const flame = new THREE.Mesh(
+      sharedGeometry(THREE.SphereGeometry, 0.2, 8, 6), flameMat
+    );
+    flame.position.copy(basePos);
+    flame.position.y = 3.7;
+    flame.userData.baseY = 3.7;
+    flame.userData.phase = Math.random() * Math.PI * 2;
+    scene.add(flame);
+    lanternFlames.push(flame);
+  }
+}
+await window.Kiddo3D.yieldForInput();
+buildLanterns();
+
+// ─── BLEACHERS near the start area ───────────────────────────────────
+// Wooden stands with little spectators (just colored dots) on both sides
+// of the start line — gives the start a "stadium" feel.
+function buildBleachers() {
+  const s = trackSamples[0];
+  const tanAngle = Math.atan2(s.tangent.x, s.tangent.z);
+  const woodMat = toon({ color: 0x8a5a30, roughness: 0.9 });
+  const tarpMat = toon({
+    color: 0xc2785a, emissive: 0x4a2210, emissiveIntensity: 0.06,
+  });
+  const spectatorColors = [0xddb5c8, 0xb8d5e8, 0xc8a8d8, 0xa8c2a5, 0xd4b86f, 0xd68aa5];
+  for (const side of [-1, 1]) {
+    const standPos = s.pos.clone().addScaledVector(s.normal, side * (TRACK_WIDTH / 2 + 4));
+    // Bleacher rows (3 levels)
+    for (let row = 0; row < 3; row++) {
+      const seat = new THREE.Mesh(
+        sharedGeometry(THREE.BoxGeometry, 14, 0.6, 1.4), woodMat
+      );
+      seat.position.copy(standPos);
+      seat.position.x += -side * row * 1.4;
+      seat.position.y = 0.3 + row * 1.0;
+      seat.rotation.y = tanAngle;
+      seat.castShadow = true;
+      scene.add(seat);
+      // Spectators on each row (5 per row)
+      for (let p = 0; p < 5; p++) {
+        const color = spectatorColors[Math.floor(Math.random() * spectatorColors.length)];
+        const spec = new THREE.Mesh(
+          sharedGeometry(THREE.SphereGeometry, 0.35, 8, 6),
+          toon({ color, roughness: 0.7 })
+        );
+        spec.position.copy(seat.position);
+        // Spread along the seat length (along the tangent direction)
+        const t = (p - 2) * 2.4;
+        spec.position.x += Math.sin(tanAngle) * t;
+        spec.position.z += Math.cos(tanAngle) * t;
+        spec.position.y += 0.7;
+        spec.userData.bob = Math.random() * Math.PI * 2;
+        spec.userData.baseY = spec.position.y;
+        scene.add(spec);
+        spectators.push(spec);
+      }
+    }
+    // Awning over the top (colorful tarp)
+    const awning = new THREE.Mesh(
+      sharedGeometry(THREE.BoxGeometry, 15, 0.2, 4.5), tarpMat
+    );
+    awning.position.copy(standPos);
+    awning.position.x += -side * 1.6;
+    awning.position.y = 4.5;
+    awning.rotation.y = tanAngle;
+    awning.rotation.x = -side * 0.15;
+    scene.add(awning);
+    // Awning poles
+    for (let p of [-6, -2, 2, 6]) {
+      const px = standPos.x + -side * 3.2 + Math.sin(tanAngle) * p;
+      const pz = standPos.z + Math.cos(tanAngle) * p;
+      addObstacle(px, pz, 0.25);  // bleacher awning pole
+      const pole = new THREE.Mesh(
+        sharedGeometry(THREE.CylinderGeometry, 0.1, 0.1, 4.5, 6), woodMat
+      );
+      pole.position.set(px, 2.5, pz);
+      scene.add(pole);
+    }
+  }
+}
+const spectators = [];  // bobbing animation refs
+buildBleachers();
+
+// ─── TRACK-SIDE BUNTING (small pennant flags every few samples) ─────
+function buildBunting() {
+  const flagColors = [0xd68aa5, 0xd4b86f, 0x9ab8c8, 0xa8c2a5, 0xb8a5c2];
+  const flagMat = flagColors.map(c => toon({ color: c, side: THREE.DoubleSide }));
+  const poleMatSimple = toon({ color: 0x664022 });
+  // Pushed slightly further from track (was +0.6; now +1.2) so karts can
+  // drift wide without constantly clipping every single bunting pole.
+  for (let i = 0; i < TRACK_SAMPLES; i += 10) {
+    const s = trackSamples[i];
+    for (const side of [-1, 1]) {
+      const polePos = s.pos.clone().addScaledVector(s.normal, side * (TRACK_WIDTH / 2 + 1.2));
+      addObstacle(polePos.x, polePos.z, 0.25);  // bunting pole
+      const pole = new THREE.Mesh(sharedGeometry(THREE.CylinderGeometry, 0.08, 0.08, 2.5, 6), poleMatSimple);
+      pole.position.copy(polePos);
+      pole.position.y = 1.25;
+      scene.add(pole);
+      const flag = new THREE.Mesh(sharedGeometry(THREE.PlaneGeometry, 0.6, 0.4), flagMat[Math.floor(Math.random() * 5)]);
+      flag.position.copy(pole.position);
+      flag.position.y += 0.7;
+      flag.position.x += side * 0.35;
+      flag.rotation.y = Math.atan2(s.tangent.x, s.tangent.z);
+      scene.add(flag);
+    }
+  }
+}
+buildBunting();
+
+// ─── CONTINUOUS GUARD RAILS along both track edges ───────────────────
+// Two stacked horizontal "rails" (slim boxes) running between samples,
+// plus vertical posts every 4 samples. Bright yellow + dark trim — the
+// iconic MK8 highway look.
+function buildGuardRails() {
+  const railMat = toon({
+    color: 0xd4b86f,  // muted painterly gold (was bright #e6c43a)
+    emissive: 0x453a25, emissiveIntensity: 0.06,
+  });
+  const trimMat = toon({ color: 0x55483e });
+  const postMat = toon({ color: 0x40342c });
+  const box = sharedGeometry(THREE.BoxGeometry, 1, 1, 1);
+  const upper = new THREE.InstancedMesh(box, railMat, TRACK_SAMPLES * 2);
+  const lower = new THREE.InstancedMesh(box, trimMat, TRACK_SAMPLES * 2);
+  const posts = new THREE.InstancedMesh(box, postMat, Math.ceil(TRACK_SAMPLES / 4) * 2);
+  const segment = new THREE.Object3D();
+  let railIndex = 0;
+  let postIndex = 0;
+  for (const side of [-1, 1]) {
+    for (let i = 0; i < TRACK_SAMPLES; i++) {
+      const s = trackSamples[i];
+      const next = trackSamples[(i + 1) % TRACK_SAMPLES];
+      const a = s.pos.clone().addScaledVector(s.normal, side * (TRACK_WIDTH / 2 + 0.5));
+      const b = next.pos.clone().addScaledVector(next.normal, side * (TRACK_WIDTH / 2 + 0.5));
+      const segLen = a.distanceTo(b);
+      const segAngle = Math.atan2(b.x - a.x, b.z - a.z);
+      const midX = (a.x + b.x) / 2;
+      const midZ = (a.z + b.z) / 2;
+      segment.rotation.y = segAngle;
+      segment.scale.set(0.18, 0.32, segLen + 0.05);
+      segment.position.set(midX, 0.95, midZ);
+      segment.updateMatrix();
+      upper.setMatrixAt(railIndex, segment.matrix);
+      segment.scale.set(0.12, 0.14, segLen + 0.05);
+      segment.position.y = 0.45;
+      segment.updateMatrix();
+      lower.setMatrixAt(railIndex++, segment.matrix);
+      if (i % 4 === 0) {
+        segment.rotation.y = 0;
+        segment.scale.set(0.16, 1.1, 0.16);
+        segment.position.set(a.x, 0.55, a.z);
+        segment.updateMatrix();
+        posts.setMatrixAt(postIndex++, segment.matrix);
+        addObstacle(a.x, a.z, 0.18);  // guard rail post (solid)
+      }
+    }
+  }
+  scene.add(upper, lower, posts);
+  // Continuous rail collision: instead of registering 220 segments per side
+  // (expensive), add a hard wall right where the rail sits. updateKart's
+  // soft-wall already pushes back at near.dist > TRACK_WIDTH/2 + 0.5; this
+  // is a second, harder clamp that snaps the kart back to the rail line.
+}
+await window.Kiddo3D.yieldForInput();
+buildGuardRails();
+
+// ─── SPONSORED BANNERS — large colorful trackside billboards ────────
+// Every ~22 samples on alternating sides. Each banner has a procedurally
+// painted CanvasTexture (color block + icon + fake brand text). Sells
+// the "this track is part of an event" feel.
+function makeBannerTexture(color, icon, brand, accent) {
+  const c = document.createElement('canvas');
+  c.width = 256; c.height = 96;
+  const ctx = c.getContext('2d');
+  // Background fill + diagonal stripe
+  ctx.fillStyle = color;
+  ctx.fillRect(0, 0, 256, 96);
+  ctx.fillStyle = accent;
+  ctx.fillRect(0, 78, 256, 6);
+  ctx.fillRect(0, 12, 256, 6);
+  // Icon roundel — cream instead of pure white
+  ctx.fillStyle = '#f0e4d0';
+  ctx.beginPath(); ctx.arc(48, 48, 30, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = '#4a3850';  // deep eggplant
+  ctx.font = 'bold 44px "Arial Black", sans-serif';
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.fillText(icon, 48, 52);
+  // Brand text in cream
+  ctx.fillStyle = '#fff0d6';
+  ctx.font = 'bold 28px "Arial Black", sans-serif';
+  ctx.textAlign = 'left';
+  ctx.fillText(brand, 92, 48);
+  // Subline
+  ctx.fillStyle = accent;
+  ctx.font = 'bold 12px sans-serif';
+  ctx.fillText('★ CASTLE CUP ★', 92, 70);
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+const sponsoredBanners = [
+  // Muted painterly banners — let karts pop against quieter backdrops.
+  ['#d68aa5', 'P', 'PIPER', '#e8c890'],   // dusty pink + soft gold
+  ['#c2785a', 'D', 'DRAGON','#e8b88a'],   // muted terracotta + amber
+  ['#8d7aa5', 'V', 'VEX',   '#c2b8d6'],   // soft lavender
+  ['#c8a878', 'T', 'TURBO', '#ead9bf'],   // muted ochre + cream
+  ['#7a98b8', '★', 'STAR',  '#c2d5e0'],   // dusty blue
+  ['#7aa088', 'M', 'MUSH',  '#a8c8a8'],   // soft sage
+];
+const bannerTextures = sponsoredBanners.map(b => makeBannerTexture(b[0], b[1], b[2], b[3]));
+
+function buildSponsoredBanners() {
+  const poleMat = toon({ color: 0x3a2a1a });
+  for (let i = 0; i < TRACK_SAMPLES; i += 22) {
+    const s = trackSamples[i];
+    const side = (i / 22) % 2 === 0 ? -1 : 1;
+    const tanAngle = Math.atan2(s.tangent.x, s.tangent.z);
+    const basePos = s.pos.clone().addScaledVector(s.normal, side * (TRACK_WIDTH / 2 + 2.5));
+    addObstacle(basePos.x, basePos.z, 0.4);
+    // Pole
+    const pole = new THREE.Mesh(
+      sharedGeometry(THREE.CylinderGeometry, 0.18, 0.22, 5.5, 8), poleMat
+    );
+    pole.position.copy(basePos);
+    pole.position.y = 2.75;
+    pole.castShadow = true;
+    scene.add(pole);
+    // Banner sign at the top
+    const texIdx = (i / 22) % bannerTextures.length;
+    const sign = new THREE.Mesh(
+      sharedGeometry(THREE.PlaneGeometry, 3.6, 1.35),
+      new THREE.MeshBasicMaterial({
+        map: bannerTextures[texIdx], side: THREE.DoubleSide,
+      })
+    );
+    sign.position.copy(basePos);
+    sign.position.y = 5.5;
+    sign.position.x += side * 1.0;  // shift toward track
+    sign.rotation.y = tanAngle;
+    scene.add(sign);
+  }
+}
+buildSponsoredBanners();
+
+// ─── ZONE-THEMED HERO PROPS — one signature prop set per realm ──────
+// Sun Savanna: tall palm-like trees (long trunks, fanning frond cones)
+function buildSunSavannaProps() {
+  const trunkMat = toon({ color: 0x5a3320 });
+  const frondMat = toon({ color: 0x6fa83a, emissive: 0x224a10, emissiveIntensity: 0.15 });
+  for (let n = 0; n < 14; n++) {
+    const a = -0.6 + Math.random() * 1.8;   // angular spread around the east landmark
+    const r = 130 + Math.random() * 85;
+    const x = Math.cos(a) * r;
+    const z = 65 + Math.sin(a) * r * 0.7;
+    // Skip if too close to track centerline at any sample
+    let tooClose = false;
+    for (const s of trackSamples) {
+      const dx = s.pos.x - x, dz = s.pos.z - z;
+      if (dx*dx + dz*dz < 14 * 14) { tooClose = true; break; }
+    }
+    if (tooClose) continue;
+    const trunkH = 6 + Math.random() * 3;
+    const trunk = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.25, 0.35, trunkH, 8), trunkMat
+    );
+    trunk.position.set(x, trunkH / 2, z);
+    trunk.rotation.z = (Math.random() - 0.5) * 0.12;
+    trunk.castShadow = true;
+    scene.add(trunk);
+    // 5-6 frond cones radiating from the top
+    for (let f = 0; f < 6; f++) {
+      const fa = (f / 6) * Math.PI * 2 + Math.random() * 0.3;
+      const frond = new THREE.Mesh(
+        sharedGeometry(THREE.ConeGeometry, 0.6, 2.6, 4),
+        frondMat
+      );
+      frond.position.set(
+        x + Math.cos(fa) * 0.6,
+        trunkH + 1.0,
+        z + Math.sin(fa) * 0.6
+      );
+      frond.rotation.z = Math.PI / 2 - 0.2;
+      frond.rotation.y = -fa;
+      scene.add(frond);
+    }
+  }
+}
+if (!touchGraphics) buildSunSavannaProps();
+
+// Ember Mountain: jagged dark rocks with red glow accents
+function buildEmberRocks() {
+  const rockMat = toon({ color: 0x2a1815 });
+  const glowMat = toon({
+    color: 0xff6a1a, emissive: 0xff5818, emissiveIntensity: 0.6,
+  });
+  for (let n = 0; n < 18; n++) {
+    const a = Math.PI * 0.3 + Math.random() * Math.PI * 0.4;
+    const r = 140 + Math.random() * 100;
+    const x = Math.cos(a) * r * 0.5;
+    const z = 65 + Math.sin(a) * r * 1.5;
+    // Reject if too close to track
+    let tooClose = false;
+    for (const s of trackSamples) {
+      const dx = s.pos.x - x, dz = s.pos.z - z;
+      if (dx*dx + dz*dz < 16 * 16) { tooClose = true; break; }
+    }
+    if (tooClose) continue;
+    const h = 2.5 + Math.random() * 4;
+    const rock = new THREE.Mesh(
+      new THREE.ConeGeometry(1.5 + Math.random() * 1.5, h, 5, 1),
+      rockMat
+    );
+    rock.position.set(x, h / 2, z);
+    rock.rotation.y = Math.random() * Math.PI * 2;
+    rock.rotation.z = (Math.random() - 0.5) * 0.3;
+    rock.castShadow = true;
+    scene.add(rock);
+    // Tiny glow at the base
+    if (Math.random() < 0.5) {
+      const g = new THREE.Mesh(
+        sharedGeometry(THREE.SphereGeometry, 0.4, 8, 6), glowMat
+      );
+      g.position.set(x + (Math.random() - 0.5) * 1.5, 0.4, z + (Math.random() - 0.5) * 1.5);
+      g.scale.y = 0.3;
+      scene.add(g);
+    }
+  }
+}
+if (!touchGraphics) buildEmberRocks();
+
+// Mystic Grove: glowing mushroom clusters
+function buildMysticMushrooms() {
+  const stemMat = toon({ color: 0xead9bf });
+  const capColors = [0xb8a5c2, 0xc2b8d6, 0xd68aa5, 0x9ab8c8];   // muted painterly caps
+  const capMats = capColors.map(c => toon({
+    color: c, emissive: c, emissiveIntensity: 0.14,
+  }));
+  for (let n = 0; n < 20; n++) {
+    const a = Math.PI + Math.random() * Math.PI * 0.6 - Math.PI * 0.3;
+    const r = 130 + Math.random() * 90;
+    const cx = Math.cos(a) * r;
+    const cz = 65 + Math.sin(a) * r * 0.5;
+    // Reject near track
+    let tooClose = false;
+    for (const s of trackSamples) {
+      const dx = s.pos.x - cx, dz = s.pos.z - cz;
+      if (dx*dx + dz*dz < 15 * 15) { tooClose = true; break; }
+    }
+    if (tooClose) continue;
+    // Cluster of 2-4 mushrooms
+    const count = 2 + Math.floor(Math.random() * 3);
+    for (let m = 0; m < count; m++) {
+      const offX = (Math.random() - 0.5) * 2.5;
+      const offZ = (Math.random() - 0.5) * 2.5;
+      const stemH = 0.7 + Math.random() * 1.3;
+      const stem = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.15, 0.2, stemH, 8), stemMat
+      );
+      stem.position.set(cx + offX, stemH / 2, cz + offZ);
+      scene.add(stem);
+      const capMat = capMats[Math.floor(Math.random() * capMats.length)];
+      const cap = new THREE.Mesh(
+        sharedGeometry(THREE.SphereGeometry, 0.6, 12, 8, 0, Math.PI * 2, 0, Math.PI / 2),
+        capMat
+      );
+      cap.position.set(cx + offX, stemH, cz + offZ);
+      cap.rotation.x = Math.PI;
+      cap.scale.y = 0.7;
+      scene.add(cap);
+    }
+  }
+}
+if (!touchGraphics) buildMysticMushrooms();
+
+// Royal Court (south): floating pennant cluster banners on tall poles
+function buildRoyalPennants() {
+  const poleMat = toon({ color: 0x554030 });
+  const pennantColors = [0xd68aa5, 0xd4b86f, 0x7a98b8, 0xb8a5c2];  // muted
+  const pennantMats = pennantColors.map(c => toon({
+    color: c, side: THREE.DoubleSide,
+    emissive: c, emissiveIntensity: 0.2,
+  }));
+  // 6 tall pennant poles south of the track
+  for (let n = 0; n < 6; n++) {
+    const x = -50 + n * 20;
+    const z = -25;
+    const poleH = 6 + Math.random() * 2;
+    const pole = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.12, 0.16, poleH, 8), poleMat
+    );
+    pole.position.set(x, poleH / 2, z);
+    pole.castShadow = true;
+    scene.add(pole);
+    // Triangular pennant flag
+    const flagGeom = new THREE.BufferGeometry();
+    flagGeom.setAttribute('position', new THREE.Float32BufferAttribute([
+      0, 0, 0,    1.8, 0.5, 0,    1.8, -0.5, 0,
+    ], 3));
+    flagGeom.setIndex([0, 1, 2]);
+    flagGeom.computeVertexNormals();
+    const flag = new THREE.Mesh(
+      flagGeom, pennantMats[n % pennantMats.length]
+    );
+    flag.position.set(x, poleH - 0.5, z);
+    scene.add(flag);
+  }
+}
+buildRoyalPennants();
+
+// ─── ADDITIONAL BLEACHERS around the track loop ─────────────────────
+// Sprinkle 3 more spectator stands at quarter-points so the "stadium"
+// feel doesn't only live at the start.
+function buildLoopBleachers() {
+  const woodMat = toon({ color: 0x8a5a30 });
+  const tarpColors = [0xc2785a, 0x7a98b8, 0xb8a5c2];   // muted tarps
+  const spectatorColors = [0xddb5c8, 0xb8d5e8, 0xc8a8d8, 0xa8c2a5, 0xd4b86f, 0xd68aa5];
+  // 3 stands at sample indices 55, 110, 165 (around the loop)
+  const positions = [55, 110, 165];
+  positions.forEach((idx, ix) => {
+    const s = trackSamples[idx];
+    const tanAngle = Math.atan2(s.tangent.x, s.tangent.z);
+    const tarpMat = toon({
+      color: tarpColors[ix],
+      emissive: tarpColors[ix], emissiveIntensity: 0.1,
+    });
+    // Outside-of-track side
+    const standPos = s.pos.clone().addScaledVector(s.normal, -(TRACK_WIDTH / 2 + 5));
+    // 2-row bleacher
+    for (let row = 0; row < 2; row++) {
+      const seat = new THREE.Mesh(
+        sharedGeometry(THREE.BoxGeometry, 10, 0.6, 1.2), woodMat
+      );
+      seat.position.copy(standPos);
+      seat.position.x += row * 1.2 * Math.sign(-standPos.x);
+      seat.position.y = 0.3 + row * 0.9;
+      seat.rotation.y = tanAngle;
+      seat.castShadow = true;
+      scene.add(seat);
+      // 4 spectators per row
+      for (let p = 0; p < 4; p++) {
+        const color = spectatorColors[Math.floor(Math.random() * spectatorColors.length)];
+        const spec = new THREE.Mesh(
+          sharedGeometry(THREE.SphereGeometry, 0.32, 8, 6), toon({ color })
+        );
+        spec.position.copy(seat.position);
+        const t = (p - 1.5) * 2.0;
+        spec.position.x += Math.sin(tanAngle) * t;
+        spec.position.z += Math.cos(tanAngle) * t;
+        spec.position.y += 0.6;
+        spec.userData = { bob: Math.random() * Math.PI * 2, baseY: spec.position.y };
+        scene.add(spec);
+        spectators.push(spec);
+      }
+    }
+    // Awning
+    const awning = new THREE.Mesh(
+      sharedGeometry(THREE.BoxGeometry, 11, 0.18, 3.5), tarpMat
+    );
+    awning.position.copy(standPos);
+    awning.position.y = 3.5;
+    awning.rotation.y = tanAngle;
+    scene.add(awning);
+  });
+}
+if (!touchGraphics) buildLoopBleachers();
+
+// ─── PAINTERLY CLOUDS — billboarded soft puffs ──────────────────────
+// Replace the spherical-puff clouds with painterly billboarded planes
+// using a radial-gradient canvas texture. Way fewer draw calls and
+// reads as "MK8-style cloud" instead of "low-poly white spheres."
+const cloudPainterly = (() => {
+  const c = document.createElement('canvas');
+  c.width = 256; c.height = 128;
+  const ctx = c.getContext('2d');
+  ctx.clearRect(0, 0, 256, 128);
+  // 7 overlapping radial-gradient blobs across the canvas
+  const positions = [
+    [50, 70, 50, 'rgba(255,255,255,0.95)'],
+    [100, 50, 45, 'rgba(255,255,250,0.9)'],
+    [140, 70, 55, 'rgba(255,255,255,0.95)'],
+    [185, 55, 50, 'rgba(252,250,242,0.9)'],
+    [220, 75, 40, 'rgba(255,255,255,0.85)'],
+    [80, 90, 35, 'rgba(230,210,180,0.6)'],  // warm shadow underside
+    [170, 95, 38, 'rgba(220,200,170,0.55)'],
+  ];
+  for (const [x, y, r, color] of positions) {
+    const g = ctx.createRadialGradient(x, y, 2, x, y, r);
+    g.addColorStop(0, color);
+    g.addColorStop(0.6, color.replace(/[\d.]+\)/, '0.3)'));
+    g.addColorStop(1, 'rgba(255,255,255,0)');
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, 256, 128);
+  }
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+})();
+
+// Remove the old cloud puff groups, replace with billboarded planes
+for (const c of clouds) scene.remove(c);
+clouds.length = 0;
+for (let i = 0; i < 22; i++) {
+  const dist = 100 + Math.random() * 350;
+  const angle = Math.random() * Math.PI * 2;
+  const scale = 18 + Math.random() * 32;
+  const cloudMesh = new THREE.Mesh(
+    new THREE.PlaneGeometry(scale, scale * 0.5),
+    new THREE.MeshBasicMaterial({
+      map: cloudPainterly, transparent: true,
+      depthWrite: false, fog: false,
+    })
+  );
+  cloudMesh.position.set(
+    Math.cos(angle) * dist,
+    55 + Math.random() * 60,
+    Math.sin(angle) * dist,
+  );
+  cloudMesh.userData = {
+    drift: 0.4 + Math.random() * 0.5,
+    bob: Math.random() * Math.PI * 2,
+  };
+  scene.add(cloudMesh);
+  clouds.push(cloudMesh);
+}
+
+// ─── AMBIENT PARTICLES — floating motes around the player ───────────
+// A Points cloud of 500 small dots that drift gently. Color shifts to
+// match the zone the player is currently in (set in animateScenery).
+const ambientTex = (() => {
+  const c = document.createElement('canvas');
+  c.width = 16; c.height = 16;
+  const ctx = c.getContext('2d');
+  const g = ctx.createRadialGradient(8, 8, 1, 8, 8, 7);
+  g.addColorStop(0, 'rgba(255,255,255,1)');
+  g.addColorStop(1, 'rgba(255,255,255,0)');
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, 16, 16);
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+})();
+const AMBIENT_COUNT = 500;
+const ambientPositions = new Float32Array(AMBIENT_COUNT * 3);
+const ambientVelocities = new Float32Array(AMBIENT_COUNT * 3);
+for (let i = 0; i < AMBIENT_COUNT; i++) {
+  ambientPositions[i * 3 + 0] = (Math.random() - 0.5) * 200;
+  ambientPositions[i * 3 + 1] = Math.random() * 20;
+  ambientPositions[i * 3 + 2] = (Math.random() - 0.5) * 200;
+  // Drift: gentle upward + slight horizontal sway
+  ambientVelocities[i * 3 + 0] = (Math.random() - 0.5) * 0.3;
+  ambientVelocities[i * 3 + 1] = 0.4 + Math.random() * 0.5;
+  ambientVelocities[i * 3 + 2] = (Math.random() - 0.5) * 0.3;
+}
+const ambientGeom = new THREE.BufferGeometry();
+ambientGeom.setAttribute('position', new THREE.BufferAttribute(ambientPositions, 3));
+const ambientMat = new THREE.PointsMaterial({
+  color: 0xfff0c8,
+  size: 0.5,
+  map: ambientTex,
+  transparent: true,
+  opacity: 0.6,
+  depthWrite: false,
+  blending: THREE.AdditiveBlending,
+  fog: true,
+});
+const ambientPoints = new THREE.Points(ambientGeom, ambientMat);
+scene.add(ambientPoints);
+
+// ─── BOOST PADS painted on the track surface ────────────────────────
+// Glowing yellow chevrons. Now FUNCTIONAL — drive over one to get an
+// instant 1.5s mini-turbo. Per-racer 1.5s cooldown so you can't tap-loop.
+const boostPads = [];  // { x, z, lastHit: Map<racerId, time> }
+function buildBoostPads() {
+  const padColor = new THREE.MeshBasicMaterial({
+    color: 0xffd84d, fog: false, transparent: true, opacity: 0.95,
+  });
+  const padPositions = [
+    Math.floor(TRACK_SAMPLES * 0.10),  // start of east curve
+    Math.floor(TRACK_SAMPLES * 0.35),  // exit of east curve
+    Math.floor(TRACK_SAMPLES * 0.60),  // north straight
+    Math.floor(TRACK_SAMPLES * 0.85),  // exit of west curve
+  ];
+  for (const idx of padPositions) {
+    const s = trackSamples[idx];
+    const tanAngle = Math.atan2(s.tangent.x, s.tangent.z);
+    // Record pad center for collision checks
+    boostPads.push({ x: s.pos.x, z: s.pos.z, lastHit: new Map() });
+    // Triple chevron — 3 staggered arrows pointing forward
+    for (let i = 0; i < 3; i++) {
+      const fwd = s.tangent.clone().multiplyScalar(i * 1.4 - 1.4);
+      for (const side of [-1, 1]) {
+        const shaft = new THREE.Mesh(
+          sharedGeometry(THREE.PlaneGeometry, 4.5, 0.9),
+          padColor
+        );
+        shaft.rotation.x = -Math.PI / 2;
+        shaft.rotation.z = tanAngle + side * 0.45;
+        shaft.position.copy(s.pos.clone().add(fwd));
+        shaft.position.y = 0.18;  // well above lane markings (0.12) so no z-fight
+        shaft.position.x += s.normal.x * side * 1.2;
+        shaft.position.z += s.normal.z * side * 1.2;
+        scene.add(shaft);
+      }
+    }
+  }
+}
+await window.Kiddo3D.yieldForInput();
+buildBoostPads();
+
+// ─── ITEM BOXES floating above the track ────────────────────────────
+// Mario-Kart-style mystery boxes — drive through one to get a random
+// mini-turbo. Hidden for ~4.5s after pickup, then respawn.
+const itemBoxes = [];  // [{ mesh, x, z, alive, respawnAt, baseY, phase }]
+function buildItemBoxes() {
+  const boxMat = toon({
+    color: 0xffd84d, transparent: true, opacity: 0.9,
+    emissive: 0xc28a20, emissiveIntensity: 0.35,
+  });
+  const questionMat = new THREE.MeshBasicMaterial({
+    color: 0xfff5d8, fog: false,
+  });
+  const positions = [
+    Math.floor(TRACK_SAMPLES * 0.22),
+    Math.floor(TRACK_SAMPLES * 0.47),
+    Math.floor(TRACK_SAMPLES * 0.72),
+  ];
+  for (const idx of positions) {
+    const s = trackSamples[idx];
+    // 3 boxes in a row across the track
+    for (const offset of [-3.5, 0, 3.5]) {
+      const box = new THREE.Mesh(
+        sharedGeometry(THREE.BoxGeometry, 1.5, 1.5, 1.5), boxMat
+      );
+      box.position.copy(s.pos.clone().addScaledVector(s.normal, offset));
+      box.position.y = 2.0;
+      box.castShadow = true;
+      // White "?" on each face (just 6 small planes)
+      for (let f = 0; f < 6; f++) {
+        const q = new THREE.Mesh(sharedGeometry(THREE.PlaneGeometry, 0.6, 0.9), questionMat);
+        const axes = [
+          [0, 0,  0.76], [0, 0, -0.76],
+          [ 0.76, 0, 0], [-0.76, 0, 0],
+          [0,  0.76, 0], [0, -0.76, 0],
+        ];
+        q.position.set(...axes[f]);
+        if (f === 1) q.rotation.y = Math.PI;
+        if (f === 2) q.rotation.y =  Math.PI / 2;
+        if (f === 3) q.rotation.y = -Math.PI / 2;
+        if (f === 4) q.rotation.x = -Math.PI / 2;
+        if (f === 5) q.rotation.x =  Math.PI / 2;
+        box.add(q);
+      }
+      scene.add(box);
+      itemBoxes.push({
+        mesh: box,
+        x: box.position.x, z: box.position.z,
+        baseY: 2.0,
+        phase: Math.random() * Math.PI * 2,
+        alive: true,
+        respawnAt: 0,
+      });
+    }
+  }
+}
+buildItemBoxes();
+
+// Now scatter trees AWAY from the track
+function scatterTrees() {
+  const trunks = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.4, 0.5, 2.5, 6), toon({color: 0x6a3f1f}), 45);
+  const leaves = new THREE.InstancedMesh(new THREE.SphereGeometry(1.6, 8, 6), toon({color: 0xffffff}), 135);
+  const foliage = [0x4a8a3d, 0x3a7a2d, 0x5b9d4d].map(hex => new THREE.Color(hex));
+  const part = new THREE.Object3D();
+  trunks.castShadow = true;
+  let placed = 0, attempts = 0;
+  while (placed < 45 && attempts < 400) {
+    attempts++;
+    const x = (Math.random() - 0.5) * 380;
+    const z = (Math.random() - 0.5) * 380;
+    // Reject if within 14 units of any track sample
+    let tooClose = false;
+    for (const s of trackSamples) {
+      const dx = s.pos.x - x, dz = s.pos.z - z;
+      if (dx * dx + dz * dz < 14 * 14) { tooClose = true; break; }
+    }
+    if (tooClose) continue;
+    // Reject if too close to castle
+    if ((x) * (x) + (z + 120) * (z + 120) < 50 * 50) continue;
+    part.position.set(x, 1.25, z);
+    part.scale.setScalar(1);
+    part.updateMatrix();
+    trunks.setMatrixAt(placed, part.matrix);
+    const color = foliage[Math.floor(Math.random() * foliage.length)];
+    for (let i = 0; i < 3; i++) {
+      part.position.set(x + (Math.random() - 0.5) * 1.2, 3 + Math.random() * 0.5, z + (Math.random() - 0.5) * 1.2);
+      part.scale.setScalar(0.85 + Math.random() * 0.3);
+      part.updateMatrix();
+      leaves.setMatrixAt(placed * 3 + i, part.matrix);
+      leaves.setColorAt(placed * 3 + i, color);
+    }
+    placed++;
+  }
+  trunks.count = placed;
+  leaves.count = placed * 3;
+  scene.add(trunks, leaves);
+}
+if (!touchGraphics) scatterTrees();
+
+// =====================================================================
+// CHARACTER + KART FACTORY
+// =====================================================================
+// Shared AO disc texture (radial gradient — dark center, transparent edge).
+// Painted once, reused per kart so we don't allocate per-instance.
+const aoDiscTexture = (() => {
+  const c = document.createElement('canvas');
+  c.width = 64; c.height = 64;
+  const ctx = c.getContext('2d');
+  const g = ctx.createRadialGradient(32, 32, 4, 32, 32, 30);
+  g.addColorStop(0, 'rgba(0,0,0,0.55)');
+  g.addColorStop(0.6, 'rgba(0,0,0,0.25)');
+  g.addColorStop(1, 'rgba(0,0,0,0.0)');
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, 64, 64);
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+})();
+
+const contactGeometry = sharedGeometry(THREE.CircleGeometry, 1, 16);
+const contactMaterial = new THREE.MeshBasicMaterial({ color: 0x453a35, transparent: true, opacity: 0.3, depthWrite: false });
+function makeKart(opts) {
+  // Outer group: positioned + rotated to heading.
+  // Inner group (kartVisual): extra Y rotation = drift slide visual lag.
+  // MK8-style chunky proportions: wide low chassis, BIG wheels (~40%
+  // of kart height), tapered nose, character mounted HIGH.
+  const outer = new THREE.Group();
+  const kartVisual = new THREE.Group();
+  outer.add(kartVisual);
+  if (touchGraphics) {
+    const shadow = new THREE.Mesh(contactGeometry, contactMaterial);
+    shadow.rotation.x = -Math.PI / 2;
+    shadow.position.y = 0.16;
+    shadow.scale.set(1.0, 1.35, 1);
+    outer.add(shadow);
+  }
+  const kartColor = opts.kartColor;
+  const baseMat = toon({ color: kartColor, emissive: kartColor, emissiveIntensity: 0.08 });
+  const baseMatDark = toon({ color: new THREE.Color(kartColor).multiplyScalar(0.6).getHex() });
+
+  // ── CHASSIS — wider, slightly longer, lower ──────────────────────
+  const chassis = new THREE.Mesh(
+    sharedGeometry(THREE.BoxGeometry, 1.5, 0.32, 1.7), baseMat
+  );
+  chassis.position.y = 0.55;
+  chassis.castShadow = true;
+  kartVisual.add(chassis);
+  // Side panel skirts (darker, hugs the wheel arches)
+  for (const side of [-1, 1]) {
+    const skirt = new THREE.Mesh(
+      sharedGeometry(THREE.BoxGeometry, 0.16, 0.42, 1.5), baseMatDark
+    );
+    skirt.position.set(side * 0.78, 0.45, 0);
+    kartVisual.add(skirt);
+  }
+
+  // ── NOSE — wider, tapered, with a small bumper ───────────────────
+  // Front trapezoid (wide front, narrower rear via tapered box)
+  const nose = new THREE.Mesh(
+    sharedGeometry(THREE.BoxGeometry, 1.4, 0.36, 0.55), baseMat
+  );
+  nose.position.set(0, 0.5, 1.0);
+  kartVisual.add(nose);
+  // Front bumper (chunky horizontal cylinder across the nose)
+  const bumper = new THREE.Mesh(
+    sharedGeometry(THREE.CylinderGeometry, 0.12, 0.12, 1.4, 12), baseMatDark
+  );
+  bumper.rotation.z = Math.PI / 2;
+  bumper.position.set(0, 0.35, 1.28);
+  kartVisual.add(bumper);
+
+  // ── REAR SPOILER on two short pillars ────────────────────────────
+  for (const side of [-1, 1]) {
+    const pillar = new THREE.Mesh(
+      sharedGeometry(THREE.BoxGeometry, 0.12, 0.5, 0.12), baseMatDark
+    );
+    pillar.position.set(side * 0.55, 0.85, -0.78);
+    kartVisual.add(pillar);
+  }
+  const spoiler = new THREE.Mesh(
+    sharedGeometry(THREE.BoxGeometry, 1.4, 0.1, 0.32), baseMat
+  );
+  spoiler.position.set(0, 1.1, -0.78);
+  kartVisual.add(spoiler);
+
+  // ── EXHAUSTS — two short cylinders out the back at +15° angle ────
+  const exhaustMat = toon({ color: 0x999999 });
+  for (const side of [-1, 1]) {
+    const exhaust = new THREE.Mesh(
+      sharedGeometry(THREE.CylinderGeometry, 0.09, 0.09, 0.5, 10), exhaustMat
+    );
+    exhaust.rotation.x = Math.PI / 2 - 0.26;  // tilt up 15°
+    exhaust.position.set(side * 0.45, 0.6, -0.95);
+    kartVisual.add(exhaust);
+  }
+
+  // ── WHEELS — much bigger relative to body (the iconic MK8 look) ──
+  // Wheel radius 0.42 (was 0.32), thicker tread, prominent rim hub.
+  // Each wheel parked in its OWN parent group so we can rotate the whole
+  // wheel assembly (tire + rim + hub) without tearing the rim off.
+  const wheelMat = toon({ color: 0x1a1a1a });
+  const rimMat = toon({ color: 0xdddddd });
+  const hubAccentMat = toon({ color: kartColor, emissive: kartColor, emissiveIntensity: 0.3 });
+  const wheelGroups = [];
+  const frontWheelGroups = [];
+  // Front-Z=+0.65, Rear-Z=-0.65 in our +Z-forward convention
+  const wheelPositions = [
+    { x: -0.85, z: 0.7,  front: true  },
+    { x:  0.85, z: 0.7,  front: true  },
+    { x: -0.85, z: -0.65, front: false },
+    { x:  0.85, z: -0.65, front: false },
+  ];
+  for (const { x, z, front } of wheelPositions) {
+    // Steering pivot group (front wheels rotate around Y for steering)
+    const steerPivot = new THREE.Group();
+    steerPivot.position.set(x, 0.42, z);
+    kartVisual.add(steerPivot);
+    // Inner spin group (rotates around its X axis for wheel roll)
+    const spin = new THREE.Group();
+    steerPivot.add(spin);
+    const wheel = new THREE.Mesh(
+      sharedGeometry(THREE.CylinderGeometry, 0.42, 0.42, 0.3, 18), wheelMat
+    );
+    wheel.rotation.z = Math.PI / 2;
+    wheel.castShadow = true;
+    spin.add(wheel);
+    const rim = new THREE.Mesh(
+      sharedGeometry(THREE.CylinderGeometry, 0.22, 0.22, 0.32, 14), rimMat
+    );
+    rim.rotation.z = Math.PI / 2;
+    spin.add(rim);
+    const hub = new THREE.Mesh(
+      sharedGeometry(THREE.SphereGeometry, 0.13, 12, 8), hubAccentMat
+    );
+    spin.add(hub);
+    wheelGroups.push(spin);
+    if (front) frontWheelGroups.push(steerPivot);
+  }
+
+  // ── STEERING WHEEL (torus on a small column) ─────────────────────
+  const swColumn = new THREE.Mesh(
+    sharedGeometry(THREE.CylinderGeometry, 0.05, 0.05, 0.45, 8), exhaustMat
+  );
+  swColumn.position.set(0, 0.9, 0.4);
+  swColumn.rotation.x = -0.4;  // tilted toward driver
+  kartVisual.add(swColumn);
+  const sw = new THREE.Mesh(
+    sharedGeometry(THREE.TorusGeometry, 0.18, 0.04, 8, 14),
+    toon({ color: 0x1a1a1a })
+  );
+  sw.position.set(0, 1.08, 0.5);
+  sw.rotation.x = Math.PI / 4;
+  kartVisual.add(sw);
+
+  // ── NUMBER PLATE on rear ─────────────────────────────────────────
+  const plate = new THREE.Mesh(
+    sharedGeometry(THREE.PlaneGeometry, 0.7, 0.45),
+    toon({ color: 0xffffff })
+  );
+  plate.position.set(0, 0.7, -0.86);
+  plate.rotation.y = Math.PI;
+  kartVisual.add(plate);
+
+  // ── CHARACTER — mounted high (driver visible above kart body) ────
+  const character = opts.builder();
+  character.position.y = 0.92;   // higher (was 0.7)
+  character.position.z = -0.08;
+  character.scale.setScalar(1.15);  // slightly larger so they fill the seat
+  kartVisual.add(character);
+
+  // ── FAKE CONTACT AO (radial-gradient disc just above ground) ─────
+  // Sells "grounded" without needing real ambient occlusion.
+  const aoDisc = new THREE.Mesh(
+    sharedGeometry(THREE.PlaneGeometry, 2.6, 2.6),
+    new THREE.MeshBasicMaterial({
+      map: aoDiscTexture, transparent: true, depthWrite: false,
+      fog: false, opacity: 0.85,
+    })
+  );
+  aoDisc.rotation.x = -Math.PI / 2;
+  aoDisc.position.y = 0.015;  // just above ground / track
+  // AO attaches to the OUTER group so it doesn't rotate with the drift lag
+  outer.add(aoDisc);
+
+  // ── ALWAYS-RENDER: disable frustum culling on the whole kart ─────
+  // ROOT CAUSE of "karts sometimes disappear": each kart is a Group whose
+  // child meshes (body spheres, character built around local origin, AO
+  // disc, wheels in their own sub-groups) have bounding spheres that are
+  // NOT centered on the kart's transform origin. Three.js culls per-mesh
+  // against the camera frustum using each mesh's world-space bounding
+  // sphere; when a mis-centered sphere falls outside the frustum the mesh
+  // is skipped even though visible geometry is still on screen. With the
+  // chase cam swinging during drift / sharp corners, individual parts (or
+  // a whole kart at the screen edge) would pop out. Forcing frustumCulled
+  // = false on the group and every descendant makes the renderer always
+  // draw them. Scoped to karts only (not the scene) so the rest of the
+  // world still benefits from culling.
+  outer.frustumCulled = false;
+  outer.traverse((o) => { o.frustumCulled = false; });
+
+  return { group: outer, kartVisual, character, wheelGroups, frontWheelGroups };
+}
+
+// --- DRAKE the dragon (player) ---
+function buildDrake() {
+  const g = new THREE.Group();
+  const skin = 0xc92a3e;
+  const belly = 0xffd5a0;
+  const skinMat = toon({ color: skin, roughness: 0.7, emissive: skin, emissiveIntensity: 0.1 });
+  const bellyMat = toon({ color: belly, roughness: 0.85 });
+  // Body
+  const body = new THREE.Mesh(sharedGeometry(THREE.SphereGeometry, 0.4, 16, 12), skinMat);
+  body.scale.set(1.0, 0.95, 1.0);
+  body.position.y = 0.0;
+  body.castShadow = true;
+  g.add(body);
+  // Belly patch
+  const bell = new THREE.Mesh(sharedGeometry(THREE.SphereGeometry, 0.32, 14, 10), bellyMat);
+  bell.scale.set(0.7, 0.7, 0.5);
+  bell.position.set(0, -0.1, 0.3);
+  g.add(bell);
+  // Head
+  const head = new THREE.Mesh(sharedGeometry(THREE.SphereGeometry, 0.32, 16, 12), skinMat);
+  head.position.set(0, 0.5, 0.05);
+  head.castShadow = true;
+  g.add(head);
+  // Snout
+  const snout = new THREE.Mesh(sharedGeometry(THREE.SphereGeometry, 0.18, 12, 10), skinMat);
+  snout.scale.set(0.95, 0.8, 1.1);
+  snout.position.set(0, 0.45, 0.32);
+  g.add(snout);
+  // Single small horn
+  const horn = new THREE.Mesh(
+    sharedGeometry(THREE.ConeGeometry, 0.06, 0.22, 8),
+    toon({ color: 0xfff5b0, roughness: 0.4, metalness: 0.5 })
+  );
+  horn.position.set(0, 0.78, -0.05);
+  horn.rotation.x = -0.2;
+  g.add(horn);
+  // Eyes
+  for (const ex of [-0.12, 0.12]) {
+    const ew = new THREE.Mesh(sharedGeometry(THREE.SphereGeometry, 0.075, 10, 8), new THREE.MeshBasicMaterial({ color: 0xfff7d6 }));
+    ew.position.set(ex, 0.55, 0.27);
+    g.add(ew);
+    const ep = new THREE.Mesh(sharedGeometry(THREE.SphereGeometry, 0.04, 10, 8), new THREE.MeshBasicMaterial({ color: 0x1a0a00 }));
+    ep.position.set(ex, 0.55, 0.31);
+    g.add(ep);
+    const sp = new THREE.Mesh(sharedGeometry(THREE.SphereGeometry, 0.014, 6, 5), new THREE.MeshBasicMaterial({ color: 0xffffff }));
+    sp.position.set(ex + 0.015, 0.58, 0.33);
+    g.add(sp);
+  }
+  // Bat wings (small)
+  const wingMat = toon({ color: 0x8a1a2a, roughness: 0.7, side: THREE.DoubleSide });
+  for (const side of [-1, 1]) {
+    const wing = new THREE.Mesh(
+      sharedGeometry(THREE.PlaneGeometry, 0.45, 0.3),
+      wingMat
+    );
+    wing.position.set(side * 0.35, 0.1, -0.05);
+    wing.rotation.y = side * 0.5;
+    wing.rotation.z = side * -0.3;
+    g.add(wing);
+  }
+  // Tail tip (visible past kart)
+  const tailEnd = new THREE.Mesh(sharedGeometry(THREE.ConeGeometry, 0.1, 0.3, 6), skinMat);
+  tailEnd.position.set(0, 0.0, -0.45);
+  tailEnd.rotation.x = -0.4;
+  g.add(tailEnd);
+  return g;
+}
+
+// --- PRINCESS PIPER ---
+function buildPiper() {
+  const g = new THREE.Group();
+  const skinMat = toon({ color: 0xffd6b8, roughness: 0.85 });
+  const dressMat = toon({ color: 0xff8ac4, roughness: 0.7, emissive: 0xff8ac4, emissiveIntensity: 0.08 });
+  const hairMat = toon({ color: 0xf5d76e, roughness: 0.65 });
+  // Dress (cone — pink)
+  const dress = new THREE.Mesh(sharedGeometry(THREE.ConeGeometry, 0.5, 0.7, 14), dressMat);
+  dress.position.y = 0.05;
+  dress.castShadow = true;
+  g.add(dress);
+  // Upper body (torso)
+  const torso = new THREE.Mesh(sharedGeometry(THREE.SphereGeometry, 0.25, 12, 10), dressMat);
+  torso.scale.set(1.0, 0.8, 0.85);
+  torso.position.y = 0.45;
+  g.add(torso);
+  // Head
+  const head = new THREE.Mesh(sharedGeometry(THREE.SphereGeometry, 0.28, 16, 12), skinMat);
+  head.position.y = 0.85;
+  head.castShadow = true;
+  g.add(head);
+  // Hair (back-large cluster)
+  for (let i = 0; i < 5; i++) {
+    const hh = new THREE.Mesh(new THREE.SphereGeometry(0.18 - i * 0.02, 10, 8), hairMat);
+    hh.position.set(0, 0.95 - i * 0.08, -0.16 - i * 0.05);
+    hh.castShadow = true;
+    g.add(hh);
+  }
+  // Hair bangs front
+  for (const x of [-0.15, 0.15]) {
+    const bang = new THREE.Mesh(sharedGeometry(THREE.SphereGeometry, 0.1, 10, 8), hairMat);
+    bang.position.set(x, 1.0, 0.18);
+    g.add(bang);
+  }
+  // Crown
+  const crownMat = toon({ color: 0xffd84d, emissive: 0xffd84d, emissiveIntensity: 0.4, roughness: 0.3, metalness: 0.6 });
+  const crownBand = new THREE.Mesh(sharedGeometry(THREE.CylinderGeometry, 0.22, 0.22, 0.1, 14), crownMat);
+  crownBand.position.y = 1.13;
+  g.add(crownBand);
+  for (let i = 0; i < 5; i++) {
+    const point = new THREE.Mesh(sharedGeometry(THREE.ConeGeometry, 0.05, 0.16, 4), crownMat);
+    const angle = (i / 5) * Math.PI * 2;
+    point.position.set(Math.cos(angle) * 0.2, 1.25, Math.sin(angle) * 0.2);
+    g.add(point);
+  }
+  // Eyes
+  for (const ex of [-0.1, 0.1]) {
+    const ep = new THREE.Mesh(sharedGeometry(THREE.SphereGeometry, 0.04, 8, 6), new THREE.MeshBasicMaterial({ color: 0x1a0a30 }));
+    ep.position.set(ex, 0.88, 0.26);
+    g.add(ep);
+  }
+  return g;
+}
+
+// --- VEX the wizard ---
+function buildVex() {
+  const g = new THREE.Group();
+  const robeMat = toon({ color: 0x4a2a8e, roughness: 0.85 });
+  const hatMat = toon({ color: 0x2e1858, roughness: 0.9 });
+  const trimMat = toon({ color: 0xffd84d, emissive: 0xffd84d, emissiveIntensity: 0.4 });
+  // Robe (cone)
+  const robe = new THREE.Mesh(sharedGeometry(THREE.ConeGeometry, 0.55, 0.85, 14), robeMat);
+  robe.position.y = 0.1;
+  robe.castShadow = true;
+  g.add(robe);
+  // Hood (sphere head with darker)
+  const hood = new THREE.Mesh(sharedGeometry(THREE.SphereGeometry, 0.32, 14, 12), hatMat);
+  hood.scale.set(0.95, 1.05, 0.95);
+  hood.position.y = 0.82;
+  g.add(hood);
+  // Wizard hat — tall cone
+  const hat = new THREE.Mesh(sharedGeometry(THREE.ConeGeometry, 0.32, 0.85, 12), hatMat);
+  hat.position.y = 1.4;
+  hat.rotation.z = 0.1;
+  g.add(hat);
+  // Hat brim
+  const brim = new THREE.Mesh(sharedGeometry(THREE.TorusGeometry, 0.32, 0.05, 8, 16), hatMat);
+  brim.rotation.x = Math.PI / 2;
+  brim.position.y = 1.0;
+  g.add(brim);
+  // Star on hat (front-facing)
+  for (let i = 0; i < 3; i++) {
+    const star = new THREE.Mesh(sharedGeometry(THREE.SphereGeometry, 0.03, 6, 5), trimMat);
+    star.position.set(0.1 - i * 0.05, 1.2 + i * 0.1, 0.25 - i * 0.05);
+    g.add(star);
+  }
+  // Glowing eyes under hood (just two dots)
+  for (const ex of [-0.08, 0.08]) {
+    const ep = new THREE.Mesh(sharedGeometry(THREE.SphereGeometry, 0.04, 8, 6), trimMat);
+    ep.position.set(ex, 0.82, 0.26);
+    g.add(ep);
+  }
+  return g;
+}
+
+// --- TURBO the cheetah ---
+function buildTurbo() {
+  const g = new THREE.Group();
+  const furMat = toon({ color: 0xf5b840, roughness: 0.85, emissive: 0xf5b840, emissiveIntensity: 0.08 });
+  const spotMat = toon({ color: 0x2a1a08, roughness: 0.9 });
+  const bellyMat = toon({ color: 0xfff5d6, roughness: 0.85 });
+  // Body
+  const body = new THREE.Mesh(sharedGeometry(THREE.SphereGeometry, 0.4, 16, 12), furMat);
+  body.scale.set(0.9, 0.85, 1.05);
+  body.castShadow = true;
+  g.add(body);
+  // Belly
+  const bell = new THREE.Mesh(sharedGeometry(THREE.SphereGeometry, 0.3, 12, 10), bellyMat);
+  bell.scale.set(0.7, 0.5, 0.4);
+  bell.position.set(0, -0.12, 0.32);
+  g.add(bell);
+  // Spots on body
+  for (let i = 0; i < 8; i++) {
+    const spot = new THREE.Mesh(sharedGeometry(THREE.SphereGeometry, 0.06, 6, 5), spotMat);
+    const a = Math.random() * Math.PI * 2;
+    const r = 0.4;
+    spot.position.set(Math.cos(a) * r * 0.6, (Math.random() - 0.5) * 0.4, Math.sin(a) * r * 0.6);
+    g.add(spot);
+  }
+  // Head
+  const head = new THREE.Mesh(sharedGeometry(THREE.SphereGeometry, 0.3, 14, 12), furMat);
+  head.position.set(0, 0.5, 0.1);
+  head.castShadow = true;
+  g.add(head);
+  // Snout
+  const snout = new THREE.Mesh(sharedGeometry(THREE.SphereGeometry, 0.16, 12, 10), bellyMat);
+  snout.scale.set(0.9, 0.7, 1.0);
+  snout.position.set(0, 0.42, 0.32);
+  g.add(snout);
+  // Nose
+  const nose = new THREE.Mesh(sharedGeometry(THREE.SphereGeometry, 0.04, 8, 6), spotMat);
+  nose.position.set(0, 0.48, 0.43);
+  g.add(nose);
+  // Goggles — band + lenses
+  const goggleBand = new THREE.Mesh(sharedGeometry(THREE.TorusGeometry, 0.28, 0.05, 8, 16), toon({ color: 0x222222 }));
+  goggleBand.position.set(0, 0.6, 0.05);
+  goggleBand.rotation.x = Math.PI / 2;
+  g.add(goggleBand);
+  for (const ex of [-0.13, 0.13]) {
+    const lens = new THREE.Mesh(sharedGeometry(THREE.SphereGeometry, 0.1, 10, 8), toon({ color: 0x4488ff, emissive: 0x4488ff, emissiveIntensity: 0.5, roughness: 0.2, metalness: 0.5 }));
+    lens.scale.set(1, 1, 0.4);
+    lens.position.set(ex, 0.6, 0.27);
+    g.add(lens);
+  }
+  // Ears (triangular)
+  for (const earSide of [-1, 1]) {
+    const ear = new THREE.Mesh(sharedGeometry(THREE.ConeGeometry, 0.08, 0.18, 4), furMat);
+    ear.position.set(earSide * 0.18, 0.75, 0);
+    ear.rotation.z = earSide * 0.2;
+    g.add(ear);
+  }
+  // Tail
+  for (let i = 0; i < 3; i++) {
+    const tt = new THREE.Mesh(new THREE.SphereGeometry(0.09 - i * 0.015, 10, 8), furMat);
+    tt.position.set(0, 0.0 - i * 0.03, -0.45 - i * 0.12);
+    g.add(tt);
+  }
+  return g;
+}
+
+// =====================================================================
+// RACERS
+// =====================================================================
+// Pure CHARACTER identities (no role/speed baked in). Speed attaches to the
+// ROLE, not the character (see PLAYER_SPEED / AI_SPEEDS + buildRacers):
+// whichever character the player picks runs at 1.0 and the three AI run at
+// 0.90/0.94/0.98, no matter who is chosen.
+// MK8-D palette: saturated kart identities at ~70% chroma so they
+// still pop but don't shout. Hues are still distinct enough to tell
+// each racer apart from the camera.
+const CHARACTERS = [
+  { id: 'drake', name: 'DRAKE', icon: '🐉', kartColor: 0xb83a48, builder: buildDrake },  // muted red
+  { id: 'piper', name: 'PIPER', icon: '👑', kartColor: 0xea8ab8, builder: buildPiper },  // muted pink
+  { id: 'vex',   name: 'VEX',   icon: '🧙', kartColor: 0x5a3a92, builder: buildVex   },  // rich purple
+  { id: 'turbo', name: 'TURBO', icon: '🐆', kartColor: 0xddae50, builder: buildTurbo },  // warm gold
+];
+// Role-based speeds. racers[0] is ALWAYS the human player at 1.0 (plus the
+// existing catch-up rubber-band). The three AI slots get 0.90/0.94/0.98,
+// values tuned by a headless difficulty eval: a clean run wins ~90-100% and a
+// still-learning run wins ~10-30% / lands 2nd, so it's challenging but winnable
+// as a kid improves. These speeds are assigned by SLOT, never inherited from
+// whichever character happens to fill the slot.
+const PLAYER_SPEED = 1.0;
+const AI_SPEEDS    = [0.90, 0.94, 0.98];
+
+function makeRacerState(def, kart) {
+  return {
+    def,
+    group: kart.group, kartVisual: kart.kartVisual, character: kart.character,
+    wheelGroups: kart.wheelGroups, frontWheelGroups: kart.frontWheelGroups,
+    pos: new THREE.Vector3(),
+    // Lunakepio kinematic state
+    speed: 0,              // damped toward target each frame
+    heading: 0,            // input direction (outer group rotation.y)
+    visualYaw: 0,          // drift lag offset (kartVisual local rotation.y)
+    rotationSpeed: 0,      // damped from inputTurn
+    inputTurn: 0,
+    smoothedDir: new THREE.Vector3(0, 0, 1),  // movement direction; lags heading
+    // Drift state machine
+    driftDir: 0,           // 0 / DRIFT_LEFT / DRIFT_RIGHT
+    driftPower: 0,         // seconds drifting → tier on release
+    turbo: 0,              // seconds of boost remaining
+    isBoosting: false,
+    lastBoostTier: 0,      // for spark color + boost SFX trigger
+    // Jump animation
+    isJumping: false,
+    jumpHeld: false,
+    jumpOffset: 0,         // visual hop height
+    jumpAnimT: 0,
+    // Collision
+    stunTimer: 0,
+    wallBumpCooldown: 0,   // brief grace after a wall bonk so glancing scrapes don't compound
+    // Race tracking
+    velocity: 0,           // alias of speed for HUD/audio
+    speedKmh: 0,
+    wpIdx: 0, lap: 0, halfwayHit: false,
+    lastSampleIdx: 0, progress: 0,
+    finished: false, finishTime: 0, finishOrder: 0,
+    // AI
+    targetWpIdx: 5,
+    speedScale: def.baseSpeed,  // per-racer top-speed multiplier (rubber-banding)
+  };
+}
+
+// The live racer list. racers[0] is the human; the rest are AI. Lots of code
+// assumes racers[0] === player, so buildRacers always keeps that invariant.
+const racers = [];
+
+// Build (or rebuild) the four racers so the CHOSEN character is racers[0]
+// (player, speed 1.0) and the other three are AI (speeds 0.90/0.94/0.98).
+const kartModels = new Map();
+function buildRacers(chosenId) {
+  racers.length = 0;
+
+  const chosen = CHARACTERS.find((c) => c.id === chosenId) || CHARACTERS[0];
+  const others = CHARACTERS.filter((c) => c.id !== chosen.id);
+  // Slot 0 = player; slots 1..3 = AI in their original roster order.
+  const ordered = [chosen, ...others];
+  for (let i = 0; i < ordered.length; i++) {
+    const ch = ordered[i];
+    const isPlayer = i === 0;
+    // def carries the SLOT's role + speed, not the character's. Cloned from
+    // the character identity so visuals/colors follow the chosen character.
+    const def = {
+      id: ch.id, name: ch.name, icon: ch.icon,
+      kartColor: ch.kartColor, builder: ch.builder,
+      player: isPlayer,
+      baseSpeed: isPlayer ? PLAYER_SPEED : AI_SPEEDS[i - 1],
+    };
+    let kart = kartModels.get(ch.id);
+    if (!kart) {
+      kart = makeKart({ kartColor: def.kartColor, builder: def.builder });
+      kartModels.set(ch.id, kart);
+      scene.add(kart.group);
+    }
+    racers.push(makeRacerState(def, kart));
+  }
+}
+
+// Default selection preserves the original behavior (DRAKE is the player).
+await window.Kiddo3D.yieldForInput();
+buildRacers(selectedCharId);
+
+// =====================================================================
+// PLACE RACERS AT START
+// =====================================================================
+function placeRacersAtStart() {
+  const startSample = trackSamples[0];
+  const tan = startSample.tangent;
+  const startAngle = Math.atan2(tan.x, tan.z);
+  // Grid: 2x2 behind the start line
+  const gridOffsets = [
+    { lat: -1.5, back: 2.5 },
+    { lat:  1.5, back: 2.5 },
+    { lat: -1.5, back: 5.5 },
+    { lat:  1.5, back: 5.5 },
+  ];
+  for (let i = 0; i < racers.length; i++) {
+    const r = racers[i];
+    const off = gridOffsets[i];
+    const back = startSample.tangent.clone().multiplyScalar(-off.back);
+    const lat = startSample.normal.clone().multiplyScalar(off.lat);
+    const pos = startSample.pos.clone().add(back).add(lat);
+    r.pos.copy(pos);
+    // Reset kinematic state
+    r.speed = 0;
+    r.velocity = 0;
+    r.speedKmh = 0;
+    r.heading = startAngle;
+    r.visualYaw = 0;
+    r.rotationSpeed = 0;
+    r.inputTurn = 0;
+    r.smoothedDir.set(Math.sin(startAngle), 0, Math.cos(startAngle));
+    // Drift / boost
+    r.driftDir = 0;
+    r.driftPower = 0;
+    r.turbo = 0;
+    r.isBoosting = false;
+    r.lastBoostTier = 0;
+    r.isJumping = false;
+    r.jumpHeld = false;
+    r.jumpOffset = 0;
+    r.jumpAnimT = 0;
+    r.stunTimer = 0;
+    // Race tracking
+    r.wpIdx = 0;
+    r.lap = 0;
+    r.halfwayHit = false;
+    r.lastSampleIdx = 0;
+    r.progress = 0;
+    r.finished = false;
+    r.finishTime = 0;
+    r.finishOrder = 0;
+    r.targetWpIdx = 5;
+    r.speedScale = r.def.baseSpeed;
+    // Apply transforms
+    r.group.position.copy(pos);
+    r.group.rotation.y = startAngle;
+    r.kartVisual.rotation.y = 0;
+  }
+}
+
+// =====================================================================
+// INPUT
+// =====================================================================
+const keys = {};
+document.addEventListener('keydown', e => {
+  if (e.target.closest?.('#title-screen') || (e.code === 'Space' && e.target.closest?.('button, summary, a'))) return;
+  keys[e.code] = true;
+  if (['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','KeyW','KeyA','KeyS','KeyD','Space'].includes(e.code)) e.preventDefault();
+});
+document.addEventListener('keyup', e => { keys[e.code] = false; });
+const touch = { left: false, right: false, accel: false, brake: false, drift: false };
+function bindBtn(id, key) {
+  const el = document.getElementById(id);
+  const dn = ev => { ev.preventDefault(); touch[key] = true; el.classList.add('active'); };
+  const up = ev => { ev.preventDefault(); touch[key] = false; el.classList.remove('active'); };
+  el.addEventListener('touchstart', dn, { passive: false });
+  el.addEventListener('touchend', up, { passive: false });
+  el.addEventListener('touchcancel', up, { passive: false });
+  el.addEventListener('mousedown', dn);
+  el.addEventListener('mouseup', up);
+  el.addEventListener('mouseleave', up);
+}
+bindBtn('btn-left', 'left');
+bindBtn('btn-right', 'right');
+bindBtn('btn-accel', 'accel');
+bindBtn('btn-brake', 'brake');
+
+// =====================================================================
+// PHYSICS
+// =====================================================================
+function nearestTrackSampleIdx(pos, hintIdx) {
+  // Local search around hintIdx for speed
+  let best = hintIdx || 0;
+  let bestD = Infinity;
+  const range = hintIdx === undefined ? TRACK_SAMPLES : 30;
+  for (let off = -range / 2; off < range / 2; off++) {
+    const i = ((hintIdx || 0) + off + TRACK_SAMPLES) % TRACK_SAMPLES;
+    const dx = trackSamples[i].pos.x - pos.x;
+    const dz = trackSamples[i].pos.z - pos.z;
+    const d = dx * dx + dz * dz;
+    if (d < bestD) { bestD = d; best = i; }
+  }
+  // Fallback: if the "nearest" is implausibly far (>50m), the hint was
+  // stale (e.g. kart was teleported, or it warped through an obstacle).
+  // Do a global search to recover. Cheap — 220 distance checks.
+  if (bestD > 2500) {
+    for (let i = 0; i < TRACK_SAMPLES; i++) {
+      const dx = trackSamples[i].pos.x - pos.x;
+      const dz = trackSamples[i].pos.z - pos.z;
+      const d = dx * dx + dz * dz;
+      if (d < bestD) { bestD = d; best = i; }
+    }
+  }
+  return { idx: best, dist: Math.sqrt(bestD) };
+}
+
+// Lunakepio-style kinematic kart controller.
+// Per frame: damp speed → damp rotation_speed from input → update heading →
+// lerp smoothedDir toward forward → compute visual yaw lag → integrate pos →
+// soft-wall pushback → apply transforms.
+function updateKart(racer, input, dt) {
+  // ─── 1. SPEED ────────────────────────────────────────────────────────
+  if (racer.stunTimer > 0) {
+    racer.stunTimer -= dt;
+    racer.speed = damp(racer.speed, 0, 2, dt);
+    racer.isBoosting = false;
+  } else {
+    const maxSpeed = SPEED_MAX * racer.speedScale + (racer.turbo > 0 ? BOOST_SPEED : 0);
+    racer.isBoosting = racer.turbo > 0;
+    const forwardAccel = input.forward ? 1 : 0;
+    const backAccel    = input.backward ? 1 : 0;
+    racer.speed = damp(
+      racer.speed,
+      maxSpeed * forwardAccel + SPEED_MIN * backAccel,
+      SPEED_DAMP, dt
+    );
+    if (racer.speed < DRIFT_MIN_SPEED) {
+      racer.driftDir = 0;
+      racer.driftPower = 0;
+    }
+    racer.turbo = Math.max(0, racer.turbo - dt);
+  }
+
+  // ─── 2. ROTATION (heading) ──────────────────────────────────────────
+  // Lunakepio: inputTurn = ((left - right) + driftDir) * 0.1
+  // Then rotation_speed catches up to inputTurn, and heading rotates by
+  // rotation_speed * speedFactor. Real-car logic ties turning to speed,
+  // but we keep a 35% floor so the kart can still pivot when stuck against
+  // a wall at near-zero speed (otherwise the player gets pinned forever).
+  // Reverse counts toward turning too (abs speed), so backing off a wall
+  // still steers.
+  const leftN  = input.left  ? 1 : 0;
+  const rightN = input.right ? 1 : 0;
+  racer.inputTurn = ((leftN - rightN) + racer.driftDir) * STEER_SCALE;
+  racer.rotationSpeed = damp(racer.rotationSpeed, racer.inputTurn, ROT_INPUT_DAMP, dt);
+  const speedClamp = Math.min(Math.abs(racer.speed), 40);
+  // Original formula was rotationSpeed * speed/SPEED_MAX (no floor), which
+  // made turning impossible at speed=0 — you'd get pinned against walls.
+  // 0.15 floor only kicks in below ~4.5 m/s; normal cornering above that
+  // is unchanged from the original feel.
+  const turnFactor = Math.max(0.15, speedClamp / SPEED_MAX);
+  const headingDelta = racer.rotationSpeed * turnFactor;
+  racer.heading = damp(racer.heading, racer.heading + headingDelta, ROTATION_DAMP, dt);
+
+  // ─── 3. MOVEMENT DIRECTION (smoothed, lags heading) ─────────────────
+  // Forward in our scene = +Z (mesh nose at +Z), so heading=0 → (0,0,1).
+  const desiredX = Math.sin(racer.heading);
+  const desiredZ = Math.cos(racer.heading);
+  // Lerp smoothedDir toward desired. Lower DIRECTION_LERP = more drift slide.
+  const lerpAmt = Math.min(1, DIRECTION_LERP * dt);
+  racer.smoothedDir.x += (desiredX - racer.smoothedDir.x) * lerpAmt;
+  racer.smoothedDir.z += (desiredZ - racer.smoothedDir.z) * lerpAmt;
+  // Visual yaw lag = angle between desired and smoothed. When drifting hard,
+  // this angle is large → kart body looks rotated INTO the turn while it
+  // actually slides outward. That's the iconic Mario Kart drift visual.
+  const crossY = desiredX * racer.smoothedDir.z - desiredZ * racer.smoothedDir.x;
+  const dotV   = desiredX * racer.smoothedDir.x + desiredZ * racer.smoothedDir.z;
+  const lagAngle = Math.atan2(crossY, dotV);
+  racer.visualYaw = damp(
+    racer.visualYaw,
+    lagAngle * 1.3 + racer.driftDir * 0.1,
+    VISUAL_DAMP, dt
+  );
+
+  // ─── 4. DRIFT STATE MACHINE (jump button) ───────────────────────────
+  if (input.jump && !racer.jumpHeld && !racer.isJumping) {
+    // Jump pressed → start drift in whichever direction we're already steering.
+    racer.isJumping = true;
+    racer.jumpHeld = true;
+    racer.jumpAnimT = 0;
+    racer.driftDir = input.left ? DRIFT_LEFT : input.right ? DRIFT_RIGHT : 0;
+  }
+  if (!input.jump) {
+    if (racer.jumpHeld) {
+      // Just released jump: maybe award a mini-turbo boost based on charge.
+      // Lunakepio: turbo = driftLevel.threshold / 2 → 0.5/1.5/3.0 seconds.
+      if (racer.driftDir !== 0 && racer.turbo <= 0) {
+        let boostSeconds = 0, tier = 0;
+        if      (racer.driftPower >= DRIFT_TIER3) { boostSeconds = DRIFT_TIER3 / 2; tier = 3; }
+        else if (racer.driftPower >= DRIFT_TIER2) { boostSeconds = DRIFT_TIER2 / 2; tier = 2; }
+        else if (racer.driftPower >= DRIFT_TIER1) { boostSeconds = DRIFT_TIER1 / 2; tier = 1; }
+        if (boostSeconds > 0) {
+          racer.turbo = boostSeconds;
+          racer.lastBoostTier = tier;
+        }
+      }
+      racer.driftDir = 0;
+      racer.driftPower = 0;
+    }
+    racer.jumpHeld = false;
+  }
+  if (racer.driftDir !== 0) racer.driftPower += dt;
+  // Jump hop animation (visual only, 0.25s up-and-down triangle wave)
+  if (racer.isJumping) {
+    racer.jumpAnimT += dt;
+    if (racer.jumpAnimT >= 0.25) {
+      racer.jumpOffset = 0;
+      racer.isJumping = false;
+      racer.jumpAnimT = 0;
+      if (racer.def.player) spawnJumpPuff(racer);
+    } else {
+      const t = racer.jumpAnimT / 0.25;
+      racer.jumpOffset = 0.5 * (1 - Math.abs(2 * t - 1));
+    }
+  } else {
+    racer.jumpOffset = 0;
+  }
+
+  // ─── 5. INTEGRATE POSITION ──────────────────────────────────────────
+  let newX = racer.pos.x + racer.smoothedDir.x * racer.speed * dt;
+  let newZ = racer.pos.z + racer.smoothedDir.z * racer.speed * dt;
+
+  // ─── 6. TRACK QUERY + OFF-TRACK PENALTY + SOFT WALLS ────────────────
+  const near = nearestTrackSampleIdx({ x: newX, z: newZ }, racer.lastSampleIdx);
+  const onTrack = near.dist < TRACK_WIDTH / 2;
+  racer.lastSampleIdx = near.idx;
+  // Off-track: cap top speed (grass slows you down realistically)
+  const offCap = SPEED_MAX * OFF_TRACK_SLOW;
+  if (!onTrack && racer.speed > offCap) {
+    racer.speed = damp(racer.speed, offCap, 5, dt);
+  }
+  // The visible guard rail is drawn at TRACK_WIDTH/2 + 0.5 from the centerline,
+  // and the kart's body (wheels included) is about 1.3 wide to each side, much
+  // wider than the KART_RADIUS collision circle used for poles. Stop the kart's
+  // BODY at the rail by clamping its CENTER to (rail minus the kart half-width);
+  // otherwise the rail visibly passes through the kart (it looked "impaled").
+  const RAIL_VISUAL = TRACK_WIDTH / 2 + 0.5;
+  const KART_HALF = 1.3;                       // measured lateral half-width of the kart visual
+  const railClamp = RAIL_VISUAL - KART_HALF;   // max distance the kart CENTER may reach
+  // Soft wall: gently nudge back toward center in the last bit before the hard stop.
+  const wallStart = railClamp - SOFT_WALL_DIST;
+  if (near.dist > wallStart) {
+    const center = trackSamples[near.idx].pos;
+    const dx = center.x - newX;
+    const dz = center.z - newZ;
+    const dlen = Math.sqrt(dx * dx + dz * dz);
+    if (dlen > 0.01) {
+      const overshoot = near.dist - wallStart;
+      const push = Math.min(SOFT_WALL_PUSH, SOFT_WALL_PUSH * overshoot * 0.5);
+      newX += (dx / dlen) * push * dt;
+      newZ += (dz / dlen) * push * dt;
+    }
+  }
+  // HARD WALL: clamp the kart CENTER to railClamp so its body edge meets the
+  // rail instead of driving through it. If the kart ploughed past the soft
+  // pushback, snap it back. Speed bleed fires ONCE per bonk (cooldown), and
+  // only on a near head-on hit (outward component > 0.7). Anything shallower is
+  // a glancing scrape and preserves your speed so you can slide free.
+  racer.wallBumpCooldown = Math.max(0, racer.wallBumpCooldown - dt);
+  const railDist = railClamp;
+  const dCenter = nearestTrackSampleIdx({ x: newX, z: newZ }, racer.lastSampleIdx);
+  if (dCenter.dist > railDist) {
+    const center = trackSamples[dCenter.idx].pos;
+    const dx = center.x - newX;
+    const dz = center.z - newZ;
+    const dlen = Math.sqrt(dx * dx + dz * dz);
+    if (dlen > 0.01) {
+      // Snap to exactly the rail distance from the centerline
+      const factor = (dlen - railDist) / dlen;
+      newX += dx * factor;
+      newZ += dz * factor;
+      // Detect outward velocity (heading dot wall-outward direction).
+      const outX = -dx / dlen, outZ = -dz / dlen;
+      const fwdX = Math.sin(racer.heading), fwdZ = Math.cos(racer.heading);
+      const outwardComponent = fwdX * outX + fwdZ * outZ;
+      if (outwardComponent > 0.7 && racer.wallBumpCooldown <= 0 && racer.speed > 5) {
+        racer.speed *= 0.6;            // one solid penalty per impact
+        racer.wallBumpCooldown = 0.4;  // no re-bonk for 0.4s — sliding stays free
+        // No cam shake: the speed loss is feedback enough. Adding shake on
+        // every rail clip turned normal cornering into a juddery mess.
+      }
+    }
+  }
+
+  // Hard obstacle collision: solid poles, pillars, lanterns. If the kart
+  // center is inside (obstacle_r + kart_r), shove the kart out along the
+  // separation vector AND bleed forward speed to register the impact.
+  for (let i = 0; i < obstacles.length; i++) {
+    const ob = obstacles[i];
+    const dxo = newX - ob.x;
+    const dzo = newZ - ob.z;
+    const minDist = ob.r + KART_RADIUS;
+    const d2 = dxo * dxo + dzo * dzo;
+    if (d2 < minDist * minDist) {
+      const d = Math.sqrt(d2);
+      if (d > 0.0001) {
+        // Push the kart out so its edge is just touching the obstacle.
+        const overlap = minDist - d;
+        newX += (dxo / d) * overlap;
+        newZ += (dzo / d) * overlap;
+        // Only bleed speed on a REAL bonk — kart actively moving INTO
+        // the obstacle. Glancing pole-slides shouldn't decay momentum.
+        const obstacleN_X = -dxo / d;
+        const obstacleN_Z = -dzo / d;
+        const fwdX = Math.sin(racer.heading);
+        const fwdZ = Math.cos(racer.heading);
+        const intoObstacle = fwdX * obstacleN_X + fwdZ * obstacleN_Z;
+        // Push-out is enough to make the obstacle feel solid. No speed
+        // bleed — multiple glancing rail-post hits would compound and
+        // grind the kart to a stop. Reserve speed loss for explicit
+        // big collisions (currently none — could add for head-on into
+        // a thick wall later).
+        if (racer.def.player && intoObstacle > 0.7) {
+          triggerCamShake(0.15);
+        }
+      }
+    }
+  }
+
+  racer.pos.x = newX;
+  racer.pos.z = newZ;
+
+  // ─── 7. APPLY TRANSFORMS ────────────────────────────────────────────
+  racer.group.position.x = racer.pos.x;
+  racer.group.position.y = racer.jumpOffset;
+  racer.group.position.z = racer.pos.z;
+  racer.group.rotation.y = racer.heading;
+  // Drift slide visual: rotate the inner kart group by the lag angle.
+  racer.kartVisual.rotation.y = racer.visualYaw;
+  // ── Subtle kart bob (Phase 11 motion polish, calmed down) ──────
+  // Slower (was 18 → 5) + smaller (was 0.04 → 0.015) — readable but
+  // not vibrating. Squat-on-accel removed; it was fighting the bob.
+  const bobAmp = Math.min(0.015, Math.abs(racer.speed) * 0.0006);
+  racer.kartVisual.position.y = Math.sin(raceTime * 5 + racer.def.id.charCodeAt(0)) * bobAmp;
+  racer.kartVisual.scale.y = 1;
+  // Wheel spin — all 4 wheels roll by speed × dt
+  if (racer.wheelGroups) {
+    const spinRate = racer.speed * 0.85;
+    for (const w of racer.wheelGroups) w.rotation.x += spinRate * dt;
+  }
+  // Steering on front wheels — pivot Y by inputTurn
+  if (racer.frontWheelGroups) {
+    const steerAngle = racer.inputTurn * 4;  // STEER_SCALE was 0.1 so input ±0.1 → ±0.4 rad
+    for (const fw of racer.frontWheelGroups) {
+      fw.rotation.y = damp(fw.rotation.y, steerAngle, 8, dt);
+    }
+  }
+
+  // ─── 8. EXPORTS FOR HUD / AUDIO / AI ────────────────────────────────
+  racer.velocity = racer.speed;
+  racer.speedKmh = Math.abs(racer.speed) * 3.6;
+}
+
+// AI controller: synthesize keyboard-like input by chasing the next waypoint.
+// Plus rubber-banding (adjust speedScale based on gap to player).
+function aiSynthesizeInput(racer) {
+  const lookahead = 8;
+  const targetIdx = (racer.lastSampleIdx + lookahead) % TRACK_SAMPLES;
+  const target = trackSamples[targetIdx].pos;
+  const dx = target.x - racer.pos.x;
+  const dz = target.z - racer.pos.z;
+  const desiredAngle = Math.atan2(dx, dz);  // +Z forward convention
+  let dAng = desiredAngle - racer.heading;
+  while (dAng > Math.PI)  dAng -= Math.PI * 2;
+  while (dAng < -Math.PI) dAng += Math.PI * 2;
+  // Steer threshold: anything under ~5° → straight ahead.
+  const STEER_DEADZONE = 0.08;
+  return {
+    forward: true,
+    backward: false,
+    left:  dAng >  STEER_DEADZONE,
+    right: dAng < -STEER_DEADZONE,
+    jump:  false,  // AI doesn't drift (keeps lines simple, very Bowser CPU)
+  };
+}
+
+function applyAiRubberBanding(racer) {
+  // Asymmetric rubber-banding designed to help the PLAYER (an 8-year-old).
+  //   AI well ahead of player  → AI slows hard so player can catch up.
+  //   AI well behind player    → AI barely speeds up so player keeps lead.
+  //   PLAYER well behind avg AI → drake gets a +15% boost (catch-up).
+  const player = racers[0];
+
+  // PLAYER (drake): rubber-boost when significantly trailing average AI.
+  if (racer === player) {
+    if (!player.finished) {
+      const others = racers.slice(1).filter(r => !r.finished);
+      if (others.length > 0) {
+        const avgOther = others.reduce((s, r) => s + r.progress, 0) / others.length;
+        if (avgOther - racer.progress > 30) {
+          racer.speedScale = 1.15;
+          return;
+        }
+      }
+    }
+    racer.speedScale = 1.0;
+    return;
+  }
+
+  // AI cars: rubber-band vs player progress.
+  if (!player || player.finished || racer.finished) {
+    racer.speedScale = racer.def.baseSpeed;
+    return;
+  }
+  const lead = racer.progress - player.progress; // positive = AI ahead
+  let rubber = 1.0;
+  if      (lead >  30) rubber = 0.75;  // AI well ahead → meaningful slowdown
+  else if (lead < -30) rubber = 1.05;  // AI well behind → barely catch up
+  racer.speedScale = racer.def.baseSpeed * rubber;
+}
+
+// =====================================================================
+// EASY DRIVE (kids assist: auto speed + near-rail steering help)
+// =====================================================================
+// Deliberately NOT an autopilot (that was removed by design): the assist
+// only acts when (a) accelerating for the kid, and (b) the kart is within
+// 2.5 units of a guard rail AND the kid is not steering. Their input
+// always wins, so the racing stays theirs.
+
+
+function applyEasyDrive(racer, input) {
+  if (!input.backward) input.forward = true;       // auto-accelerate
+  if (input.left || input.right) return;           // the kid's steering wins
+  const i = nearestTrackSampleIdx(racer.pos, racer.lastSampleIdx).idx;
+  const s = trackSamples[i].pos, n = trackSamples[(i + 1) % TRACK_SAMPLES].pos;
+  let ux = n.x - s.x, uz = n.z - s.z;
+  const len = Math.hypot(ux, uz) || 1; ux /= len; uz /= len;
+  const lateral = (racer.pos.x - s.x) * uz - (racer.pos.z - s.z) * ux;
+  if (Math.abs(lateral) > TRACK_WIDTH / 2 - 2.5) {
+    const li = aiSynthesizeInput(racer);           // pulls back toward the line
+    input.left = li.left; input.right = li.right;
+  }
+}
+
+// =====================================================================
+// LAP & POSITION
+// =====================================================================
+function updateProgress(racer) {
+  // Lap counts only when the racer has completed at least the halfway mark
+  // of the loop since the last start-line crossing. Prevents the start-grid
+  // (placed just behind sample 0) from counting as a lap on the very first frame.
+  const prevProg = racer.progress;
+  const prevIdx = Math.floor(prevProg) % TRACK_SAMPLES;
+  const curIdx = racer.lastSampleIdx;
+  if (curIdx > TRACK_SAMPLES * 0.45 && curIdx < TRACK_SAMPLES * 0.55) {
+    racer.halfwayHit = true;
+  }
+  // Forward crossing of the start line (last quarter → first quarter)
+  if (prevIdx > TRACK_SAMPLES * 0.75 && curIdx < TRACK_SAMPLES * 0.25) {
+    if (racer.halfwayHit) {
+      racer.lap++; if (racer.player) window.KiddoMetrics?.progress?.();
+      racer.halfwayHit = false;
+      if (racer.lap >= NUM_LAPS && !racer.finished) {
+        racer.finished = true;
+        racer.finishTime = raceTime;
+        racer.finishOrder = finishedCount++;
+        onRacerFinished(racer);
+      }
+    }
+  } else if (prevIdx < TRACK_SAMPLES * 0.25 && curIdx > TRACK_SAMPLES * 0.75) {
+    // Backwards across the line — un-count lap
+    racer.lap = Math.max(0, racer.lap - 1);
+  }
+  racer.progress = racer.lap * TRACK_SAMPLES + curIdx;
+}
+
+function getPositions() {
+  return [...racers].sort((a, b) => {
+    if (a.finished && b.finished) return a.finishOrder - b.finishOrder;
+    if (a.finished) return -1;
+    if (b.finished) return 1;
+    return b.progress - a.progress;
+  });
+}
+
+// =====================================================================
+// CAMERA  (Lunakepio: chase cam that lerps + lookAt the kart)
+// =====================================================================
+// Lunakepio uses a child group offset behind the kart as the cam "rail",
+// lerps the real camera toward its world position, and lookAt's the kart.
+// We compute the rail position inline since we don't have a child group.
+const cameraTarget = new THREE.Vector3();
+// Instantly park the camera behind the current player kart (no lerp). Used for
+// the initial title framing, after returning home, and after swapping the
+// picked character so the title-screen preview always shows the right kart.
+function snapCameraBehindPlayer() {
+  const player = racers[0];
+  if (!player) return;
+  camera.position.set(
+    player.pos.x - Math.sin(player.heading) * 8,
+    4,
+    player.pos.z - Math.cos(player.heading) * 8
+  );
+  cameraTarget.copy(player.pos);
+  camera.lookAt(cameraTarget);
+}
+function updateCamera(dt) {
+  const player = racers[0];
+  if (!player) return;
+  const speed = Math.abs(player.speed || 0);
+  // Camera rail: behind heading + above. Backs up a bit at high speed.
+  // In Lunakepio: cameraGroup is at (0, 1, 5) on the player — that's 5 units
+  // BACK along the kart's local +Z (because their forward is -Z). For our
+  // +Z-forward setup, "behind the kart" is the -Z heading direction.
+  const back = 7.0 + speed * 0.10;
+  const up   = 3.5 + speed * 0.04;
+  const railX = player.pos.x - Math.sin(player.heading) * back;
+  const railZ = player.pos.z - Math.cos(player.heading) * back;
+  const railY = player.jumpOffset + up;
+  // FOV bump composed of two parts:
+  //   (a) gentle speed-based offset (always on, max +6deg at top speed)
+  //   (b) BOOST PUMP — punchy 200ms ramp to FOV_PUMPED then 400ms ease back
+  let targetFov = 60 + Math.min(speed * 0.18, 6);
+  if (fovPumpStart >= 0) {
+    const t = raceTime - fovPumpStart;
+    if (t < 0.2) {
+      // ramp up
+      targetFov = Math.max(targetFov, 60 + (FOV_PUMPED - 60) * (t / 0.2));
+    } else if (t < 0.6) {
+      // ease back
+      targetFov = Math.max(targetFov, 60 + (FOV_PUMPED - 60) * (1 - (t - 0.2) / 0.4));
+    } else {
+      fovPumpStart = -1;
+    }
+  }
+  camera.fov += (targetFov - camera.fov) * 0.18;
+  camera.updateProjectionMatrix();
+  // Lerp the real camera position toward the rail (Lunakepio uses lerp at 24*dt)
+  const camLerp = Math.min(1, 14 * dt);
+  camera.position.x += (railX - camera.position.x) * camLerp;
+  camera.position.y += (railY - camera.position.y) * camLerp;
+  camera.position.z += (railZ - camera.position.z) * camLerp;
+  // Camera shake — random offset for 200ms after trigger, decays out
+  if (camShakeStart >= 0) {
+    const t = raceTime - camShakeStart;
+    if (t < 0.2) {
+      const decay = 1 - t / 0.2;
+      const mag = camShakeMag * decay;
+      camera.position.x += (Math.random() - 0.5) * mag;
+      camera.position.y += (Math.random() - 0.5) * mag;
+      camera.position.z += (Math.random() - 0.5) * mag;
+    } else {
+      camShakeStart = -1;
+    }
+  }
+  // LookAt the kart with a tiny smoothed offset (avoids jitter on hard turns)
+  const lookX = player.pos.x;
+  const lookZ = player.pos.z;
+  const lookY = player.pos.y + 1.0;
+  cameraTarget.x += (lookX - cameraTarget.x) * 0.2;
+  cameraTarget.y += (lookY - cameraTarget.y) * 0.2;
+  cameraTarget.z += (lookZ - cameraTarget.z) * 0.2;
+  camera.lookAt(cameraTarget);
+}
+
+// =====================================================================
+// GAME STATE
+// =====================================================================
+let firstRaceFrame = false;
+let firstDriveInput = false;
+let started = false;
+let countingDown = false;
+let raceTime = 0;
+let raceFinished = false;
+let finishedCount = 0;
+let clock = new THREE.Clock();
+// Pending timers we must be able to cancel when the player bails to the title
+// mid-countdown or before results land (otherwise a stale timeout would flip
+// started=true or pop the results screen after we've already gone home).
+let countdownTimer = null;
+const pendingResultTimers = [];
+function clearPendingResultTimers() {
+  for (const t of pendingResultTimers) clearTimeout(t);
+  pendingResultTimers.length = 0;
+}
+
+function startRace() { window.KiddoMetrics?.start("default");
+  ensureEngineAudio();  // unlock Web Audio (user gesture required)
+  resumeEngine();       // re-enable in case it was suspended (results / hide)
+  // Reset gain so engine isn't stuck silent from a previous race-end ramp
+  if (audioCtx && engineGain) {
+    engineGain.gain.cancelScheduledValues(audioCtx.currentTime);
+    engineGain.gain.setValueAtTime(0.025, audioCtx.currentTime);
+  }
+  placeRacersAtStart();
+  // Clear any leftover skid marks / particles from a previous race
+  for (const s of skidMarks) scene.remove(s);
+  skidMarks.length = 0;
+  for (const p of driftParticles) scene.remove(p);
+  driftParticles.length = 0;
+  // Reset reward state — otherwise pad cooldowns + collected item boxes
+  // carry over from the previous race (boost pads would silently no-op
+  // until raceTime catches up to the stale cooldown timestamps).
+  for (const pad of boostPads) pad.lastHit.clear();
+  for (const box of itemBoxes) {
+    box.alive = true;
+    box.mesh.visible = true;
+    box.respawnAt = 0;
+  }
+  raceTime = 0;
+  finishedCount = 0;
+  raceFinished = false;
+  document.getElementById('hud').classList.add('visible');
+  document.getElementById('title-screen').style.display = 'none';
+  if (window.matchMedia('(pointer: coarse)').matches) {
+    document.getElementById('touch-controls').classList.add('visible');
+  }
+  doCountdown();
+}
+
+function doCountdown() {
+  countingDown = true;
+  const cd = document.getElementById('countdown');
+  let n = 3;
+  const tick = () => {
+    cd.classList.remove('go');
+    cd.style.display = 'block';
+    if (n > 0) {
+      cd.textContent = n;
+      cd.style.animation = 'none'; cd.offsetWidth; cd.style.animation = '';
+      n--;
+      countdownTimer = setTimeout(tick, 800);
+    } else {
+      cd.textContent = 'GO!';
+      cd.classList.add('go');
+      cd.style.animation = 'none'; cd.offsetWidth; cd.style.animation = '';
+      countingDown = false;
+      started = true;
+      firstRaceFrame = true;
+      firstDriveInput = true;
+      raceTime = 0;
+      clock.start();
+      countdownTimer = setTimeout(() => { cd.style.display = 'none'; }, 800);
+    }
+  };
+  tick();
+}
+
+function onRacerFinished(racer) { if (racer.def.player) { window.KiddoMetrics?.startup?.("finish"); window.KiddoMetrics?.end("finished"); }
+  // If player finished, kill the engine sound immediately and show results
+  // fast — the old 1200ms gap (kart drifts to a halt, then nothing happens
+  // for almost a second) read as "the game froze".
+  if (racer.def.player) {
+    if (audioCtx && audioCtx.state === 'running' && engineGain) {
+      engineGain.gain.cancelScheduledValues(audioCtx.currentTime);
+      engineGain.gain.linearRampToValueAtTime(0, audioCtx.currentTime + 0.25);
+      pendingResultTimers.push(setTimeout(suspendEngine, 280));
+    }
+    pendingResultTimers.push(setTimeout(showResults, 350));
+  }
+  // If all 4 finished, also end
+  const allDone = racers.every(r => r.finished);
+  if (allDone && !raceFinished) {
+    raceFinished = true;
+    pendingResultTimers.push(setTimeout(showResults, 350));
+  }
+}
+
+function showResults() {
+  if (raceFinished) return;
+  raceFinished = true;
+  document.getElementById('hud').classList.remove('visible');
+  document.getElementById('touch-controls').classList.remove('visible');
+  const standings = getPositions();
+  const playerStanding = standings.findIndex(r => r.def.player) + 1;
+  const placeText = ['🥇 1ST!', '🥈 2ND', '🥉 3RD', '4TH'][playerStanding - 1] || `${playerStanding}TH`;
+  document.getElementById('end-title').textContent = playerStanding === 1 ? 'CHAMPION!' : 'RACE FINISHED';
+  document.getElementById('end-pos').textContent = placeText;
+  document.getElementById('end-time').textContent = (racers[0].finishTime || raceTime).toFixed(1) + 's';
+  // Persistent best (place first, then time) so there is always something
+  // to beat next race. NEW BEST only when improving a previous record.
+  let bestLine = '';
+  try {
+    const t = +(racers[0].finishTime || raceTime).toFixed(1);
+    const prev = JSON.parse(localStorage.getItem('cc_best') || 'null');
+    const better = !prev || playerStanding < prev.pos || (playerStanding === prev.pos && t < prev.time);
+    if (better) {
+      localStorage.setItem('cc_best', JSON.stringify({ pos: playerStanding, time: t }));
+      if (prev) bestLine = '<div style="color:#ffd84d;font-weight:900;margin-top:6px;">⭐ NEW BEST! ⭐</div>';
+    } else {
+      const medal = ['🥇', '🥈', '🥉', '4️⃣'][prev.pos - 1] || prev.pos + 'th';
+      bestLine = '<div style="opacity:0.7;font-size:13px;margin-top:6px;">Best: ' + medal + ' ' + prev.time.toFixed(1) + 's</div>';
+    }
+  } catch (e) {}
+  document.getElementById('end-best').innerHTML = bestLine;
+  const stEl = document.getElementById('end-standings');
+  stEl.innerHTML = '';
+  for (let i = 0; i < standings.length; i++) {
+    const r = standings[i];
+    const row = document.createElement('div');
+    row.className = 'row' + (r.def.player ? ' you' : '');
+    const medal = ['🥇','🥈','🥉','4️⃣'][i];
+    row.innerHTML = `<span>${medal} ${r.def.icon} ${r.def.name}</span><span>${r.finished ? r.finishTime.toFixed(1) + 's' : 'DNF'}</span>`;
+    stEl.appendChild(row);
+  }
+  document.getElementById('race-end').classList.add('visible');
+  // Silence engine when the race ends — gain ramp + suspend the audio context.
+  if (audioCtx && audioCtx.state === 'running') {
+    engineGain.gain.linearRampToValueAtTime(0, audioCtx.currentTime + 0.3);
+    pendingResultTimers.push(setTimeout(suspendEngine, 350));
+  }
+}
+
+// =====================================================================
+// RETURN TO TITLE (Home / Menu button + headless hook)
+// =====================================================================
+// Fully tears down the current race so the player can pick again and start a
+// fresh race repeatedly with no leftover state. Mirrors the showResults engine
+// teardown but skips the results screen and brings the title back instead.
+function goHome() {
+  window.KiddoMetrics?.startup?.("exit");
+  // 1. Stop the run + cancel any in-flight countdown / results timers so a
+  //    stale timeout can't flip started=true or pop results after we leave.
+  if (countdownTimer) { clearTimeout(countdownTimer); countdownTimer = null; }
+  clearPendingResultTimers();
+  started = false;
+  countingDown = false;
+  raceFinished = false;
+  finishedCount = 0;
+  raceTime = 0;
+
+  // 2. Kill engine audio immediately (same path showResults uses, but instant).
+  if (audioCtx && engineGain) {
+    engineGain.gain.cancelScheduledValues(audioCtx.currentTime);
+    engineGain.gain.setValueAtTime(0, audioCtx.currentTime);
+  }
+  suspendEngine();
+
+  // 3. Hide HUD + touch controls + results/countdown; show the title again.
+  document.getElementById('hud').classList.remove('visible');
+  document.getElementById('touch-controls').classList.remove('visible');
+  document.getElementById('race-end').classList.remove('visible');
+  const cd = document.getElementById('countdown');
+  cd.style.display = 'none';
+  cd.classList.remove('go');
+  document.getElementById('title-screen').style.display = '';
+  document.querySelector('.racer-card.selected')?.focus();
+
+  // 4. Reset racers (lap/time/kinematics) and clear race-only scene junk so
+  //    the karts sit on the grid exactly like a fresh load.
+  placeRacersAtStart();
+  for (const s of skidMarks) scene.remove(s);
+  skidMarks.length = 0;
+  for (const p of driftParticles) scene.remove(p);
+  driftParticles.length = 0;
+  for (const pad of boostPads) pad.lastHit.clear();
+  for (const box of itemBoxes) {
+    box.alive = true;
+    box.mesh.visible = true;
+    box.respawnAt = 0;
+  }
+
+  // 5. Snap the camera back behind the player kart (title-screen framing).
+  snapCameraBehindPlayer();
+}
+
+document.getElementById('start-btn').addEventListener('click', startRace);
+document.getElementById('home-btn').addEventListener('click', goHome);
+document.getElementById('race-again-btn').addEventListener('click', () => {
+  document.getElementById('race-end').classList.remove('visible');
+  started = false;
+  startRace();
+});
+
+// =====================================================================
+// CHARACTER SELECT (title screen cards + headless hook)
+// =====================================================================
+previewCharacter = id => {
+  if (started || countingDown) return;
+  buildRacers(id);
+  placeRacersAtStart();
+  snapCameraBehindPlayer();
+};
+
+// =====================================================================
+// ENGINE SOUND (Web Audio oscillator + lowpass filter)
+// =====================================================================
+// The oscillator runs forever once started, so we use audioCtx.suspend()
+// to fully pause processing when (a) the tab is hidden, (b) the race
+// hasn't started, or (c) the results screen is up. resume() unpauses.
+let audioCtx = null;
+let engineOsc = null;
+let engineGain = null;
+let engineFilter = null;
+function ensureEngineAudio() {
+  if (audioCtx) return;
+  audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+  engineOsc = audioCtx.createOscillator();
+  engineOsc.type = 'sawtooth';
+  engineOsc.frequency.value = 60;
+  engineFilter = audioCtx.createBiquadFilter();
+  engineFilter.type = 'lowpass';
+  engineFilter.frequency.value = 600;
+  engineFilter.Q.value = 4;
+  engineGain = audioCtx.createGain();
+  engineGain.gain.value = 0;       // start silent — race begin will unmute
+  engineOsc.connect(engineFilter).connect(engineGain).connect(audioCtx.destination);
+  engineOsc.start();
+}
+function suspendEngine() {
+  if (audioCtx && audioCtx.state === 'running') {
+    audioCtx.suspend();
+  }
+}
+function resumeEngine() {
+  if (audioCtx && audioCtx.state === 'suspended') {
+    audioCtx.resume();
+  }
+}
+function updateEngineSound(racer, dt) {
+  if (!audioCtx || audioCtx.state !== 'running') return;
+  const sp = Math.abs(racer.velocity || 0);
+  const targetFreq = 70 + sp * 12;
+  // Smooth ramp
+  engineOsc.frequency.linearRampToValueAtTime(targetFreq, audioCtx.currentTime + 0.06);
+  engineFilter.frequency.linearRampToValueAtTime(400 + sp * 80, audioCtx.currentTime + 0.06);
+  engineGain.gain.linearRampToValueAtTime(0.025 + Math.min(0.05, sp * 0.003), audioCtx.currentTime + 0.06);
+}
+function playBoostSfx() {
+  if (!audioCtx || audioCtx.state !== 'running') return;
+  const o = audioCtx.createOscillator();
+  const g = audioCtx.createGain();
+  o.type = 'square';
+  o.frequency.setValueAtTime(220, audioCtx.currentTime);
+  o.frequency.exponentialRampToValueAtTime(1200, audioCtx.currentTime + 0.3);
+  g.gain.setValueAtTime(0.12, audioCtx.currentTime);
+  g.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.4);
+  o.connect(g).connect(audioCtx.destination);
+  o.start(); o.stop(audioCtx.currentTime + 0.4);
+}
+
+// Auto-suspend when the tab is backgrounded, resume when foregrounded.
+// (Chrome doesn't reliably pause Web Audio on background tabs.)
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'hidden') {
+    suspendEngine();
+  } else if (started && !raceFinished) {
+    resumeEngine();
+  }
+});
+// Belt-and-suspenders: also stop on page unload.
+window.addEventListener('pagehide', suspendEngine);
+window.addEventListener('beforeunload', () => {
+  if (audioCtx) audioCtx.close();
+});
+
+// =====================================================================
+// DRIFT PARTICLES + SKID MARKS + BOOST FLAMES + FOV PUMP
+// =====================================================================
+// Starburst spark texture — radial gradient + 4-arm cross. Painted once
+// as a 32×32 canvas, used by every spark material.
+const sparkTexture = (() => {
+  const c = document.createElement('canvas');
+  c.width = 32; c.height = 32;
+  const ctx = c.getContext('2d');
+  ctx.clearRect(0, 0, 32, 32);
+  // 4-arm cross (white spikes)
+  ctx.strokeStyle = 'rgba(255,255,255,0.95)';
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.moveTo(16, 0);  ctx.lineTo(16, 32);
+  ctx.moveTo(0, 16);  ctx.lineTo(32, 16);
+  ctx.moveTo(4, 4);   ctx.lineTo(28, 28);
+  ctx.moveTo(28, 4);  ctx.lineTo(4, 28);
+  ctx.stroke();
+  // Bright radial core
+  const g = ctx.createRadialGradient(16, 16, 1, 16, 16, 13);
+  g.addColorStop(0, 'rgba(255,255,255,1)');
+  g.addColorStop(0.4, 'rgba(255,255,255,0.5)');
+  g.addColorStop(1, 'rgba(255,255,255,0)');
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, 32, 32);
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+})();
+
+const driftParticles = [];
+const skidMarks = [];
+function makeSparkMat(color) {
+  return new THREE.MeshBasicMaterial({
+    color, map: sparkTexture, transparent: true,
+    blending: THREE.AdditiveBlending, depthWrite: false, fog: false,
+  });
+}
+// MK8-D drift sparks — saturated but with cream/cool tones, not neon.
+const driftMatBlue   = makeSparkMat(0x9ce0ff);
+const driftMatOrange = makeSparkMat(0xffd066);
+const driftMatPurple = makeSparkMat(0xd29bff);
+const driftMatDust   = new THREE.MeshBasicMaterial({ color: 0xeae0c8, transparent: true, depthWrite: false });
+const driftMatFlame  = new THREE.MeshBasicMaterial({
+  color: 0xff8a30, map: sparkTexture, transparent: true,
+  blending: THREE.AdditiveBlending, depthWrite: false, fog: false,
+});
+const skidMat        = new THREE.MeshBasicMaterial({ color: 0x222222, transparent: true, opacity: 0.55 });
+// Bigger spark — billboarded plane instead of small sphere
+const SPARK_GEOM     = new THREE.PlaneGeometry(0.55, 0.55);
+const SKID_GEOM      = new THREE.PlaneGeometry(0.22, 0.55);
+
+// ── DRIFT LIGHT — colored PointLight attached per rear wheel ────────
+// Only the PLAYER gets these (perf — AI doesn't need lit sparks).
+const driftLights = {
+  left:  new THREE.PointLight(0xffffff, 0, 8, 2),
+  right: new THREE.PointLight(0xffffff, 0, 8, 2),
+};
+if (!touchGraphics) scene.add(driftLights.left);
+if (!touchGraphics) scene.add(driftLights.right);
+
+// ── BOOST FLAMES — billboarded flame puffs out the exhausts ─────────
+// Pre-built once per kart, kept invisible until boost fires.
+const boostFlames = [];  // { mesh, life, maxLife, racer }
+const FLAME_GEOM = new THREE.PlaneGeometry(0.8, 1.6);
+function spawnBoostFlame(racer) {
+  const cosA = Math.cos(racer.heading), sinA = Math.sin(racer.heading);
+  for (const side of [-1, 1]) {
+    // Exhaust position in world: rear of kart, side offset 0.45
+    const ex = racer.pos.x - 0.95 * sinA + side * 0.45 * cosA;
+    const ez = racer.pos.z - 0.95 * cosA - side * 0.45 * sinA;
+    // Per-flame material clone so each one fades independently
+    const mat = driftMatFlame.clone();
+    const flame = new THREE.Mesh(FLAME_GEOM, mat);
+    flame.position.set(ex, 0.7, ez);
+    flame.userData = { life: 0.8, maxLife: 0.8 };
+    scene.add(flame);
+    boostFlames.push(flame);
+  }
+}
+
+// ── FOV PUMP — punch camera FOV on boost start, ease back ───────────
+let fovPumpStart = -1;       // raceTime when pump started; -1 = inactive
+const FOV_BASE = 60;         // matches camera init
+const FOV_PUMPED = 86;       // peak
+function triggerFovPump() {
+  fovPumpStart = raceTime;
+}
+
+// ── CAMERA SHAKE — punchy random offset for 200ms on boost / impact ─
+// Includes a self-cooldown: if a shake is already in progress, don't
+// retrigger. Otherwise repeated per-frame events (e.g. rubbing along
+// a rail) would stack into permanent jitter.
+let camShakeStart = -1;
+let camShakeMag = 0;
+function triggerCamShake(magnitude) {
+  if (camShakeStart >= 0 && raceTime - camShakeStart < 0.3) return;
+  camShakeStart = raceTime;
+  camShakeMag = magnitude;
+}
+
+// ── JUMP LANDING PUFF — dust burst when isJumping ends ──────────────
+function spawnJumpPuff(racer) {
+  const x = racer.pos.x, z = racer.pos.z;
+  for (let i = 0; i < 6; i++) {
+    const ang = Math.random() * Math.PI * 2;
+    const sp = 1.5 + Math.random() * 2;
+    spawnSpark(
+      x + Math.cos(ang) * 0.5, z + Math.sin(ang) * 0.5,
+      driftMatDust,
+      Math.cos(ang) * sp, Math.sin(ang) * sp
+    );
+  }
+}
+
+function spawnSpark(x, z, mat, vx, vz) {
+  if (driftParticles.length > 140) return;
+  const p = new THREE.Mesh(SPARK_GEOM, mat);
+  p.position.set(x, 0.4, z);
+  // Random initial rotation so each spark looks different
+  p.rotation.z = Math.random() * Math.PI * 2;
+  p.userData = { vx, vz, life: 0.5, maxLife: 0.5, spin: (Math.random() - 0.5) * 8 };
+  scene.add(p);
+  driftParticles.push(p);
+}
+function paintSkid(x, z, angle) {
+  if (skidMarks.length > 200) {
+    const old = skidMarks.shift();
+    scene.remove(old);
+  }
+  const m = new THREE.Mesh(SKID_GEOM, skidMat);
+  m.rotation.x = -Math.PI / 2;
+  m.rotation.z = -angle;
+  m.position.set(x, 0.03, z);
+  scene.add(m);
+  skidMarks.push(m);
+}
+function updateDriftEffects(racer, dt) {
+  const speed = Math.abs(racer.speed || 0);
+  const drifting = racer.driftDir !== 0;
+  // MK8-D drift lights — saturated tier colors
+  let mat = driftMatBlue;
+  let lightColor = 0x6fc8ff;
+  let lightIntensity = 1.5;
+  if (racer.driftPower >= DRIFT_TIER3) {
+    mat = driftMatPurple;
+    lightColor = 0xc080ff;
+    lightIntensity = 3.0;
+  } else if (racer.driftPower >= DRIFT_TIER2) {
+    mat = driftMatOrange;
+    lightColor = 0xffaa30;
+    lightIntensity = 2.2;
+  }
+  const cosA = Math.cos(racer.heading), sinA = Math.sin(racer.heading);
+
+  // While drifting: emit colored sparks from rear tires + skid marks
+  if (drifting && speed > 4) {
+    for (const side of [-1, 1]) {
+      const rx = racer.pos.x + side * 0.7 * cosA - 0.7 * sinA;
+      const rz = racer.pos.z - side * 0.7 * sinA - 0.7 * cosA;
+      // Emit more sparks at higher tier (more intensity)
+      const emitRate = racer.driftPower >= DRIFT_TIER3 ? 0.95
+                      : racer.driftPower >= DRIFT_TIER2 ? 0.85
+                      : 0.7;
+      if (Math.random() < emitRate) {
+        spawnSpark(rx, rz, mat,
+          (Math.random() - 0.5) * 5, (Math.random() - 0.5) * 5);
+      }
+      if (Math.random() < 0.9) paintSkid(rx, rz, racer.heading);
+    }
+    // Move drift PointLights to each rear wheel and set color+intensity
+    const lx = racer.pos.x - 0.85 * sinA;
+    const lz = racer.pos.z - 0.85 * cosA;
+    driftLights.left.color.setHex(lightColor);
+    driftLights.right.color.setHex(lightColor);
+    driftLights.left.intensity  = lightIntensity;
+    driftLights.right.intensity = lightIntensity;
+    driftLights.left.position.set( lx + 0.7 * cosA, 0.5, lz - 0.7 * sinA);
+    driftLights.right.position.set(lx - 0.7 * cosA, 0.5, lz + 0.7 * sinA);
+  } else {
+    // Decay drift lights when not drifting (avoids harsh on/off)
+    driftLights.left.intensity  *= Math.pow(0.001, dt);
+    driftLights.right.intensity *= Math.pow(0.001, dt);
+  }
+
+  // Off-track dust
+  if (!drifting && speed > 12 && !onTrackMaybe(racer)) {
+    if (Math.random() < 0.4) {
+      spawnSpark(
+        racer.pos.x + (Math.random() - 0.5) * 1,
+        racer.pos.z + (Math.random() - 0.5) * 1,
+        driftMatDust,
+        (Math.random() - 0.5) * 3, (Math.random() - 0.5) * 3
+      );
+    }
+  }
+
+  // BOOST EVENT — fires when lastBoostTier transitions from 0 to >0.
+  // Triggers SFX, FOV pump, and a burst of flames from the exhausts.
+  if (racer.lastBoostTier > 0 && racer._prevBoostTier !== racer.lastBoostTier) {
+    playBoostSfx();
+    if (racer.def.player) {
+      triggerFovPump();
+      triggerCamShake(0.12);
+      spawnBoostFlame(racer);
+    }
+  }
+  racer._prevBoostTier = racer.lastBoostTier;
+  if (racer.turbo <= 0) racer.lastBoostTier = 0;
+
+  // Update spark particles (life + motion + face camera + spin)
+  for (let i = driftParticles.length - 1; i >= 0; i--) {
+    const p = driftParticles[i];
+    p.userData.life -= dt;
+    if (p.userData.life <= 0) {
+      scene.remove(p);
+      driftParticles.splice(i, 1);
+      continue;
+    }
+    p.position.x += p.userData.vx * dt;
+    p.position.z += p.userData.vz * dt;
+    p.position.y += 1.8 * dt;
+    p.lookAt(camera.position);
+    p.rotation.z += p.userData.spin * dt;
+    p.material.opacity = p.userData.life / p.userData.maxLife;
+    p.scale.setScalar(0.6 + (1 - p.userData.life / p.userData.maxLife) * 0.7);
+  }
+
+  // Boost flame puffs — expand and fade
+  for (let i = boostFlames.length - 1; i >= 0; i--) {
+    const f = boostFlames[i];
+    f.userData.life -= dt;
+    if (f.userData.life <= 0) {
+      scene.remove(f);
+      boostFlames.splice(i, 1);
+      continue;
+    }
+    const t = 1 - f.userData.life / f.userData.maxLife;
+    f.scale.setScalar(0.8 + t * 1.8);
+    f.lookAt(camera.position);
+    f.material.opacity = 1 - t;
+  }
+
+  // Fade skid marks
+  for (let i = skidMarks.length - 1; i >= 0; i--) {
+    const m = skidMarks[i];
+    m.material.opacity *= Math.pow(0.998, dt * 60);
+    if (m.material.opacity < 0.05) {
+      scene.remove(m);
+      skidMarks.splice(i, 1);
+    }
+  }
+}
+function onTrackMaybe(racer) {
+  const near = nearestTrackSampleIdx(racer.pos, racer.lastSampleIdx);
+  return near.dist < TRACK_WIDTH / 2;
+}
+
+// =====================================================================
+// MINI-MAP
+// =====================================================================
+const minimapCanvas = document.getElementById('minimap');
+const minimapCtx = minimapCanvas.getContext('2d');
+function computeMinimapBounds() {
+  let minX = Infinity, maxX = -Infinity, minZ = Infinity, maxZ = -Infinity;
+  for (const s of trackSamples) {
+    if (s.pos.x < minX) minX = s.pos.x;
+    if (s.pos.x > maxX) maxX = s.pos.x;
+    if (s.pos.z < minZ) minZ = s.pos.z;
+    if (s.pos.z > maxZ) maxZ = s.pos.z;
+  }
+  return { minX, maxX, minZ, maxZ, w: maxX - minX, h: maxZ - minZ };
+}
+const minimapBounds = computeMinimapBounds();
+function drawMinimap() {
+  const ctx = minimapCtx;
+  const W = minimapCanvas.width, H = minimapCanvas.height;
+  ctx.clearRect(0, 0, W, H);
+  const pad = 10;
+  const sx = (W - pad * 2) / minimapBounds.w;
+  const sz = (H - pad * 2) / minimapBounds.h;
+  const sc = Math.min(sx, sz);
+  const ox = pad + ((W - pad * 2) - minimapBounds.w * sc) / 2;
+  const oz = pad + ((H - pad * 2) - minimapBounds.h * sc) / 2;
+  const toX = x => ox + (x - minimapBounds.minX) * sc;
+  const toY = z => oz + (z - minimapBounds.minZ) * sc;
+  // Track outline
+  ctx.strokeStyle = 'rgba(255,255,255,0.7)';
+  ctx.lineWidth = 4;
+  ctx.beginPath();
+  for (let i = 0; i <= TRACK_SAMPLES; i++) {
+    const s = trackSamples[i % TRACK_SAMPLES];
+    const px = toX(s.pos.x), py = toY(s.pos.z);
+    if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+  }
+  ctx.stroke();
+  // Racers
+  for (const r of racers) {
+    ctx.fillStyle = '#' + r.def.kartColor.toString(16).padStart(6, '0');
+    ctx.beginPath();
+    ctx.arc(toX(r.pos.x), toY(r.pos.z), r.def.player ? 5 : 3.5, 0, Math.PI * 2);
+    ctx.fill();
+    if (r.def.player) {
+      ctx.strokeStyle = '#fff';
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+    }
+  }
+}
+
+// =====================================================================
+// MAIN LOOP
+// =====================================================================
+// Drift clouds slowly east, spin item boxes, bob spectators, flicker
+// lantern flames. All cheap loops over small arrays — runs even on
+// the title screen so the world feels alive.
+let sceneryTime = 0;
+function animateScenery(dt) {
+  sceneryTime += dt;
+  // Clouds — slow drift east with subtle vertical bob; wrap around
+  for (const c of clouds) {
+    c.position.x += c.userData.drift * dt;
+    if (c.position.x > 320) c.position.x = -320;
+    c.userData.bob += dt * 0.5;
+    c.position.y += Math.sin(c.userData.bob) * 0.02;
+  }
+  // Item boxes — rotate + gentle vertical bob (only if alive)
+  for (const b of itemBoxes) {
+    if (!b.alive) continue;
+    b.mesh.rotation.y += dt * 2.2;
+    b.mesh.rotation.x += dt * 0.8;
+    b.mesh.position.y = b.baseY + Math.sin(sceneryTime * 2 + b.phase) * 0.3;
+  }
+  // Lantern flames — flicker scale + tiny vertical jitter
+  for (const f of lanternFlames) {
+    const flick = 1 + Math.sin(sceneryTime * 14 + f.userData.phase) * 0.18 +
+                      Math.sin(sceneryTime * 23 + f.userData.phase * 2) * 0.07;
+    f.scale.setScalar(flick);
+    f.position.y = f.userData.baseY + Math.sin(sceneryTime * 11 + f.userData.phase) * 0.04;
+  }
+  // Spectators — gentle bob in the bleachers (calmed down — was 4Hz × 0.25)
+  for (const s of spectators) {
+    s.position.y = s.userData.baseY + Math.abs(Math.sin(sceneryTime * 1.6 + s.userData.bob)) * 0.08;
+  }
+  // Parallax silhouette rings — follow player + slow rotation
+  const player = racers && racers[0];
+  if (player) {
+    for (const ring of silhouetteRings) {
+      ring.position.x = player.pos.x;
+      ring.position.z = player.pos.z;
+      ring.rotation.y += ring.userData.rotSpeed;
+    }
+    // Painterly clouds — face camera, drift, wrap around player
+    for (const c of clouds) {
+      c.position.x += c.userData.drift * dt;
+      const dx = c.position.x - player.pos.x;
+      const dz = c.position.z - player.pos.z;
+      const distSq = dx * dx + dz * dz;
+      if (distSq > 450 * 450) {
+        // Wrap to opposite side relative to player
+        const ang = Math.random() * Math.PI * 2;
+        c.position.x = player.pos.x + Math.cos(ang) * 350;
+        c.position.z = player.pos.z + Math.sin(ang) * 350;
+      }
+      c.userData.bob += dt * 0.5;
+      c.position.y += Math.sin(c.userData.bob) * 0.02;
+      c.lookAt(camera.position);
+    }
+    // Ambient particles — drift + wrap around player
+    const posAttr = ambientPoints.geometry.attributes.position;
+    const arr = posAttr.array;
+    for (let i = 0; i < AMBIENT_COUNT; i++) {
+      arr[i * 3 + 0] += ambientVelocities[i * 3 + 0] * dt;
+      arr[i * 3 + 1] += ambientVelocities[i * 3 + 1] * dt;
+      arr[i * 3 + 2] += ambientVelocities[i * 3 + 2] * dt;
+      const dx = arr[i * 3 + 0] - player.pos.x;
+      const dy = arr[i * 3 + 1];
+      const dz = arr[i * 3 + 2] - player.pos.z;
+      if (dy > 25 || dx*dx + dz*dz > 80*80) {
+        // Recycle: drop back near the ground in a random spot around player
+        const ang = Math.random() * Math.PI * 2;
+        const r = Math.random() * 70;
+        arr[i * 3 + 0] = player.pos.x + Math.cos(ang) * r;
+        arr[i * 3 + 1] = Math.random() * 3;
+        arr[i * 3 + 2] = player.pos.z + Math.sin(ang) * r;
+      }
+    }
+    posAttr.needsUpdate = true;
+    // Zone-tint everything that responds to atmosphere: ambient particles,
+    // 2 follow-cam PointLights, scene fog, sky horizon. Each lerps toward
+    // its zone-specific palette so transitions feel smooth as you drive.
+    // Royal (south): pink+gold; Sun (east): amber+cream;
+    // Ember (north): orange+red; Mystic (west): violet+cyan.
+    // Muted zone palettes — environment tint, karts stay vibrant against it
+    let primary, secondary, fogTint;
+    if (player.pos.x > 60) {                // SUN SAVANNA
+      primary = 0xc2a274; secondary = 0xead9bf; fogTint = 0xdcc5a4;
+    } else if (player.pos.x < -60) {        // MYSTIC GROVE
+      primary = 0xb8a5c2; secondary = 0xc2b8d6; fogTint = 0xd0c5d4;
+    } else if (player.pos.z > 130) {        // EMBER MOUNTAIN
+      primary = 0xc28575; secondary = 0xd8a890; fogTint = 0xdcb8a4;
+    } else {                                // ROYAL COURT
+      primary = 0xd68aa5; secondary = 0xead9bf; fogTint = 0xe8cdb0;
+    }
+    ambientMat.color.lerp(new THREE.Color(primary).lerp(new THREE.Color(0xffffff), 0.4), 0.03);
+    // Move accent lights with the camera + lerp colors
+    zoneAccentA.position.set(camera.position.x, camera.position.y + 4, camera.position.z);
+    zoneAccentB.position.set(camera.position.x, camera.position.y - 2, camera.position.z);
+    zoneAccentA.color.lerp(new THREE.Color(primary), 0.04);
+    zoneAccentB.color.lerp(new THREE.Color(secondary), 0.04);
+    // Lerp scene fog + sky horizon toward zone tint (very slow so it's
+    // an ambient mood shift, not a jarring flash)
+    if (scene.fog && scene.fog.color) {
+      scene.fog.color.lerp(new THREE.Color(fogTint), 0.012);
+    }
+    if (skyUniforms && skyUniforms.horizonColor) {
+      skyUniforms.horizonColor.value.lerp(new THREE.Color(fogTint), 0.012);
+    }
+  }
+}
+
+// ── Reward pickups: boost pads + item boxes ─────────────────────────
+// Boost pad hit  → 1.5s tier-2 boost (cooldown 1.5s per racer per pad).
+// Item box hit   → random 0.5/1.5/3.0s boost; box hides for 4.5s, then
+//                  respawns. Sparkle burst at the pickup spot.
+const ITEM_BOX_RESPAWN = 4.5;
+const PAD_COOLDOWN = 1.5;
+function spawnRewardBurst(x, z, mat) {
+  for (let i = 0; i < 10; i++) {
+    const ang = Math.random() * Math.PI * 2;
+    const sp = 3 + Math.random() * 4;
+    spawnSpark(x, z, mat,
+      Math.cos(ang) * sp, Math.sin(ang) * sp);
+  }
+}
+function checkRewards(racer, t) {
+  // Boost pads
+  for (const pad of boostPads) {
+    const dx = racer.pos.x - pad.x;
+    const dz = racer.pos.z - pad.z;
+    if (dx * dx + dz * dz < 9) {  // ~3m radius
+      const last = pad.lastHit.get(racer.def.id) || -10;
+      if (t - last >= PAD_COOLDOWN) {
+        pad.lastHit.set(racer.def.id, t);
+        // Only upgrade — don't shorten an in-progress boost.
+        if (racer.turbo < 1.5) {
+          racer.turbo = 1.5;
+          racer.lastBoostTier = 2;
+        }
+        if (racer.def.player) {
+          spawnRewardBurst(pad.x, pad.z, driftMatOrange);
+        }
+      }
+    }
+  }
+  // Item boxes
+  for (const box of itemBoxes) {
+    if (!box.alive) {
+      if (t >= box.respawnAt) {
+        box.alive = true;
+        box.mesh.visible = true;
+      }
+      continue;
+    }
+    const dx = racer.pos.x - box.x;
+    const dz = racer.pos.z - box.z;
+    if (dx * dx + dz * dz < 4) {  // ~2m radius
+      box.alive = false;
+      box.mesh.visible = false;
+      box.respawnAt = t + ITEM_BOX_RESPAWN;
+      // Roll a random tier. Distribution skews fun: 40% blue, 40% yellow, 20% purple.
+      const roll = Math.random();
+      let secs, tier;
+      if      (roll < 0.40) { secs = 0.5; tier = 1; }
+      else if (roll < 0.80) { secs = 1.5; tier = 2; }
+      else                  { secs = 3.0; tier = 3; }
+      if (racer.turbo < secs) {
+        racer.turbo = secs;
+        racer.lastBoostTier = tier;
+      }
+      if (racer.def.player) {
+        const burstMat = tier === 3 ? driftMatPurple
+                       : tier === 2 ? driftMatOrange
+                       : driftMatBlue;
+        spawnRewardBurst(box.x, box.z, burstMat);
+      }
+    }
+  }
+}
+
+// All track geometry, collision posts, rewards and karts are ready at the start.
+let sceneryStarted = false;
+const distantScenery = touchGraphics ? [
+  () => makeSunTemple(205, 65), buildSunSavannaProps,
+  () => makeEmberMountain(0, 220), buildEmberRocks,
+  () => makeWizardTower(-205, 65), buildMysticMushrooms, scatterTrees, buildLoopBleachers
+] : [];
+function finishScenery() {
+  const build = distantScenery.shift();
+  if (!build) return;
+  build();
+  requestAnimationFrame(() => {
+    if (window.requestIdleCallback) requestIdleCallback(finishScenery, {timeout: 1200});
+    else setTimeout(finishScenery, 0);
+  });
+}
+function tick() {
+  const dt = Math.min(clock.getDelta(), 0.05);
+  if (started && !raceFinished) raceTime += dt;
+  animateScenery(dt);
+
+  // Player input → Lunakepio's input shape (forward/backward/left/right/jump)
+  const playerInput = {
+    forward:  !!(keys['ArrowUp']   || keys['KeyW'] || touch.accel),
+    backward: !!(keys['ArrowDown'] || keys['KeyS'] || touch.brake),
+    left:     !!(keys['ArrowLeft'] || keys['KeyA'] || touch.left),
+    right:    !!(keys['ArrowRight']|| keys['KeyD'] || touch.right),
+    jump:     !!(keys['Space']     || keys['ShiftLeft'] || keys['ShiftRight'] || touch.drift),
+  };
+
+  // No input until GO. Still hold static camera for the start screen.
+  if (!started) {
+    updateCamera(dt);
+    renderer.render(scene, camera);
+    requestAnimationFrame(tick);
+    return;
+  }
+
+  const pressingPedal = playerInput.forward || playerInput.backward;
+  // Player kart
+  if (easyDrive && !racers[0].finished) applyEasyDrive(racers[0], playerInput);
+  if (!racers[0].finished) {
+    updateKart(racers[0], playerInput, dt);
+    if (firstDriveInput && pressingPedal && Math.abs(racers[0].speed) > 0) {
+      firstDriveInput = false;
+      window.KiddoMetrics?.startup?.("action");
+    }
+  } else {
+    // After finish: drift to a stop using the smoothedDir + speed decay.
+    racers[0].speed *= Math.pow(0.001, dt);
+    racers[0].pos.x += racers[0].smoothedDir.x * racers[0].speed * dt;
+    racers[0].pos.z += racers[0].smoothedDir.z * racers[0].speed * dt;
+    racers[0].group.position.x = racers[0].pos.x;
+    racers[0].group.position.z = racers[0].pos.z;
+  }
+
+  // AI karts
+  for (let i = 1; i < racers.length; i++) {
+    const r = racers[i];
+    if (r.finished) continue;
+    applyAiRubberBanding(r);
+    const aiInput = aiSynthesizeInput(r);
+    updateKart(r, aiInput, dt);
+  }
+
+  // Reward pickups (boost pads + item boxes) for everyone
+  for (const r of racers) {
+    if (!r.finished) checkRewards(r, raceTime);
+  }
+
+  // Lap / position progress for everyone
+  for (const r of racers) updateProgress(r);
+
+  // ── HUD ──
+  const standings = getPositions();
+  const playerPos = standings.findIndex(r => r.def.player) + 1;
+  const suffix = playerPos === 1 ? 'st' : playerPos === 2 ? 'nd' : playerPos === 3 ? 'rd' : 'th';
+  document.getElementById('hud-pos-num').textContent = playerPos;
+  document.getElementById('hud-pos-ord').textContent = suffix;
+  document.getElementById('hud-lap').textContent = Math.min(racers[0].lap + 1, NUM_LAPS);
+  document.getElementById('hud-time').textContent = raceTime.toFixed(1) + 's';
+  // Speedometer
+  document.getElementById('speedo-num').textContent = Math.round(racers[0].speedKmh || 0);
+  // Boost charge bar (or active boost)
+  let boostPct = 0;
+  if (racers[0].turbo > 0) {
+    boostPct = 100;
+  } else if (racers[0].driftDir !== 0) {
+    boostPct = Math.min(100, (racers[0].driftPower / DRIFT_TIER3) * 100);
+  }
+  document.getElementById('boost-fill').style.width = boostPct + '%';
+
+  // Engine sound + drift particles. Stop pumping the gain once the player
+  // is finished, otherwise this overrides the fade-out in onRacerFinished.
+  if (!racers[0].finished) updateEngineSound(racers[0], dt);
+  updateDriftEffects(racers[0], dt);
+
+  // Mini-map
+  drawMinimap();
+
+  updateCamera(dt);
+  renderer.render(scene, camera);
+  if (firstRaceFrame) {
+    firstRaceFrame = false;
+    window.KiddoMetrics?.startup?.("frame");
+    if (distantScenery.length && !sceneryStarted) {
+      sceneryStarted = true;
+      requestAnimationFrame(() => setTimeout(finishScenery, 0));
+    }
+  }
+  requestAnimationFrame(tick);
+}
+
+// Initial setup: place racers at start so they're visible on title screen
+placeRacersAtStart();
+// Initial camera: snap behind the player so the title screen looks right.
+snapCameraBehindPlayer();
+
+window.addEventListener('resize', () => {
+  camera.aspect = window.innerWidth / window.innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(window.innerWidth, window.innerHeight);
+});
+
+// Debug hook for testing
+window._cc = {
+  get state() {
+    return {
+      started, raceFinished,
+      // Which character the player has selected, and the id of racers[0]
+      // (the human kart). These should always match.
+      selectedCharId,
+      playerId: racers[0] && racers[0].def.id,
+      racers: racers.map(r => ({
+        id: r.def.id,
+        player: !!r.def.player,          // exposes which racer is the human
+        baseSpeed: r.def.baseSpeed,      // role-based speed (1.0 player; 0.90/0.94/0.98 AI)
+        speedScale: r.speedScale,        // live multiplier (baseSpeed + rubber-band)
+        x: r.pos.x.toFixed(1), z: r.pos.z.toFixed(1),
+        speed: r.speed.toFixed(1), speedKmh: Math.round(r.speedKmh),
+        heading: (r.heading * 180 / Math.PI).toFixed(0),
+        driftDir: r.driftDir, driftPower: r.driftPower.toFixed(2),
+        turbo: r.turbo.toFixed(2),
+        lap: r.lap, progress: r.progress.toFixed(0),
+        finished: r.finished, finishTime: r.finishTime.toFixed(1),
+      })),
+      positions: getPositions().map(r => r.def.name),
+      raceTime: raceTime.toFixed(1),
+    };
+  },
+  forceStart() { startRace(); },
+  // Character select (headless): pick a character by id, then forceStart().
+  // Keeps racers[0] == the chosen character (player, baseSpeed 1.0) with the
+  // other three as AI at 0.90/0.94/0.98.
+  selectCharacter(id) { selectCharacter(id); },
+  // Read/expose the chosen id and the character list for tests.
+  get selectedCharacter() { return selectedCharId; },
+  characters: CHARACTERS.map(c => c.id),
+  // Return to the title screen and fully reset (same as the Home button).
+  goHome() { goHome(); },
+  finishPlayer() {
+    racers[0].lap = NUM_LAPS;
+    racers[0].finished = true;
+    racers[0].finishTime = raceTime;
+    racers[0].finishOrder = finishedCount++;
+    onRacerFinished(racers[0]);
+  },
+  setPlayerInput(name, value) { keys[name] = value; },
+  setEasyDrive(v) { easyDrive = !!v; renderEasyDrive(); },
+  get easyDrive() { return easyDrive; },
+  // Manual one-frame step for headless testing (bypasses rAF throttling
+  // when the preview tab isn't visible). Calls the same code path as
+  // the real tick() so rewards + lap detection all work.
+  step(input, dt) {
+    if (!started) started = true;
+    const inp = {
+      forward:  !!(input && input.forward),
+      backward: !!(input && input.backward),
+      left:     !!(input && input.left),
+      right:    !!(input && input.right),
+      jump:     !!(input && input.jump),
+    };
+    raceTime += dt;
+    if (easyDrive && !racers[0].finished) applyEasyDrive(racers[0], inp);
+    updateKart(racers[0], inp, dt);
+    for (let i = 1; i < racers.length; i++) {
+      applyAiRubberBanding(racers[i]);
+      updateKart(racers[i], aiSynthesizeInput(racers[i]), dt);
+    }
+    for (const r of racers) {
+      if (!r.finished) checkRewards(r, raceTime);
+    }
+    for (const r of racers) updateProgress(r);
+  },
+  // Expose internal arrays for inspection
+  boostPads, itemBoxes, clouds, spectators, racers,
+  aiSynthesizeInput,
+  // Eval-harness hooks (debug only; safe to leave in).
+  camera, renderer, scene, trackSamples, nearestTrackSampleIdx,
+  getPositions, applyAiRubberBanding, updateCamera,
+  TRACK_WIDTH, SPEED_MAX, TRACK_SAMPLES, NUM_LAPS,
+  // Full race reset with NO countdown, for back-to-back headless runs.
+  resetRace() {
+    placeRacersAtStart();
+    raceTime = 0; finishedCount = 0; raceFinished = false; started = true;
+  },
+  // Un-stringified per-frame snapshot for jitter / strobe / camera analysis.
+  sample() {
+    return {
+      t: raceTime,
+      fov: camera.fov,
+      exposure: renderer.toneMappingExposure,
+      cam: { x: camera.position.x, y: camera.position.y, z: camera.position.z },
+      racers: racers.map(r => ({
+        id: r.def.id, x: r.pos.x, z: r.pos.z, y: r.pos.y || 0,
+        speed: r.speed, heading: r.heading, turbo: r.turbo,
+        idx: r.lastSampleIdx, lap: r.lap, progress: r.progress,
+        finished: r.finished, finishTime: r.finishTime,
+        stun: r.stunTimer || 0, bonkCd: r.wallBumpCooldown || 0,
+      })),
+    };
+  },
+  // Mute / unmute the engine audio at runtime.
+  mute() { suspendEngine(); if (audioCtx && engineGain) engineGain.gain.value = 0; },
+  unmute() { resumeEngine(); if (audioCtx && engineGain) engineGain.gain.value = 0.025; },
+  // Convenience: run one frame with Drake driven by the AI controller.
+  aiStep(dt) {
+    if (!started) started = true;
+    raceTime += dt;
+    for (const r of racers) {
+      if (r.finished) continue;
+      applyAiRubberBanding(r);
+      const inp = aiSynthesizeInput(r);
+      updateKart(r, inp, dt);
+    }
+    for (const r of racers) {
+      if (!r.finished) checkRewards(r, raceTime);
+    }
+    for (const r of racers) updateProgress(r);
+  },
+};
+
+requestAnimationFrame(tick);
+});
+</script>
+
+<script>try{GH.ready()}catch(e){}</script>
+</body>
+</html>

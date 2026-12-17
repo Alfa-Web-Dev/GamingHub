@@ -1,0 +1,283 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<script src="../_shared/gh.js"></script><script src="../_shared/kidshim.js"></script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Castle Basher</title>
+
+<style>
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #221a33;
+    font-family: "Trebuchet MS","Segoe UI",system-ui,sans-serif; color: #fff; user-select: none; -webkit-user-select: none; touch-action: none; }
+  #wrap { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; }
+  canvas { display: block; }
+
+  #hud { position: fixed; top: 14px; left: 14px; right: 14px; z-index: 10; display: none; justify-content: space-between; pointer-events: none; }
+  #hud.on { display: flex; }
+  .card { background: rgba(28,22,44,0.82); border-radius: 16px; padding: 10px 18px; font-weight: 800; line-height: 1.2; box-shadow: 0 4px 14px rgba(0,0,0,0.25); }
+  .card .label { font-size: 11px; letter-spacing: 1.5px; opacity: 0.8; } .card .val { font-size: 26px; }
+  #score-card .val { color: #ffd84d; } #lives-card .val { color: #ff8ab0; letter-spacing: 2px; }
+
+  #home-btn { position: fixed; bottom: 14px; left: 50%; transform: translateX(-50%); z-index: 20; display: none; height: 42px; padding: 0 20px; border-radius: 14px; line-height: 42px; border: 2px solid rgba(255,255,255,0.4); background: rgba(28,22,44,0.82); color: #fff; font-size: 18px; font-weight: 800; cursor: pointer; }
+  #home-btn.on { display: block; } #home-btn:active { transform: translateX(-50%) scale(0.95); }
+
+  .overlay { position: fixed; inset: 0; z-index: 30; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 24px; background: linear-gradient(160deg, rgba(40,28,58,0.96), rgba(30,24,52,0.96)); }
+  .overlay.hidden { display: none; }
+  .eyebrow { letter-spacing: 4px; font-weight: 800; color: #ffb0d0; font-size: 14px; }
+  h1 { font-size: clamp(38px,8.5vw,76px); margin: 6px 0; font-weight: 900; background: linear-gradient(90deg,#ff8ab0,#ffd84d,#8ad6ff); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .blurb { max-width: 540px; font-size: 18px; line-height: 1.5; opacity: 0.92; }
+  .steps { display: flex; gap: 18px; margin: 18px 0 6px; flex-wrap: wrap; justify-content: center; }
+  .step { background: rgba(28,22,44,0.7); border-radius: 18px; padding: 12px 20px; display: flex; align-items: center; gap: 10px; font-size: 20px; font-weight: 800; }
+  .step .ic { font-size: 34px; }
+  button.big { margin-top: 18px; padding: 15px 44px; border: none; border-radius: 999px; background: linear-gradient(180deg,#ff9ec0,#e85a90); color: #3a0e22; font-size: 23px; font-weight: 900; letter-spacing: 1px; cursor: pointer; box-shadow: 0 6px 0 #b83a6a; }
+  button.big:active { transform: translateY(4px); box-shadow: 0 2px 0 #b83a6a; }
+  button.big.alt { background: linear-gradient(180deg,#9fb6c8,#6f8aa0); box-shadow: 0 6px 0 #4a6072; margin-top: 12px; color:#fff; }
+  .diffs { display: flex; gap: 12px; margin: 6px 0 2px; flex-wrap: wrap; justify-content: center; }
+  .diff { color: inherit; font: inherit; background: rgba(28,22,44,0.6); border: 2px solid rgba(255,255,255,0.18); border-radius: 16px; padding: 12px 22px; font-weight: 800; cursor: pointer; }
+  .diff .sub { display: block; font-size: 11px; opacity: 0.7; font-weight: 600; }
+  .diff[aria-pressed="true"] { border-color: #ffb0d0; box-shadow: 0 0 16px rgba(255,176,208,0.6); }
+  #win-big { font-size: 58px; font-weight: 900; margin: 4px 0; } #win-msg { font-size: 20px; font-weight: 800; }
+
+  #goal-banner { position: fixed; left: 0; right: 0; top: 24%; z-index: 25; display: flex; justify-content: center; opacity: 0; transition: opacity 0.4s; pointer-events: none; }
+  #goal-banner.show { opacity: 1; } #goal-banner .step { font-size: 26px; } #goal-banner .step .ic { font-size: 44px; }
+</style>
+
+<noscript><style>
+  #title { justify-content: flex-start; overflow-y: auto; touch-action: pan-y; }
+  #title > * { flex-shrink: 0; }
+  #title .steps, #title .diffs, #start-btn { display: none; }
+</style></noscript>
+
+<style>
+  /* Keep Start in the same row when nav.js arrives after the menu is visible. */
+  .start-row { display: contents; }
+  .start-row > * { flex-shrink: 0; }
+  #title.overlay { justify-content: safe center; overflow-y: auto; touch-action: pan-y; }
+  #title > * { flex-shrink: 0; }
+  @media (max-height: 760px) {
+    #title h1 { font-size: 30px; margin: 4px 0; }
+    #title .blurb { font-size: 16px; line-height: 1.3; margin: 4px 0; }
+    #title .steps { order: 1; gap: 6px; margin: 10px 0; }
+    #title .diffs { margin: 6px 0; gap: 6px; }
+    #title .diff { min-height: 44px; padding: 6px 10px; }
+  }
+  @media (max-height: 450px) {
+    #title .eyebrow { display: none; }
+    #title h1 { font-size: 26px; margin: 4px 0; }
+    #title #start-btn { min-height: 44px; padding-block: 8px; margin-top: 6px; }
+  }
+</style>
+
+</head>
+<body>
+<div id="wrap"><canvas id="c"></canvas></div>
+
+<div id="hud">
+  <div class="card" id="score-card"><div class="label">★ BRICKS</div><div class="val"><span id="hud-score">0</span>/<span id="hud-total">0</span></div></div>
+  <div class="card" id="lives-card"><div class="label">BALLS</div><div class="val" id="hud-lives">&#9679;&#9679;&#9679;</div></div>
+</div>
+<button id="home-btn">🏠 MENU</button>
+<div id="goal-banner"><div class="step"><span class="ic">🧱</span><span>Smash all the bricks!</span></div></div>
+
+<div class="overlay" id="title">
+  <div class="eyebrow">THE CANDY CASTLE</div>
+  <h1>CASTLE BASHER</h1>
+  <p class="blurb">Bounce the magic orb off your paddle to smash every candy brick in the castle wall. Do not let the orb fall!</p>
+  <div class="steps">
+    <div class="step"><span class="ic">↔️</span><span>Move the paddle</span></div>
+    <div class="step"><span class="ic">🧱</span><span>Smash every brick</span></div>
+  </div>
+  <div class="diffs" role="group" aria-label="Choose a difficulty">
+    <button type="button" class="diff" data-mode="gentle" aria-pressed="true">GENTLE<span class="sub">big paddle</span></button>
+    <button type="button" class="diff" data-mode="tricky" aria-pressed="false">TRICKY<span class="sub">faster orb</span></button>
+  </div>
+  <noscript><p>Turn on JavaScript to play this game.</p></noscript>
+  <div class="start-row">
+    <button class="big" id="start-btn">▶ START</button>
+  </div>
+
+  <!-- Related games:start -->
+  
+  <!-- Related games:end -->
+</div>
+
+<div class="overlay hidden" id="win">
+  <div class="eyebrow" id="win-title">CASTLE SMASHED!</div>
+  <div id="win-big">🎉</div>
+  <div id="win-msg"></div>
+  <div id="win-best" style="font-size:18px;font-weight:800;margin:6px 0 2px;opacity:0.9;"></div>
+  <button class="big" id="again-btn">PLAY AGAIN</button>
+  <button class="big alt" id="win-home-btn">🏠 MENU</button>
+</div>
+
+<script>
+// =====================================================================
+// Castle Basher  (single file, no deps): the Breakout mechanic re-skinned
+// to a candy-brick castle, tuned for young kids. Fixed LOGICAL playfield
+// (720x480) scaled to fit, so difficulty is identical on every screen.
+// Debug hooks under window._cb. See EVAL_PLAYBOOK.md.
+// =====================================================================
+(function () {
+  const canvas = document.getElementById('c'); const ctx = canvas.getContext('2d');
+  const PW = 720, PH = 480;                 // logical playfield
+  const COLS = 9, ROWS = 5, BRICK_TOP = 60, BRICK_H = 26, BRICK_GAP = 6, WALL_PAD = 24;
+  const PADDLE_Y = PH - 36, PADDLE_H = 16, BALL_R = 9;
+  const BRICK_COLORS = ['#ff6a8a','#ffb04a','#ffe24a','#7ad06a','#5ab0ff'];
+  // Difficulty defaults (eval-tuned). Overridable via forceStart for sweeps.
+  const DEFAULT_SPEED = 280;                 // logical px/sec
+  const DEFAULT_PADDLE_W = 150;
+  const MAX_BOUNCE = 1.05;                    // radians off vertical at paddle edge
+  // Eval-tuned per audience (N=10, reaction-lag kid model): gentle = ~70% kid
+  // win (forgiving, 6yo); tricky = ~30% kid win, breaks most bricks (8yo).
+  const MODES = { gentle: { speed: 280, paddleW: 150 }, tricky: { speed: 310, paddleW: 140 } };
+  let chosenMode = 'gentle';
+
+  let speed = DEFAULT_SPEED, paddleW = DEFAULT_PADDLE_W;
+  let _seed = 3; function srand(){ _seed=(_seed*1664525+1013904223)>>>0; return _seed/4294967296; } function seed(s){ _seed=(s>>>0)||1; }
+
+  // ---- state ---------------------------------------------------------
+  let started=false, over=false, won=false, lives=3, score=0, total=0;
+  let bricks=[];                              // {x,y,w,h,c,alive}
+  let ball={x:PW/2,y:PADDLE_Y-30,vx:0,vy:0}, paddle={x:PW/2}, launched=false, launchTimer=0;
+
+  function buildBricks(){ bricks=[]; const bw=(PW-WALL_PAD*2-(COLS-1)*BRICK_GAP)/COLS; total=0;
+    for(let r=0;r<ROWS;r++) for(let cc=0;cc<COLS;cc++){ bricks.push({ x:WALL_PAD+cc*(bw+BRICK_GAP), y:BRICK_TOP+r*(BRICK_H+BRICK_GAP), w:bw, h:BRICK_H, c:BRICK_COLORS[r%BRICK_COLORS.length], alive:true }); total++; }
+    score=0; }
+  function placeBallOnPaddle(){ ball.x=paddle.x; ball.y=PADDLE_Y-BALL_R-2; ball.vx=0; ball.vy=0; launched=false; launchTimer=0.7; }
+  function launch(){ const ang=(srand()*0.5-0.25); ball.vx=Math.sin(ang)*speed; ball.vy=-Math.cos(ang)*speed; launched=true; }
+
+  function reset(opts){ opts=opts||{}; speed=opts.ballSpeed||DEFAULT_SPEED; paddleW=opts.paddleW||DEFAULT_PADDLE_W; if(opts.seed!=null) seed(opts.seed);
+    started=false; over=false; won=false; lives=3; paddle.x=PW/2; buildBricks(); placeBallOnPaddle(); }
+
+  // ---- core update (rAF tick AND headless step share this) -----------
+  function update(dt){
+    if(!started||over||won) return;
+    if(!launched){ ball.x=paddle.x; launchTimer-=dt; if(launchTimer<=0) launch(); return; }
+    // integrate with small substeps so a fast ball cannot tunnel through bricks
+    const steps=Math.max(1, Math.ceil(speed*dt/6)); const h=dt/steps;
+    for(let s=0;s<steps && !over && !won; s++){
+      ball.x+=ball.vx*h; ball.y+=ball.vy*h;
+      if(ball.x<BALL_R){ ball.x=BALL_R; ball.vx=Math.abs(ball.vx); }
+      if(ball.x>PW-BALL_R){ ball.x=PW-BALL_R; ball.vx=-Math.abs(ball.vx); }
+      if(ball.y<BALL_R){ ball.y=BALL_R; ball.vy=Math.abs(ball.vy); }
+      // paddle
+      if(ball.vy>0 && ball.y>=PADDLE_Y-BALL_R && ball.y<=PADDLE_Y+PADDLE_H && Math.abs(ball.x-paddle.x)<=paddleW/2+BALL_R){
+        const off=Math.max(-1,Math.min(1,(ball.x-paddle.x)/(paddleW/2))); let ang=off*MAX_BOUNCE;
+        // Always keep a minimum sideways angle so the ball can never get stuck
+        // bouncing straight up and down in a cleared vertical channel (soft-lock).
+        const MIN_ANG=0.2; if(Math.abs(ang)<MIN_ANG) ang = MIN_ANG*(off>0?1:off<0?-1:(srand()<0.5?-1:1));
+        ball.vx=Math.sin(ang)*speed; ball.vy=-Math.cos(ang)*speed; ball.y=PADDLE_Y-BALL_R-0.5;
+      }
+      // bricks (first hit per substep)
+      for(const b of bricks){ if(!b.alive) continue;
+        if(ball.x>b.x-BALL_R && ball.x<b.x+b.w+BALL_R && ball.y>b.y-BALL_R && ball.y<b.y+b.h+BALL_R){
+          b.alive=false; score++; window.KiddoMetrics?.progress?.();
+          // reflect on the axis of smaller penetration
+          const overL=ball.x-(b.x-BALL_R), overR=(b.x+b.w+BALL_R)-ball.x, overT=ball.y-(b.y-BALL_R), overB=(b.y+b.h+BALL_R)-ball.y;
+          const m=Math.min(overL,overR,overT,overB);
+          if(m===overT||m===overB) ball.vy=-ball.vy; else ball.vx=-ball.vx;
+          blip(520+score*2,0.05);
+          if(score>=total) winGame();
+          break;
+        }
+      }
+      if(ball.y>PH+BALL_R){ loseBall(); break; }   // fell off the bottom
+    }
+  }
+  function loseBall(){ window.KiddoMetrics?.setback?.("miss"); lives--; updateHud(); blip(180,0.18); if(lives<=0) endGame(); else placeBallOnPaddle(); }
+  function winGame(){ window.KiddoMetrics?.end("win");  won=true; finish('CASTLE SMASHED!', '🎉', 'You smashed all '+total+' bricks!'); }
+  function endGame(){ window.KiddoMetrics?.end("loss");  over=true; finish('OUT OF BALLS', score, (score===1?'brick':'bricks')+' smashed'); }
+  function finish(title,big,msg){ started=false; document.getElementById('hud').classList.remove('on'); document.getElementById('home-btn').classList.remove('on');
+    document.getElementById('win-title').textContent=title; document.getElementById('win-big').textContent=big; document.getElementById('win-big').style.color = (typeof big==='number')?'#ffd84d':'#fff';
+    document.getElementById('win-msg').textContent=msg;
+    // Persistent best per mode: most bricks smashed (a full clear is the max).
+    try {
+      const key = 'cb_best_' + chosenMode;
+      const prev = parseInt(localStorage.getItem(key) || '0', 10);
+      const el = document.getElementById('win-best');
+      if (score > prev) {
+        localStorage.setItem(key, String(score));
+        el.innerHTML = prev > 0 ? '⭐ NEW BEST! ⭐' : '';
+        el.style.color = '#ffd84d';
+      } else {
+        el.innerHTML = prev > 0 ? 'Best: ' + prev + ' bricks' : '';
+        el.style.color = '';
+      }
+    } catch (e) {}
+    document.getElementById('win').classList.remove('hidden'); }
+
+  // ---- audio ---------------------------------------------------------
+  let actx=null; function blip(f,d){ try{ if(!actx) actx=new (window.AudioContext||window.webkitAudioContext)(); const t0=actx.currentTime; const o=actx.createOscillator(),g=actx.createGain(); o.type='square'; o.frequency.value=f; g.gain.setValueAtTime(0.0001,t0); g.gain.exponentialRampToValueAtTime(0.08,t0+0.01); g.gain.exponentialRampToValueAtTime(0.0001,t0+d); o.connect(g); g.connect(actx.destination); o.start(t0); o.stop(t0+d+0.02);}catch(e){} }
+
+  // ---- layout + draw -------------------------------------------------
+  let W=0,H=0,dpr=1,scale=1,offX=0,offY=0;
+  function layout(){ dpr=Math.min(window.devicePixelRatio||1,2); W=window.innerWidth; H=window.innerHeight;
+    canvas.style.width=W+'px'; canvas.style.height=H+'px'; canvas.width=Math.floor(W*dpr); canvas.height=Math.floor(H*dpr);
+    scale=Math.min((W-20)/PW,(H-150)/PH); offX=(W-PW*scale)/2; offY=(H-PH*scale)/2; }
+  window.addEventListener('resize', layout); layout();
+  function L2Sx(x){ return offX+x*scale; } function L2Sy(y){ return offY+y*scale; }
+
+  function draw(){ ctx.setTransform(dpr,0,0,dpr,0,0); ctx.clearRect(0,0,W,H);
+    ctx.fillStyle='#221a33'; ctx.fillRect(0,0,W,H);
+    ctx.save(); ctx.translate(offX,offY); ctx.scale(scale,scale);
+    // field bg
+    ctx.fillStyle='#2c2342'; ctx.fillRect(0,0,PW,PH);
+    // bricks
+    for(const b of bricks){ if(!b.alive) continue; ctx.fillStyle=b.c; roundRect(b.x,b.y,b.w,b.h,5); ctx.fill();
+      ctx.fillStyle='rgba(255,255,255,0.18)'; roundRect(b.x,b.y,b.w,b.h*0.4,5); ctx.fill(); }
+    // paddle
+    ctx.fillStyle='#e85a90'; roundRect(paddle.x-paddleW/2, PADDLE_Y, paddleW, PADDLE_H, 8); ctx.fill();
+    ctx.fillStyle='rgba(255,255,255,0.25)'; roundRect(paddle.x-paddleW/2, PADDLE_Y, paddleW, PADDLE_H*0.45, 8); ctx.fill();
+    // ball (glowing orb)
+    ctx.save(); ctx.shadowColor='#ffe98a'; ctx.shadowBlur=18; ctx.fillStyle='#fff3c0'; ctx.beginPath(); ctx.arc(ball.x,ball.y,BALL_R,0,7); ctx.fill(); ctx.restore();
+    ctx.restore();
+  }
+  function roundRect(x,y,w,h,r){ r=Math.min(r,w/2,h/2); ctx.beginPath(); ctx.moveTo(x+r,y); ctx.arcTo(x+w,y,x+w,y+h,r); ctx.arcTo(x+w,y+h,x,y+h,r); ctx.arcTo(x,y+h,x,y,r); ctx.arcTo(x,y,x+w,y,r); ctx.closePath(); }
+
+  // ---- HUD / flow ----------------------------------------------------
+  function updateHud(){ document.getElementById('hud-score').textContent=score; document.getElementById('hud-total').textContent=total; document.getElementById('hud-lives').textContent='●'.repeat(Math.max(0,lives))||'-'; }
+  function showGoalBanner(){ const b=document.getElementById('goal-banner'); b.classList.add('show'); setTimeout(()=>b.classList.remove('show'),2400); }
+  function startGame(){ window.KiddoMetrics?.start(chosenMode);  const m=MODES[chosenMode]||MODES.gentle; reset({ballSpeed:m.speed, paddleW:m.paddleW, seed:(Math.random()*1e9)>>>0}); started=true;
+    document.getElementById('title').classList.add('hidden'); document.getElementById('win').classList.add('hidden');
+    document.getElementById('hud').classList.add('on'); document.getElementById('home-btn').classList.add('on'); updateHud(); showGoalBanner(); }
+  function goHome(){ window.KiddoMetrics?.leave();  started=false; over=false; won=false; document.getElementById('hud').classList.remove('on'); document.getElementById('home-btn').classList.remove('on'); document.getElementById('win').classList.add('hidden'); document.getElementById('title').classList.remove('hidden'); }
+
+  // ---- input (paddle follows pointer x) ------------------------------
+  function setPaddleFromClient(clientX){ const x=(clientX-offX)/scale; paddle.x=Math.max(paddleW/2, Math.min(PW-paddleW/2, x)); if(!launched) ball.x=paddle.x; }
+  canvas.addEventListener('mousemove', e=>setPaddleFromClient(e.clientX));
+  canvas.addEventListener('touchmove', e=>{ e.preventDefault(); setPaddleFromClient(e.touches[0].clientX); }, {passive:false});
+  canvas.addEventListener('touchstart', e=>{ setPaddleFromClient(e.touches[0].clientX); }, {passive:true});
+  addEventListener('keydown', e=>{ const sp=40; if(e.key==='ArrowLeft'||e.key==='a'){ paddle.x=Math.max(paddleW/2,paddle.x-sp); if(!launched)ball.x=paddle.x; } else if(e.key==='ArrowRight'||e.key==='d'){ paddle.x=Math.min(PW-paddleW/2,paddle.x+sp); if(!launched)ball.x=paddle.x; } });
+  const modeButtons = document.querySelectorAll('.diff');
+  modeButtons.forEach(button => button.addEventListener('click', () => {
+    chosenMode = button.dataset.mode;
+    modeButtons.forEach(option => option.setAttribute('aria-pressed', String(option === button)));
+  }));
+  document.getElementById('start-btn').addEventListener('click', startGame);
+  document.getElementById('again-btn').addEventListener('click', startGame);
+  document.getElementById('home-btn').addEventListener('click', goHome);
+  document.getElementById('win-home-btn').addEventListener('click', goHome);
+
+  // ---- main loop -----------------------------------------------------
+  let lastT=0; function tick(now){ const dt=lastT?Math.min((now-lastT)/1000,0.05):0; lastT=now; update(dt); draw(); requestAnimationFrame(tick); } requestAnimationFrame(tick);
+
+  // ---- debug hooks (headless evals) ---------------------------------
+  window._cb = {
+    get state(){ return { started, over, won, lives, score, total, bricksLeft: total-score, launched,
+      ball:{x:+ball.x.toFixed(1),y:+ball.y.toFixed(1),vx:+ball.vx.toFixed(1),vy:+ball.vy.toFixed(1)}, paddleX:+paddle.x.toFixed(1), paddleW, speed, PW, PH, PADDLE_Y }; },
+    PW, PH, PADDLE_Y, seed,
+    forceStart(opts){ reset(opts||{}); started=true; document.getElementById('title').classList.add('hidden'); document.getElementById('win').classList.add('hidden'); document.getElementById('hud').classList.add('on'); document.getElementById('home-btn').classList.add('on'); updateHud(); },
+    goHome,
+    step(dt){ update(dt); },
+    setPaddle(x){ paddle.x=Math.max(paddleW/2, Math.min(PW-paddleW/2, x)); if(!launched) ball.x=paddle.x; },
+    winVisible(){ return !document.getElementById('win').classList.contains('hidden'); },
+    render(){ draw(); },
+    sample(){ const sw=32,sh=18; const t=document.createElement('canvas'); t.width=sw; t.height=sh; const tc=t.getContext('2d'); tc.drawImage(canvas,0,0,sw,sh); const d=tc.getImageData(0,0,sw,sh).data; let sum=0; for(let i=0;i<d.length;i+=4) sum+=0.2126*d[i]+0.7152*d[i+1]+0.0722*d[i+2]; return sum/(sw*sh)/255; },
+  };
+})();
+</script>
+
+<script>try{GH.ready()}catch(e){}</script>
+</body>
+</html>

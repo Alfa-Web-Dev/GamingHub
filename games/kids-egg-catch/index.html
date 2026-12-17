@@ -1,0 +1,290 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<script src="../_shared/gh.js"></script><script src="../_shared/kidshim.js"></script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Egg Catch</title>
+
+<style>
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #2a2238;
+    font-family: "Trebuchet MS","Segoe UI",system-ui,sans-serif; color: #fff; user-select: none; -webkit-user-select: none; touch-action: none; }
+  #wrap { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; }
+  canvas { display: block; }
+
+  #hud { position: fixed; top: 14px; left: 14px; right: 14px; z-index: 10; display: none; justify-content: space-between; pointer-events: none; }
+  #hud.on { display: flex; }
+  .card { background: rgba(42,34,56,0.85); border-radius: 16px; padding: 10px 18px; font-weight: 800; line-height: 1.2; box-shadow: 0 4px 14px rgba(0,0,0,0.25); }
+  .card .label { font-size: 11px; letter-spacing: 1.5px; opacity: 0.8; }
+  .card .val { font-size: 26px; } #score-card .val { color: #ffd84d; } #life-card .val { color: #ff8ab0; letter-spacing: 2px; }
+
+  #ctrl { position: fixed; bottom: 14px; left: 0; right: 0; z-index: 20; display: none; justify-content: center; gap: 26px; pointer-events: none; }
+  #ctrl.on { display: flex; }
+  .pad { width: 92px; height: 58px; border-radius: 16px; border: 2px solid rgba(255,255,255,0.4); background: rgba(42,34,56,0.85); color: #fff; font-size: 26px; font-weight: 800; pointer-events: auto; cursor: pointer; display: flex; align-items: center; justify-content: center; }
+  .pad:active { transform: scale(0.94); }
+  #home-btn { position: fixed; top: 58px; left: 50%; transform: translateX(-50%); z-index: 20; display: none; height: 34px; padding: 0 16px; border-radius: 12px; line-height: 32px; border: 2px solid rgba(255,255,255,0.3); background: rgba(42,34,56,0.8); color: #fff; font-size: 14px; font-weight: 800; cursor: pointer; }
+  #home-btn.on { display: block; }
+
+  .overlay { position: fixed; inset: 0; z-index: 30; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 24px; background: linear-gradient(160deg, rgba(46,36,60,0.96), rgba(34,26,48,0.96)); }
+  .overlay.hidden { display: none; }
+  .eyebrow { letter-spacing: 4px; font-weight: 800; color: #ffd84d; font-size: 14px; }
+  h1 { font-size: clamp(38px,8.5vw,78px); margin: 6px 0; font-weight: 900; background: linear-gradient(90deg,#ffe06a,#ff9ad0,#8ad6ff); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .blurb { max-width: 540px; font-size: 18px; line-height: 1.5; opacity: 0.92; }
+  .steps { display: flex; gap: 18px; margin: 18px 0 4px; flex-wrap: wrap; justify-content: center; }
+  .step { background: rgba(42,34,56,0.7); border-radius: 18px; padding: 12px 20px; display: flex; align-items: center; gap: 10px; font-size: 20px; font-weight: 800; }
+  .step .ic { font-size: 34px; }
+  .diffs { display: flex; gap: 12px; margin: 10px 0 4px; flex-wrap: wrap; justify-content: center; }
+  .diff { color: inherit; font: inherit; background: rgba(42,34,56,0.6); border: 2px solid rgba(255,255,255,0.18); border-radius: 16px; padding: 12px 22px; font-weight: 800; cursor: pointer; }
+  .diff .sub { display: block; font-size: 11px; opacity: 0.7; font-weight: 600; }
+  .diff[aria-pressed="true"] { border-color: #ffd84d; box-shadow: 0 0 16px rgba(255,216,77,0.6); }
+  #title :focus-visible { outline: 3px solid #ffd84d; outline-offset: 2px; }
+  .more-games { width: min(100%, 440px); margin-top: 8px; }
+  .more-games summary { width: fit-content; margin: 0 auto; padding: 9px 12px; color: #ffe394; font-weight: 700; cursor: pointer; }
+  .more-games nav { display: flex; justify-content: center; flex-wrap: wrap; gap: 2px 12px; max-height: 30vh; overflow-y: auto; touch-action: pan-y; padding: 4px; }
+  .more-games a { padding: 6px 2px; color: #fff; }
+  button.big { margin-top: 16px; padding: 15px 44px; border: none; border-radius: 999px; background: linear-gradient(180deg,#ffe06a,#e0a830); color: #3a2a08; font-size: 23px; font-weight: 900; letter-spacing: 1px; cursor: pointer; box-shadow: 0 6px 0 #a87c1e; }
+  button.big:active { transform: translateY(4px); box-shadow: 0 2px 0 #a87c1e; }
+  button.big.alt { background: linear-gradient(180deg,#9fb6c8,#6f8aa0); box-shadow: 0 6px 0 #4a6072; margin-top: 12px; color:#fff; }
+  #win-big { font-size: 56px; font-weight: 900; color: #ffd84d; margin: 4px 0; } #win-msg { font-size: 20px; font-weight: 800; }
+
+  #goal-banner { position: fixed; left: 0; right: 0; top: 24%; z-index: 25; display: flex; justify-content: center; opacity: 0; transition: opacity 0.4s; pointer-events: none; }
+  #goal-banner.show { opacity: 1; } #goal-banner .step { font-size: 26px; } #goal-banner .step .ic { font-size: 44px; }
+  /* Let the example and speed controls scroll with the menu. */
+  #title:has(> .egg-example) { justify-content: flex-start; justify-content: safe center; overflow-y: auto; touch-action: pan-y; }
+  #title:has(> .egg-example) > * { flex-shrink: 0; }
+  @media (max-height: 700px) {
+    #title:has(> .egg-example) > .steps { display: none; }
+  }
+  @media (max-height: 450px) {
+    #title:has(> .egg-example) { padding: 8px 12px; }
+    #title:has(> .egg-example) > .eyebrow { display: none; }
+    #title:has(> .egg-example) > h1 { font-size: 28px; margin: 0; }
+    #title:has(> .egg-example) > .blurb { font-size: 15px; line-height: 1.25; margin: 5px 0; }
+  }
+  .egg-example{width:min(92%,360px);text-align:left;margin:4px auto}
+  .egg-example summary{cursor:pointer;text-align:center;font-weight:700;padding:6px}
+  .egg-example figure{margin:6px 0}
+  .egg-example img{display:block;width:min(100%,235px);height:auto;margin:0 auto 5px}
+  .egg-example p,.egg-example figcaption{font-size:15px;line-height:1.35;margin:5px 0}
+  /* Allow WebKit to scroll to a quoted lesson inside the menu. */
+  #title .egg-example :is(p, figcaption) { -webkit-user-select: text; user-select: text; }
+</style>
+
+
+<style>
+  /* A dedicated Start row keeps nav.js from regrouping the menu after first paint. */
+  .start-row { display: contents; }
+  .start-row > * { flex-shrink: 0; }
+  /* Reserve the final row before the deferred sharing control appears. */
+  #title .play-next { display: grid; grid-template-rows: auto auto minmax(44px, auto); }
+  #title .play-next > div > button {
+    min-height: 44px; padding: 0 4px; border: 0; background: transparent; color: inherit;
+    font: 800 14px/1.4 Nunito, system-ui, sans-serif;
+    text-decoration: underline; text-underline-offset: 3px; cursor: pointer;
+  }
+  #title .play-next > div > button:focus-visible { outline: 3px solid #fde68a; }
+</style>
+<noscript><style>
+  #title .diffs, #title button, #title .steps { display: none; }
+  @media screen {
+    #title.overlay { justify-content: safe center; overflow-y: auto; touch-action: pan-y; }
+    #title > * { flex-shrink: 0; }
+    #title .lesson-note { -webkit-user-select: text; user-select: text; }
+    #title .lesson-note { max-width: 30rem; margin: 8px auto; line-height: 1.4; }
+    #title summary { min-height: 44px; padding: 10px 6px; }
+  }
+</style></noscript>
+
+
+</head>
+<body>
+<div id="wrap"><canvas id="c"></canvas></div>
+
+<div id="hud">
+  <div class="card" id="score-card"><div class="label">★ EGGS</div><div class="val" id="hud-score">0</div></div>
+  <div class="card" id="life-card"><div class="label">BASKETS</div><div class="val" id="hud-lives">&#9829;&#9829;&#9829;</div></div>
+</div>
+<button id="home-btn">🏠 MENU</button>
+<div id="ctrl">
+  <div class="pad" id="left-pad">◀</div>
+  <div class="pad" id="right-pad">▶</div>
+</div>
+<div id="goal-banner"><div class="step"><span class="ic">🥚</span><span>Catch the eggs, dodge the rocks!</span></div></div>
+
+<div class="overlay" id="title">
+  <div class="eyebrow">THE TUMBLING NEST</div>
+  <h1>EGG CATCH</h1>
+  <p class="blurb">Eggs are tumbling from the nest! Slide your basket to catch them. But look out for falling rocks, they will crack your basket!</p>
+  <noscript><p class="lesson-note" data-nosnippet>Turn on JavaScript and reload to play. Open the picture below. Which three objects would you catch?</p></noscript>
+  <div class="steps">
+    <div class="step"><span class="ic">↔️</span><span>Slide the basket</span></div>
+    <div class="step"><span class="ic">🥚</span><span>Catch eggs, dodge rocks</span></div>
+  </div>
+  <details class="egg-example">
+    <summary>Which falling objects should I catch?</summary>
+    <figure>
+      <img src="catch-and-dodge.png" width="400" height="371" loading="lazy" alt="Three pale oval eggs and one round gray rock with two dark spots are falling toward the basket.">
+      <figcaption>Slide under a pale egg to score. Slide away from the spotted gray rock to keep a basket.</figcaption>
+    </figure>
+    <p>Choose Slow for more time to move. In Fast, objects fall faster and rocks appear more often.</p>
+  </details>
+  <div class="diffs" role="group" aria-label="Choose a speed">
+    <button type="button" class="diff" data-mode="gentle" aria-pressed="true">SLOW<span class="sub">gentle drop</span></button>
+    <button type="button" class="diff" data-mode="brave" aria-pressed="false">FAST<span class="sub">speedy, more rocks</span></button>
+  </div>
+  <div class="start-row">
+    <button class="big" id="start-btn">▶ START</button>
+  </div>
+
+  
+</div>
+
+<div class="overlay hidden" id="win">
+  <div class="eyebrow" id="win-title">EGG-CELLENT!</div>
+  <div id="win-big">0</div>
+  <div id="win-msg">eggs caught</div>
+  <div id="win-best" style="font-size:18px;font-weight:800;margin:6px 0 2px;opacity:0.9;"></div>
+  <button class="big" id="again-btn">PLAY AGAIN</button>
+  <button class="big alt" id="win-home-btn">🏠 MENU</button>
+</div>
+
+<script>
+// =====================================================================
+// Egg Catch  (single file, no deps): a basket-catcher. Eggs + rocks fall;
+// slide the basket to catch eggs (score) and dodge rocks (a rock cracks a
+// basket). Missed eggs are free (kid-forgiving). Fully evaluable via _eg.
+// =====================================================================
+(function () {
+  const canvas = document.getElementById('c'); const ctx = canvas.getContext('2d');
+  const PW = 460, PH = 600, BASKET_Y = PH - 54, BASKET_W = 96, R = 20;
+
+  const MODES = { gentle: { every: 0.95, speed: [150,210], rock: 0.16, mv: 320 }, brave: { every: 0.68, speed: [195,260], rock: 0.22, mv: 380 } };
+  let chosenMode='gentle', cfg=MODES.gentle;
+
+  let _seed=47; function srand(){ _seed=(_seed*1664525+1013904223)>>>0; return _seed/4294967296; } function seed(s){ _seed=(s>>>0)||1; }
+  const rr2=(a,b)=>a+srand()*(b-a);
+
+  let started=false, over=false, score=0, lives=3, best=0;
+  let basket={x:PW/2}, moveDir=0, objs=[], pops=[], spawnAcc=0;
+
+  function reset(mode, sd){ if(mode) chosenMode=mode; cfg=MODES[chosenMode]||MODES.gentle; if(sd!=null) seed(sd);
+    // Session best continues from the stored record for this mode.
+    try { best = parseInt(localStorage.getItem('eg_best_' + chosenMode) || '0', 10); } catch (e) { best = 0; }
+    basket={x:PW/2}; moveDir=0; objs=[]; pops=[]; score=0; lives=3; over=false; spawnAcc=0; }
+  function setMove(d){ moveDir=d<0?-1:d>0?1:0; }
+  function spawn(){ const rock=srand()<cfg.rock; objs.push({ x:rr2(R+10,PW-R-10), y:-R, vy:rr2(cfg.speed[0],cfg.speed[1]), type:rock?'rock':'egg', col:rock?null:['#fff2c8','#ffe0a0','#fff'][((srand()*3)|0)] }); }
+
+  function update(dt){ if(!started||over) return;
+    basket.x += moveDir*cfg.mv*dt; basket.x=Math.max(BASKET_W/2, Math.min(PW-BASKET_W/2, basket.x));
+    spawnAcc+=dt; if(spawnAcc>=cfg.every){ spawnAcc=0; spawn(); }
+    for(const o of objs){ o.y += o.vy*dt;
+      if(!o.done && o.y >= BASKET_Y-R*0.4 && o.y <= BASKET_Y+R && Math.abs(o.x-basket.x) <= BASKET_W/2){
+        o.done=true; if(o.type==='egg'){ score++; window.KiddoMetrics?.progress?.(); pops.push({x:o.x,y:BASKET_Y,t:0,col:'#ffe0a0'}); blip(620+score*3,0.05); updateHud(); }
+        else { window.KiddoMetrics?.setback?.("hazard"); lives--; pops.push({x:o.x,y:BASKET_Y,t:0,rock:true}); blip(160,0.18); updateHud(); if(lives<=0) endGame(); } }
+    }
+    objs = objs.filter(o => !o.done && o.y < PH+R*2);   // missed eggs just fall away (free)
+    for(let i=pops.length-1;i>=0;i--){ pops[i].t+=dt; if(pops[i].t>0.35) pops.splice(i,1); }
+  }
+
+  function endGame(){ window.KiddoMetrics?.end("loss");  over=true; started=false; blip(170,0.2);
+    document.getElementById('hud').classList.remove('on'); document.getElementById('ctrl').classList.remove('on'); document.getElementById('home-btn').classList.remove('on');
+    document.getElementById('win-title').textContent = score>=25?'EGG-CELLENT!' : score>=10?'NICE CATCH!' : 'OOPS!';
+    document.getElementById('win-big').textContent=score; document.getElementById('win-msg').textContent='eggs caught';
+    // Persistent best per mode.
+    try {
+      const key = 'eg_best_' + chosenMode;
+      const prev = parseInt(localStorage.getItem(key) || '0', 10);
+      const el = document.getElementById('win-best');
+      if (score > prev) {
+        localStorage.setItem(key, String(score));
+        el.innerHTML = prev > 0 ? '⭐ NEW BEST! ⭐' : '';
+        el.style.color = '#ffd84d';
+      } else {
+        el.innerHTML = prev > 0 ? 'Best: ' + prev : '';
+        el.style.color = '';
+      }
+    } catch (e) {}
+    best = Math.max(best, score);
+    document.getElementById('win').classList.remove('hidden'); }
+
+  let actx=null; function blip(f,d){ try{ if(!actx) actx=new (window.AudioContext||window.webkitAudioContext)(); const t0=actx.currentTime; const o=actx.createOscillator(),g=actx.createGain(); o.type='triangle'; o.frequency.value=f; g.gain.setValueAtTime(0.0001,t0); g.gain.exponentialRampToValueAtTime(0.09,t0+0.01); g.gain.exponentialRampToValueAtTime(0.0001,t0+d); o.connect(g); g.connect(actx.destination); o.start(t0); o.stop(t0+d+0.02);}catch(e){} }
+
+  // ---- layout + drawing ----------------------------------------------
+  let VW=0, VH=0, dpr=1, scale=1, offX=0, offY=0;
+  function layout(){ dpr=Math.min(window.devicePixelRatio||1,2); VW=window.innerWidth; VH=window.innerHeight;
+    canvas.style.width=VW+'px'; canvas.style.height=VH+'px'; canvas.width=Math.floor(VW*dpr); canvas.height=Math.floor(VH*dpr); ctx.setTransform(dpr,0,0,dpr,0,0);
+    scale=Math.min((VW-20)/PW,(VH-180)/PH); offX=(VW-PW*scale)/2; offY=(VH-PH*scale)/2; }
+  window.addEventListener('resize', layout);
+  const sx=x=>offX+x*scale, sy=y=>offY+y*scale, S=v=>v*scale;
+  function draw(dt){
+    const g=ctx.createLinearGradient(0,0,0,VH); g.addColorStop(0,'#3a2e52'); g.addColorStop(1,'#56407a'); ctx.fillStyle=g; ctx.fillRect(0,0,VW,VH);
+    ctx.save(); ctx.beginPath(); ctx.rect(offX, sy(0), PW*scale, PH*scale); ctx.clip();
+    ctx.fillStyle='#3f9e4f'; ctx.fillRect(offX, sy(PH-16), PW*scale, S(16));
+    for(const o of objs){ if(o.type==='egg'){ ctx.fillStyle=o.col; ctx.beginPath(); ctx.ellipse(sx(o.x),sy(o.y),S(R*0.8),S(R),0,0,7); ctx.fill(); ctx.fillStyle='rgba(255,255,255,0.4)'; ctx.beginPath(); ctx.ellipse(sx(o.x-R*0.25),sy(o.y-R*0.3),S(R*0.22),S(R*0.3),0,0,7); ctx.fill(); }
+      else { ctx.fillStyle='#7a7488'; ctx.beginPath(); ctx.arc(sx(o.x),sy(o.y),S(R*0.95),0,7); ctx.fill(); ctx.fillStyle='#5a5468'; ctx.beginPath(); ctx.arc(sx(o.x-R*0.2),sy(o.y+R*0.15),S(R*0.3),0,7); ctx.arc(sx(o.x+R*0.3),sy(o.y-R*0.1),S(R*0.18),0,7); ctx.fill(); } }
+    for(const p of pops){ const k=p.t/0.35; ctx.save(); ctx.globalAlpha=1-k; ctx.fillStyle=p.rock?'#9a9088':p.col; for(let i=0;i<6;i++){ const a=i/6*Math.PI*2+k; const d=S(10+k*18); ctx.beginPath(); ctx.arc(sx(p.x)+Math.cos(a)*d, sy(p.y)+Math.sin(a)*d, Math.max(1,S(4)*(1-k)),0,7); ctx.fill(); } ctx.restore(); }
+    drawBasket();
+    ctx.restore();
+  }
+  function drawBasket(){ const x=sx(basket.x), y=sy(BASKET_Y), w=S(BASKET_W), h=S(40);
+    ctx.fillStyle='#b9763a'; ctx.beginPath(); ctx.moveTo(x-w/2,y-h*0.4); ctx.lineTo(x+w/2,y-h*0.4); ctx.lineTo(x+w*0.38,y+h*0.6); ctx.lineTo(x-w*0.38,y+h*0.6); ctx.closePath(); ctx.fill();
+    ctx.strokeStyle='#8a5424'; ctx.lineWidth=Math.max(1,S(3)); for(let i=1;i<4;i++){ ctx.beginPath(); ctx.moveTo(x-w/2+ (w*i/4)*0.92, y-h*0.4); ctx.lineTo(x-w*0.38+(w*0.76*i/4), y+h*0.6); ctx.stroke(); }
+    ctx.fillStyle='#caa46a'; ctx.fillRect(x-w/2, y-h*0.55, w, h*0.18); }
+
+  // ---- HUD / flow ----------------------------------------------------
+  function updateHud(){ document.getElementById('hud-score').textContent=score; document.getElementById('hud-lives').textContent='♥'.repeat(Math.max(0,lives))||'-'; }
+  function showGoalBanner(){ const b=document.getElementById('goal-banner'); b.classList.add('show'); setTimeout(()=>b.classList.remove('show'),2200); }
+  function startGame(){ window.KiddoMetrics?.start(chosenMode);  reset(chosenMode, (Math.random()*1e9)>>>0); started=true; layout();
+    document.getElementById('title').classList.add('hidden'); document.getElementById('win').classList.add('hidden');
+    document.getElementById('hud').classList.add('on'); document.getElementById('ctrl').classList.add('on'); document.getElementById('home-btn').classList.add('on'); updateHud(); showGoalBanner(); }
+  function goHome(){ window.KiddoMetrics?.leave();  started=false; over=false; document.getElementById('hud').classList.remove('on'); document.getElementById('ctrl').classList.remove('on'); document.getElementById('home-btn').classList.remove('on'); document.getElementById('win').classList.add('hidden'); document.getElementById('title').classList.remove('hidden'); }
+
+  // ---- input ---------------------------------------------------------
+  addEventListener('keydown', e=>{ if(e.key==='ArrowLeft'||e.key==='a') setMove(-1); else if(e.key==='ArrowRight'||e.key==='d') setMove(1); });
+  addEventListener('keyup', e=>{ if((e.key==='ArrowLeft'||e.key==='a')&&moveDir<0) setMove(0); if((e.key==='ArrowRight'||e.key==='d')&&moveDir>0) setMove(0); });
+  function hold(id,d){ const el=document.getElementById(id); el.addEventListener('mousedown',()=>setMove(d)); el.addEventListener('touchstart',e=>{e.preventDefault();setMove(d);},{passive:false}); const up=()=>{ if((d<0&&moveDir<0)||(d>0&&moveDir>0)) setMove(0); }; el.addEventListener('mouseup',up); el.addEventListener('mouseleave',up); el.addEventListener('touchend',up); }
+  hold('left-pad',-1); hold('right-pad',1);
+  // also drag/point the basket
+  canvas.addEventListener('mousemove', e=>{ if(started && (e.buttons&1)){ basket.x=Math.max(BASKET_W/2,Math.min(PW-BASKET_W/2,(e.clientX-offX)/scale)); } });
+  canvas.addEventListener('touchmove', e=>{ e.preventDefault(); if(started){ basket.x=Math.max(BASKET_W/2,Math.min(PW-BASKET_W/2,(e.touches[0].clientX-offX)/scale)); } }, {passive:false});
+  const modeButtons = document.querySelectorAll('.diff');
+  modeButtons.forEach(button => button.addEventListener('click', () => {
+    chosenMode = button.dataset.mode;
+    modeButtons.forEach(option => option.setAttribute('aria-pressed', String(option === button)));
+  }));
+  document.getElementById('start-btn').addEventListener('click', startGame);
+  document.getElementById('again-btn').addEventListener('click', startGame);
+  document.getElementById('home-btn').addEventListener('click', goHome);
+  document.getElementById('win-home-btn').addEventListener('click', goHome);
+
+  // ---- main loop -----------------------------------------------------
+  let lastT=0; function tick(now){ const dt=lastT?Math.min((now-lastT)/1000,0.05):0; lastT=now; update(dt); draw(dt); requestAnimationFrame(tick); }
+  layout(); requestAnimationFrame(tick);
+
+  // ---- reference controller: chase the lowest egg, flee from rocks ---
+  function suggestMove(){ // target the nearest catchable egg; if a rock is over the basket, slide away
+    let egg=null, ey=-1; for(const o of objs){ if(o.type==='egg' && !o.done && o.y>ey){ ey=o.y; egg=o; } }
+    const rockOver = objs.find(o=>o.type==='rock' && !o.done && o.y>BASKET_Y-160 && Math.abs(o.x-basket.x)<BASKET_W/2+R);
+    if(rockOver){ return rockOver.x>basket.x ? -1 : 1; }
+    if(egg){ const dx=egg.x-basket.x; return Math.abs(dx)>6 ? (dx>0?1:-1) : 0; }
+    return 0; }
+
+  // ---- debug hooks (headless evals) ---------------------------------
+  window._eg = {
+    get state(){ return { started, over, score, lives, best, mode:chosenMode, basket:+basket.x.toFixed(1), objs:objs.length, PW, PH }; },
+    seed, setMode(m){ chosenMode=m; },
+    forceStart(m, sd){ reset(m, sd); started=true; layout(); document.getElementById('title').classList.add('hidden'); document.getElementById('win').classList.add('hidden'); document.getElementById('hud').classList.add('on'); document.getElementById('ctrl').classList.add('on'); document.getElementById('home-btn').classList.add('on'); updateHud(); },
+    goHome, setMove, step(dt){ update(dt); }, freeze(){ started=false; over=false; },
+    objectsData(){ return objs.map(o=>({x:+o.x.toFixed(1),y:+o.y.toFixed(1),type:o.type})); }, suggestMove,
+    render(){ draw(0); },
+    sample(){ const sw=32,sh=18; const t=document.createElement('canvas'); t.width=sw; t.height=sh; const tc=t.getContext('2d'); tc.drawImage(canvas,0,0,sw,sh); const d=tc.getImageData(0,0,sw,sh).data; let s=0; for(let i=0;i<d.length;i+=4) s+=0.2126*d[i]+0.7152*d[i+1]+0.0722*d[i+2]; return s/(sw*sh)/255; },
+    winVisible(){ return !document.getElementById('win').classList.contains('hidden'); },
+  };
+})();
+</script>
+
+
+<script>try{GH.ready()}catch(e){}</script>
+</body>
+</html>

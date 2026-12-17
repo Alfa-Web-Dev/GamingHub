@@ -1,0 +1,263 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<script src="../_shared/gh.js"></script><script src="../_shared/kidshim.js"></script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Pebble Slide</title>
+
+<style>
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #20283a;
+    font-family: "Trebuchet MS","Segoe UI",system-ui,sans-serif; color: #fff; user-select: none; -webkit-user-select: none; touch-action: none; }
+  #wrap { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; }
+  canvas { display: block; }
+
+  #hud { position: fixed; top: 14px; left: 14px; right: 14px; z-index: 10; display: none; justify-content: space-between; pointer-events: none; }
+  #hud.on { display: flex; }
+  .card { background: rgba(32,40,58,0.85); border-radius: 16px; padding: 10px 18px; font-weight: 800; line-height: 1.2; box-shadow: 0 4px 14px rgba(0,0,0,0.25); }
+  .card .label { font-size: 11px; letter-spacing: 1.5px; opacity: 0.8; }
+  .card .val { font-size: 26px; } #move-card .val { color: #8ad6ff; } #ord-card .val { color: #8af0a0; }
+
+  #btns { position: fixed; bottom: 14px; left: 50%; transform: translateX(-50%); z-index: 20; display: none; gap: 10px; }
+  #btns.on { display: flex; }
+  .tb { height: 44px; padding: 0 18px; border-radius: 14px; line-height: 42px; border: 2px solid rgba(255,255,255,0.4); background: rgba(32,40,58,0.85); color: #fff; font-size: 17px; font-weight: 800; cursor: pointer; }
+  .tb:active { transform: scale(0.95); }
+
+  .overlay { position: fixed; inset: 0; z-index: 30; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 24px; background: linear-gradient(160deg, rgba(34,42,62,0.96), rgba(24,30,46,0.96)); }
+  .overlay.hidden { display: none; }
+  .eyebrow { letter-spacing: 4px; font-weight: 800; color: #8ad6ff; font-size: 14px; }
+  h1 { font-size: clamp(38px,8.5vw,76px); margin: 6px 0; font-weight: 900; background: linear-gradient(90deg,#8ad6ff,#8af0a0,#ffd84d); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .blurb { max-width: 540px; font-size: 18px; line-height: 1.5; opacity: 0.92; }
+  .steps { display: flex; gap: 18px; margin: 18px 0 6px; flex-wrap: wrap; justify-content: center; }
+  .step { background: rgba(32,40,58,0.7); border-radius: 18px; padding: 12px 20px; display: flex; align-items: center; gap: 10px; font-size: 20px; font-weight: 800; }
+  .step .ic { font-size: 34px; }
+  .diffs { display: flex; gap: 12px; margin: 10px 0 4px; flex-wrap: wrap; justify-content: center; }
+  .diff { background: rgba(32,40,58,0.6); border: 2px solid rgba(255,255,255,0.18); border-radius: 16px; padding: 12px 22px; font-weight: 800; cursor: pointer; }
+  .diff .sub { font-size: 11px; opacity: 0.7; font-weight: 600; }
+  .diff.sel { border-color: #8ad6ff; box-shadow: 0 0 16px rgba(138,214,255,0.6); }
+  button.big { margin-top: 16px; padding: 15px 44px; border: none; border-radius: 999px; background: linear-gradient(180deg,#6fc8e8,#3b8bb8); color: #052430; font-size: 23px; font-weight: 900; letter-spacing: 1px; cursor: pointer; box-shadow: 0 6px 0 #266a8e; }
+  button.big:active { transform: translateY(4px); box-shadow: 0 2px 0 #266a8e; }
+  button.big.alt { background: linear-gradient(180deg,#9fb6c8,#6f8aa0); box-shadow: 0 6px 0 #4a6072; margin-top: 12px; color:#fff; }
+  #win-big { font-size: 56px; font-weight: 900; margin: 4px 0; } #win-msg { font-size: 20px; font-weight: 800; }
+
+  #toast { position: fixed; left: 0; right: 0; top: 22%; z-index: 25; display: flex; justify-content: center; opacity: 0; transition: opacity 0.35s; pointer-events: none; }
+  #toast.show { opacity: 1; } #toast .pill { background: linear-gradient(180deg,#bfeaff,#6fc8e8); color: #06283a; font-weight: 900; font-size: 24px; padding: 12px 26px; border-radius: 999px; display: flex; align-items: center; gap: 10px; box-shadow: 0 8px 22px rgba(0,0,0,0.4); }
+</style>
+
+
+<noscript><style>
+  #title .diffs, #start-btn { display: none; }
+</style></noscript>
+<style>
+  /* Keep Start in place with or without the navigation script. */
+  #title.overlay { justify-content: safe center; overflow-y: auto; touch-action: pan-y; }
+  #title > * { flex-shrink: 0; }
+  .start-row { display: contents; }
+  .start-row > #start-btn { flex-shrink: 0; min-height: 44px; }
+  #title .diff { color: inherit; font-family: inherit; font-size: inherit; }
+  #title .diff .sub { display: block; }
+  #title .diff:focus-visible { outline: 3px solid currentColor; outline-offset: 3px; }
+  @media (max-height: 760px) {
+    #title { padding: 10px 12px; }
+    #title h1 { font-size: 30px; margin: 4px 0; }
+    #title .blurb { font-size: 16px; line-height: 1.3; margin: 4px 0; }
+    #title .steps { order: 1; gap: 6px; margin: 12px 0 4px; }
+    #title .step { padding: 5px 8px; font-size: 15px; }
+    #title .diffs { margin: 6px 0; gap: 6px; }
+    #title .diff { min-height: 44px; padding: 6px 10px; }
+  }
+  @media (max-height: 450px) {
+    #title .eyebrow { display: none; }
+    #title h1 { font-size: 26px; }
+    #title #start-btn { padding-block: 8px; margin-top: 6px; }
+  }
+</style>
+
+</head>
+<body>
+<div id="wrap"><canvas id="c"></canvas></div>
+
+<div id="hud">
+  <div class="card" id="ord-card"><div class="label">★ IN ORDER</div><div class="val"><span id="hud-ord">0</span>/<span id="hud-total">8</span></div></div>
+  <div class="card" id="move-card"><div class="label">SLIDES</div><div class="val" id="hud-moves">0</div></div>
+</div>
+<div id="btns">
+  <button class="tb" id="hint-btn">💡 HINT</button>
+  <button class="tb" id="restart-btn">⟳ MIX</button>
+  <button class="tb" id="menu-btn">🏠 MENU</button>
+</div>
+<div id="toast"><div class="pill"><span id="toast-text">Solved!</span></div></div>
+
+<div class="overlay" id="title">
+  <div class="eyebrow">THE PEBBLE PATH</div>
+  <h1>PEBBLE SLIDE</h1>
+  <p class="blurb">Slide the numbered pebbles into the empty spot, one at a time, until they all line up in order from 1 to the end.</p>
+  <div class="steps">
+    <div class="step"><span class="ic">👆</span><span>Tap a pebble by the gap</span></div>
+    <div class="step"><span class="ic">🔢</span><span>Put them all in order</span></div>
+  </div>
+  <div class="diffs" role="group" aria-label="Choose a difficulty">
+    <button type="button" class="diff sel" data-mode="gentle" aria-pressed="true">EASY<span class="sub">3 x 3</span></button>
+    <button type="button" class="diff" data-mode="brave" aria-pressed="false">TRICKY<span class="sub">4 x 4</span></button>
+  </div>
+  <noscript><p class="blurb">Turn on JavaScript and reload to slide the numbered pebbles.</p></noscript>
+  <div class="start-row">
+    <button class="big" id="start-btn">▶ START</button>
+  </div>
+
+  
+</div>
+
+<div class="overlay hidden" id="win">
+  <div class="eyebrow" id="win-title">IN ORDER!</div>
+  <div id="win-big">🪨</div>
+  <div id="win-msg"></div>
+  <div id="win-best" style="font-size:18px;font-weight:800;margin:6px 0 2px;opacity:0.9;"></div>
+  <button class="big" id="again-btn">PLAY AGAIN</button>
+  <button class="big alt" id="win-home-btn">🏠 MENU</button>
+</div>
+
+<script>
+// =====================================================================
+// Pebble Slide  (single file, no deps): the 15-puzzle / sliding-tile
+// mechanic. Tap a pebble next to the gap to slide it; order them all.
+// Boards are scrambled from solved by random valid slides (always
+// solvable). An IDA* solver powers the Hint button + the eval. _sp hooks.
+// =====================================================================
+(function () {
+  const canvas = document.getElementById('c'); const ctx = canvas.getContext('2d');
+  const MODES = { gentle: { n: 3, scramble: 40 }, brave: { n: 4, scramble: 28 } };
+  let chosenMode='gentle', N=3, total=8;
+
+  let _seed=43; function srand(){ _seed=(_seed*1664525+1013904223)>>>0; return _seed/4294967296; } function seed(s){ _seed=(s>>>0)||1; }
+
+  // ---- state (tiles: array length N*N, 0 = gap) ---------------------
+  let started=false, won=false, moves=0, tiles=[], blank=0, hintIdx=-1, anim=[];
+  function idx(r,c){ return r*N+c; } function rc(i){ return [(i/N)|0, i%N]; }
+  function solvedArr(){ const a=[]; for(let i=1;i<N*N;i++) a.push(i); a.push(0); return a; }
+  function isWin(){ for(let i=0;i<N*N-1;i++) if(tiles[i]!==i+1) return false; return tiles[N*N-1]===0; }
+  function inOrder(){ let n=0; for(let i=0;i<N*N-1;i++) if(tiles[i]===i+1) n++; return n; }
+
+  function slideAt(i){ // slide tile at index i into the blank if adjacent; returns true if moved
+    if(i===blank) return false; const [r,c]=rc(i), [br,bc]=rc(blank);
+    if(Math.abs(r-br)+Math.abs(c-bc)!==1) return false;
+    tiles[blank]=tiles[i]; tiles[i]=0; blank=i; return true; }
+
+  function scramble(k){ tiles=solvedArr(); blank=N*N-1; let last=-1;
+    for(let s=0;s<k;s++){ const nb=neighbors(blank).filter(x=>x!==last); const pick=nb[(srand()*nb.length)|0]; last=blank; tiles[blank]=tiles[pick]; tiles[pick]=0; blank=pick; }
+    if(isWin()) scramble(k);   // re-scramble if it happened to land solved
+  }
+  function neighbors(i){ const [r,c]=rc(i), out=[]; if(r>0)out.push(idx(r-1,c)); if(r<N-1)out.push(idx(r+1,c)); if(c>0)out.push(idx(r,c-1)); if(c<N-1)out.push(idx(r,c+1)); return out; }
+
+  function reset(mode, sd){ if(mode) chosenMode=mode; const m=MODES[chosenMode]||MODES.gentle; N=m.n; total=N*N-1; if(sd!=null) seed(sd);
+    scramble(m.scramble); moves=0; won=false; hintIdx=-1; anim=[]; updateHud(); }
+
+  function tap(i){ if(!started||won) return false; if(slideAt(i)){ moves++; hintIdx=-1; anim.push({i:blank,t:0}); blip(420,0.04); updateHud(); if(isWin()) onWin(); return true; } return false; }
+
+  // ---- IDA* solver (Manhattan), for hint + eval ---------------------
+  function manhattan(arr){ let h=0; for(let i=0;i<arr.length;i++){ const v=arr[i]; if(v===0) continue; const gi=v-1; h+=Math.abs(((i/N)|0)-((gi/N)|0))+Math.abs((i%N)-(gi%N)); } return h; }
+  function solveFrom(arr0){ const goal=solvedArr().join(','); let bound=manhattan(arr0); const path=[]; let nodes=0;
+    function nbi(i){ const [r,c]=rc(i),o=[]; if(r>0)o.push(i-N); if(r<N-1)o.push(i+N); if(c>0)o.push(i-1); if(c<N-1)o.push(i+1); return o; }
+    function dfs(arr, b, g, prevBlank){ nodes++; if(nodes>3000000) return Infinity; const h=manhattan(arr); const f=g+h; if(f>bound) return f; if(h===0) return -1;
+      let min=Infinity; for(const nb of nbi(b)){ if(nb===prevBlank) continue; const na=arr.slice(); na[b]=na[nb]; na[nb]=0; path.push(nb); const t=dfs(na, nb, g+1, b); if(t===-1) return -1; if(t<min) min=t; path.pop(); } return min; }
+    let b0=arr0.indexOf(0);
+    while(true){ const t=dfs(arr0.slice(), b0, 0, -1); if(t===-1) return path.slice(); if(t===Infinity) return null; bound=t; if(bound>80) return null; }
+  }
+  function solve(){ return solveFrom(tiles.slice()); }   // returns array of tile-indices to tap (the cell the blank moves into)
+  function hint(){ window.KiddoMetrics?.event("hint");  if(!started||won) return; const p=solve(); if(p&&p.length) hintIdx=p[0]; }
+
+  // ---- solvability invariant (inversions + blank row) ---------------
+  function isSolvable(arr){ const a=arr.filter(v=>v!==0); let inv=0; for(let i=0;i<a.length;i++) for(let j=i+1;j<a.length;j++) if(a[i]>a[j]) inv++;
+    if(N%2===1) return inv%2===0; const blankRowFromBottom = N - ((arr.indexOf(0)/N)|0); return (inv + blankRowFromBottom)%2===1; }
+
+  function onWin(){ window.KiddoMetrics?.event("stage-clear");  blip(720,0.08); blip(940,0.09,0.06); setTimeout(()=>finish(), 500); }
+  function finish(){ window.KiddoMetrics?.end("win");  won=true; started=false; document.getElementById('hud').classList.remove('on'); document.getElementById('btns').classList.remove('on');
+    document.getElementById('win-msg').textContent='Solved in '+moves+' slides!';
+    // Persistent fewest-slides per board size.
+    try {
+      const key = 'sp_best_' + chosenMode;
+      const prev = parseInt(localStorage.getItem(key) || '0', 10);
+      const el = document.getElementById('win-best');
+      if (!prev || moves < prev) {
+        localStorage.setItem(key, String(moves));
+        el.innerHTML = prev ? '⭐ NEW BEST! ⭐' : '';
+        el.style.color = '#ffd84d';
+      } else {
+        el.innerHTML = 'Best: ' + prev + ' slides';
+        el.style.color = '';
+      }
+    } catch (e) {}
+    document.getElementById('win').classList.remove('hidden'); }
+
+  let actx=null; function blip(f,d){ try{ if(!actx) actx=new (window.AudioContext||window.webkitAudioContext)(); const t0=actx.currentTime; const o=actx.createOscillator(),g=actx.createGain(); o.type='triangle'; o.frequency.value=f; g.gain.setValueAtTime(0.0001,t0); g.gain.exponentialRampToValueAtTime(0.09,t0+0.01); g.gain.exponentialRampToValueAtTime(0.0001,t0+d); o.connect(g); g.connect(actx.destination); o.start(t0); o.stop(t0+d+0.02);}catch(e){} }
+
+  // ---- layout + drawing ----------------------------------------------
+  let VW=0, VH=0, dpr=1, cell=0, ox=0, oy=0;
+  function layout(){ dpr=Math.min(window.devicePixelRatio||1,2); VW=window.innerWidth; VH=window.innerHeight;
+    canvas.style.width=VW+'px'; canvas.style.height=VH+'px'; canvas.width=Math.floor(VW*dpr); canvas.height=Math.floor(VH*dpr); ctx.setTransform(dpr,0,0,dpr,0,0);
+    cell=Math.floor(Math.min((VW-40)/N, (VH-200)/N, 110)); ox=(VW-cell*N)/2; oy=(VH-cell*N)/2 - 6; }
+  window.addEventListener('resize', layout);
+  function rr(x,y,w,h,r){ r=Math.min(r,w/2,h/2); ctx.beginPath(); ctx.moveTo(x+r,y); ctx.arcTo(x+w,y,x+w,y+h,r); ctx.arcTo(x+w,y+h,x,y+h,r); ctx.arcTo(x,y+h,x,y,r); ctx.arcTo(x,y,x+w,y,r); ctx.closePath(); }
+  function draw(dt){
+    ctx.clearRect(0,0,VW,VH); ctx.fillStyle='#20283a'; ctx.fillRect(0,0,VW,VH);
+    ctx.fillStyle='#161d2c'; rr(ox-6,oy-6,cell*N+12,cell*N+12,14); ctx.fill();
+    for(let i=anim.length-1;i>=0;i--){ anim[i].t+=dt; if(anim[i].t>0.18) anim.splice(i,1); }
+    for(let i=0;i<N*N;i++){ const v=tiles[i]; const [r,c]=rc(i); const x=ox+c*cell, y=oy+r*cell;
+      if(v===0) continue;
+      let sf=1; for(const a of anim) if(a.i===i) sf=1-0.06*Math.sin((a.t/0.18)*Math.PI);
+      const hue = (v/(N*N))*120 + 180; ctx.fillStyle = (i===hintIdx)?'#ffe06a':`hsl(${hue},55%,58%)`;
+      const w=cell-8, h=cell-8; rr(x+4+(cell-8-w*sf)/2, y+4+(cell-8-h*sf)/2, w*sf, h*sf, cell*0.16); ctx.fill();
+      ctx.fillStyle='rgba(255,255,255,0.22)'; rr(x+4, y+4, cell-8, (cell-8)*0.4, cell*0.16); ctx.fill();
+      ctx.fillStyle=(i===hintIdx)?'#3a2e08':'#0d1420'; ctx.font='900 '+(cell*0.4)+'px "Trebuchet MS",sans-serif'; ctx.textAlign='center'; ctx.textBaseline='middle'; ctx.fillText(v, x+cell/2, y+cell/2+2); }
+  }
+
+  // ---- HUD / flow ----------------------------------------------------
+  function updateHud(){ document.getElementById('hud-ord').textContent=inOrder(); document.getElementById('hud-total').textContent=total; document.getElementById('hud-moves').textContent=moves; }
+  function startGame(){ window.KiddoMetrics?.start(chosenMode);  won=false; reset(chosenMode, (Math.random()*1e9)>>>0); started=true; layout();
+    document.getElementById('title').classList.add('hidden'); document.getElementById('win').classList.add('hidden');
+    document.getElementById('hud').classList.add('on'); document.getElementById('btns').classList.add('on'); updateHud(); }
+  function restart(){ reset(chosenMode, (Math.random()*1e9)>>>0); updateHud(); }
+  function goHome(){ window.KiddoMetrics?.leave();  started=false; won=false; document.getElementById('hud').classList.remove('on'); document.getElementById('btns').classList.remove('on'); document.getElementById('win').classList.add('hidden'); document.getElementById('title').classList.remove('hidden'); }
+
+  // ---- input ---------------------------------------------------------
+  function pick(clientX, clientY){ const c=Math.floor((clientX-ox)/cell), r=Math.floor((clientY-oy)/cell); if(r<0||r>=N||c<0||c>=N) return -1; return idx(r,c); }
+  function onTap(clientX, clientY){ if(!started||won) return; const i=pick(clientX,clientY); if(i>=0) tap(i); }
+  canvas.addEventListener('mousedown', e=>onTap(e.clientX,e.clientY));
+  canvas.addEventListener('touchstart', e=>{ e.preventDefault(); const t=e.touches[0]; onTap(t.clientX,t.clientY); }, {passive:false});
+  const difficulties = document.querySelectorAll('#title .diff');
+  difficulties.forEach(button => button.addEventListener('click', () => {
+    chosenMode = button.dataset.mode;
+    difficulties.forEach(choice => {
+      choice.classList.toggle('sel', choice === button);
+      choice.setAttribute('aria-pressed', String(choice === button));
+    });
+  }));
+  document.getElementById('start-btn').addEventListener('click', startGame);
+  document.getElementById('again-btn').addEventListener('click', startGame);
+  document.getElementById('hint-btn').addEventListener('click', hint);
+  document.getElementById('restart-btn').addEventListener('click', restart);
+  document.getElementById('menu-btn').addEventListener('click', goHome);
+  document.getElementById('win-home-btn').addEventListener('click', goHome);
+
+  // ---- main loop -----------------------------------------------------
+  let lastT=0; function tick(now){ const dt=lastT?Math.min((now-lastT)/1000,0.05):0; lastT=now; draw(dt); requestAnimationFrame(tick); }
+  layout(); requestAnimationFrame(tick);
+
+  // ---- debug hooks (headless evals) ---------------------------------
+  window._sp = {
+    get state(){ return { started, won, mode:chosenMode, N, total, moves, inOrder: inOrder(), blank }; },
+    seed, setMode(m){ chosenMode=m; },
+    forceStart(m, sd){ won=false; started=true; reset(m, sd); layout(); document.getElementById('title').classList.add('hidden'); document.getElementById('win').classList.add('hidden'); document.getElementById('hud').classList.add('on'); document.getElementById('btns').classList.add('on'); },
+    tap, slideAt:(r,c)=>slideAt(idx(r,c)), restart, goHome, hint, isWin, solve, isSolvable:()=>isSolvable(tiles),
+    tilesData(){ return tiles.slice(); }, blankIdx(){ return blank; },
+    render(){ draw(0); },
+    sample(){ const sw=32,sh=18; const t=document.createElement('canvas'); t.width=sw; t.height=sh; const tc=t.getContext('2d'); tc.drawImage(canvas,0,0,sw,sh); const d=tc.getImageData(0,0,sw,sh).data; let s=0; for(let i=0;i<d.length;i+=4) s+=0.2126*d[i]+0.7152*d[i+1]+0.0722*d[i+2]; return s/(sw*sh)/255; },
+    winVisible(){ return !document.getElementById('win').classList.contains('hidden'); },
+  };
+})();
+</script>
+
+<script>try{GH.ready()}catch(e){}</script>
+</body>
+</html>

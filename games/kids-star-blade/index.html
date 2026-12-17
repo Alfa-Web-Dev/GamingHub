@@ -1,0 +1,807 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<script src="../_shared/gh.js"></script><script src="../_shared/kidshim.js"></script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Star Blade</title>
+
+<style>
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #05060f;
+    font-family: "Trebuchet MS","Segoe UI",system-ui,sans-serif; color: #fff; user-select: none; -webkit-user-select: none; touch-action: none; }
+  #wrap { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; }
+  canvas { display: block; }
+
+  #hud { position: fixed; top: 14px; left: 14px; right: 14px; z-index: 10; display: none; justify-content: space-between; pointer-events: none; }
+  #hud.on { display: flex; }
+  .card { background: rgba(12,16,40,0.82); border-radius: 16px; padding: 10px 18px; font-weight: 800; line-height: 1.2; box-shadow: 0 4px 14px rgba(0,0,0,0.35); }
+  .card .label { font-size: 11px; letter-spacing: 1.5px; opacity: 0.8; }
+  .card .val { font-size: 26px; }
+  #score-card .val { color: #8be9ff; }
+  #wave-card { text-align: right; }
+  #wave-card .val { color: #ffd166; }
+  #shields { font-size: 24px; letter-spacing: 2px; }
+
+  #snd-btn { position: fixed; top: 14px; left: 50%; transform: translateX(-50%); z-index: 21; display: none; height: 40px; width: 40px; border-radius: 12px; border: 2px solid rgba(255,255,255,0.3); background: rgba(12,16,40,0.8); color: #fff; font-size: 18px; cursor: pointer; }
+  #snd-btn.on { display: block; }
+  #home-btn { position: fixed; bottom: 14px; left: 50%; transform: translateX(-50%); z-index: 20; display: none; height: 38px; padding: 0 18px; border-radius: 12px; line-height: 34px; border: 2px solid rgba(255,255,255,0.3); background: rgba(12,16,40,0.8); color: #fff; font-size: 15px; font-weight: 800; cursor: pointer; }
+  #home-btn.on { display: block; }
+
+  .overlay { position: fixed; inset: 0; z-index: 30; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 24px; background: radial-gradient(120% 90% at 50% 20%, rgba(20,26,64,0.94), rgba(4,6,18,0.98)); overflow-y: auto; }
+  .pick-label { letter-spacing: 3px; font-weight: 800; color: rgba(255,255,255,0.75); font-size: 12px; margin: 16px 0 8px; }
+  .chars { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; }
+  .charbtn { background: rgba(18,24,58,0.6); border: 2px solid rgba(255,255,255,0.16); border-radius: 16px; padding: 8px 8px 6px; cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 2px; width: 96px; }
+  .charbtn canvas { width: 66px; height: 78px; }
+  .charbtn .cname { font-size: 12px; font-weight: 800; opacity: 0.92; }
+  .charbtn.sel { border-color: #8be9ff; box-shadow: 0 0 16px rgba(139,233,255,0.55); background: rgba(30,40,80,0.7); }
+  .overlay.hidden { display: none; }
+  .eyebrow { letter-spacing: 4px; font-weight: 800; color: #8be9ff; font-size: 14px; }
+  h1 { font-size: clamp(40px,9vw,84px); margin: 6px 0; font-weight: 900; letter-spacing: 2px; background: linear-gradient(90deg,#8be9ff,#c4b5fd,#8be9ff); -webkit-background-clip: text; background-clip: text; color: transparent; text-shadow: 0 0 26px rgba(139,233,255,0.25); }
+  .blurb { max-width: 540px; font-size: 18px; line-height: 1.5; opacity: 0.92; }
+  .steps { display: flex; gap: 14px; margin: 18px 0 4px; flex-wrap: wrap; justify-content: center; }
+  .step { background: rgba(18,24,58,0.7); border-radius: 18px; padding: 12px 18px; display: flex; align-items: center; gap: 10px; font-size: 17px; font-weight: 800; }
+  .step .ic { font-size: 30px; }
+  .diffs { display: flex; gap: 12px; margin: 16px 0 4px; flex-wrap: wrap; justify-content: center; }
+  .diff { background: rgba(18,24,58,0.6); border: 2px solid rgba(255,255,255,0.18); border-radius: 16px; padding: 12px 22px; font-weight: 800; cursor: pointer; }
+  button.diff { font-family: inherit; font-size: inherit; color: inherit; min-height: 44px; }
+  .diff .sub { display: block; font-size: 11px; opacity: 0.7; font-weight: 600; }
+  .diff.sel { border-color: #8be9ff; box-shadow: 0 0 16px rgba(139,233,255,0.6); }
+  button.big { margin-top: 18px; padding: 15px 44px; border: none; border-radius: 999px; background: linear-gradient(180deg,#8be9ff,#3aa6c9); color: #04202b; font-size: 23px; font-weight: 900; letter-spacing: 1px; cursor: pointer; box-shadow: 0 6px 0 #1f6f8b; }
+  button.big:active { transform: translateY(4px); box-shadow: 0 2px 0 #1f6f8b; }
+  button.big.alt { background: linear-gradient(180deg,#c4b5fd,#7c3aed); box-shadow: 0 6px 0 #5b21b6; margin-top: 12px; color:#fff; }
+  #end-big { font-size: 60px; margin: 4px 0; }
+  #end-msg { font-size: 21px; font-weight: 800; }
+  #end-best { font-size: 18px; font-weight: 800; margin: 6px 0 2px; opacity: 0.9; }
+
+  #toast { position: fixed; left: 0; right: 0; top: 20%; z-index: 25; display: flex; justify-content: center; opacity: 0; transition: opacity 0.35s; pointer-events: none; }
+  #toast.show { opacity: 1; }
+  #toast .pill { background: linear-gradient(180deg,#cffafe,#8be9ff); color: #04202b; font-weight: 900; font-size: 22px; padding: 12px 24px; border-radius: 999px; display: flex; align-items: center; gap: 10px; box-shadow: 0 8px 22px rgba(0,0,0,0.45); }
+  #toast .pill .ic { font-size: 30px; }
+</style>
+
+
+<noscript><style>#start-btn, #title .diffs, #title .pick-label, #char-row { display: none; }</style></noscript>
+<style>
+  /* Keep Start in place when navigation arrives after the first paint. */
+  .start-row { display: contents; }
+  .start-row > #start-btn { flex-shrink: 0; min-height: 44px; }
+  #title.overlay { justify-content: safe center; overflow-y: auto; touch-action: pan-y; }
+  #title > * { flex-shrink: 0; }
+  @media (max-height: 760px), (max-width: 490px) {
+    #title { padding: 10px 12px; }
+    #title h1 { font-size: 30px; margin: 4px 0; }
+    #title .blurb { font-size: 16px; line-height: 1.3; margin: 4px 0; }
+    #title .steps { order: 1; gap: 6px; margin: 12px 0 4px; }
+    #title .step { padding: 5px 8px; font-size: 15px; }
+    #title .diffs { margin: 6px 0; gap: 6px; }
+    #title .diff { min-height: 44px; padding: 6px 10px; }
+  }
+  @media (max-height: 450px) {
+    #title .eyebrow { display: none; }
+    #title h1 { font-size: 26px; }
+    #title #start-btn { padding-block: 8px; margin-top: 6px; }
+  }
+  #title .charbtn { font-family: inherit; }
+  #title button:focus-visible { outline: 3px solid white; outline-offset: 2px; }
+  @media (max-width: 490px), (max-height: 550px) {
+    #title .pick-label { margin: 4px 0; }
+    #title .chars { width: min(100%, 380px); gap: 4px; flex-wrap: nowrap; }
+    #title .charbtn { flex: 1; min-width: 0; padding: 4px 1px; }
+    #title .charbtn canvas { width: 44px; height: 52px; }
+  }
+  @media (max-height: 420px) {
+    #title .blurb { order: 1; margin-top: 12px; }
+  }
+</style>
+
+</head>
+<body>
+<div id="wrap"><canvas id="c"></canvas></div>
+
+<div id="hud">
+  <div class="card" id="score-card"><div class="label">★ DROIDS</div><div class="val"><span id="hud-score">0</span></div></div>
+  <div class="card" id="wave-card"><div class="label">WAVE</div><div class="val"><span id="hud-wave">1</span>/3</div><div id="shields">🛡️🛡️🛡️</div></div>
+</div>
+<button id="snd-btn">🔊</button>
+<button id="home-btn">🏠 MENU</button>
+<div id="toast"><div class="pill"><span class="ic">⚔️</span><span id="toast-text">Guard!</span></div></div>
+
+<div class="overlay" id="title">
+  <div class="eyebrow">SPACE KNIGHT DUEL</div>
+  <h1>STAR BLADE</h1>
+  <p class="blurb">The battle droids are firing! Move your glowing blade to catch each laser bolt and bounce it right back at them. Clear every droid to win.</p>
+  <noscript><p data-nosnippet>Turn on JavaScript and reload to play Star Blade. You can still browse the games below.</p></noscript>
+  <div class="steps">
+    <div class="step"><span class="ic">👉</span><span>move the blade</span></div>
+    <div class="step"><span class="ic">⚔️</span><span>block the laser</span></div>
+    <div class="step"><span class="ic">🤖</span><span>zap the droid</span></div>
+  </div>
+  <div class="pick-label">CHOOSE YOUR HERO</div>
+  <div class="chars" id="char-row" role="group" aria-label="Choose your hero"></div>
+  <div class="diffs" role="group" aria-label="Choose a difficulty">
+    <button type="button" class="diff sel" data-mode="cadet" aria-pressed="true">CADET<span class="sub">slower, 5 shields</span></button>
+    <button type="button" class="diff" data-mode="knight" aria-pressed="false">KNIGHT<span class="sub">faster, 4 shields</span></button>
+  </div>
+  <div class="start-row">
+    <button class="big" id="start-btn">▶ START</button>
+  </div>
+
+  
+</div>
+
+<div class="overlay hidden" id="end">
+  <div class="eyebrow" id="end-title">VICTORY!</div>
+  <div id="end-big">🏆</div>
+  <div id="end-msg"></div>
+  <div id="end-best"></div>
+  <button class="big" id="again-btn">PLAY AGAIN</button>
+  <button class="big alt" id="end-home-btn">🏠 MENU</button>
+</div>
+
+<script>
+// =====================================================================
+// Star Blade (single file, no deps): a space-knight "deflect" arcade
+// game. Battle droids ring the knight and fire laser bolts at the core.
+// The player sweeps a glowing blade (points toward pointer/finger). When
+// a bolt crosses the guard ring within the blade's arc it is deflected
+// and, with aim-assist, sent back into the nearest droid. Undeflected
+// bolts that reach the core cost a shield. Clear all droids across the
+// waves to win; lose every shield and it is over.
+//
+// Built evaluable from line one: window._sb exposes state/step/forceStart/
+// sample/setPointer plus an ideal auto-guard controller (see bottom).
+// Deterministic via a seeded RNG so headless runs reproduce.
+// =====================================================================
+(function(){
+  "use strict";
+  const canvas = document.getElementById('c');
+  const ctx = canvas.getContext('2d');
+
+  // ---- responsive canvas ----
+  let W = 0, H = 0, DPR = 1, unit = 700;
+  function resize(){
+    DPR = Math.min(2, window.devicePixelRatio || 1);
+    W = window.innerWidth; H = window.innerHeight;
+    canvas.width = Math.round(W * DPR); canvas.height = Math.round(H * DPR);
+    canvas.style.width = W + 'px'; canvas.style.height = H + 'px';
+    ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+    unit = Math.min(W, H);
+    geo();
+  }
+  // geometry derived from unit + knight position
+  const K = { x: 0, y: 0 };
+  let coreR = 52, guardR = 168, bladeLen = 196, droidR = 32, boltR = 10;
+  function geo(){
+    K.x = W / 2; K.y = H * 0.60;
+    coreR = unit * 0.072;
+    guardR = unit * 0.235;
+    bladeLen = unit * 0.28;
+    droidR = unit * 0.045;
+    boltR = unit * 0.015;
+  }
+
+  // ---- seeded RNG (mulberry32) ----
+  let rngState = 0x9e3779b9;
+  function seed(s){ rngState = (s >>> 0) || 1; }
+  function rnd(){
+    rngState |= 0; rngState = (rngState + 0x6D2B79F5) | 0;
+    let t = Math.imul(rngState ^ (rngState >>> 15), 1 | rngState);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  }
+  const rr = (a, b) => a + (b - a) * rnd();
+
+  // ---- modes ----
+  // speeds are fractions of `unit` per second; converted at spawn time.
+  const MODES = {
+    cadet:  { shields: 5, guardArc: 0.60, enemySpeed: 0.24, deflectSpeed: 0.70, assist: 0.90, fireBase: 1.9, fireJit: 1.0, simCap: 2, waves: [4, 5, 6] },
+    knight: { shields: 4, guardArc: 0.50, enemySpeed: 0.30, deflectSpeed: 0.85, assist: 0.66, fireBase: 1.4, fireJit: 0.7, simCap: 2, waves: [5, 6, 7] },
+  };
+
+  // ---- playable minifigures (original heroes, LEGO-style) ----
+  // head: 'helmet' | 'hair' | 'hood'. Colors are the brick palette.
+  const CHARACTERS = [
+    { id: 'darklord', name: 'Dark Lord', blade: '#ff4d5e', head: 'helmet',
+      skin: '#2a2d36', helmet: '#15171d', torso: '#1b1e26', belt: '#0c0e14', legs: '#101218', cape: '#0a0b10', accent: '#7fd4ff' },
+    { id: 'younghero', name: 'Young Hero', blade: '#8be9ff', head: 'hair',
+      skin: '#f2c48d', hair: '#e6c25e', torso: '#cf9f5f', belt: '#6b4a26', legs: '#3a3f4b', cape: null, accent: '#7a5a34' },
+    { id: 'mentor', name: 'Elder Mentor', blade: '#8be9ff', head: 'hood',
+      skin: '#e6b085', hair: '#d8d8d8', beard: '#e2e2e2', torso: '#c8b691', belt: '#7a6a4c', legs: '#8a7a5c', cape: '#b7a884', accent: '#6a5a3c' },
+    { id: 'pilot', name: 'Scout Pilot', blade: '#6bff9e', head: 'hair',
+      skin: '#f2c48d', hair: '#5a3a1e', torso: '#ececed', vest: '#23262d', belt: '#23262d', legs: '#39496b', cape: null, accent: '#c23b3b' },
+  ];
+  let selectedChar = CHARACTERS[0];
+
+  // ---- state ----
+  let mode = 'cadet';
+  let started = false, over = false, won = false;
+  let wave = 1, waveCount = 3;
+  let shields = 5, score = 0, combo = 0;
+  let bladeAngle = -Math.PI / 2;      // blade points up until pointer moves
+  const pointer = { active: false, x: 0, y: 0 };
+  let droids = [], bolts = [], parts = [], stars = [], rings = [];
+  let shake = 0, bladeFlash = 0, coreFlash = 0, waveBanner = 0;
+  let spawnLock = 0;                  // brief pause between waves
+  let nextWaveTimer = 0;              // >0 while waiting to spawn the next wave
+
+  const trail = [];                   // recent blade angles for the sweep trail
+
+  // ---- audio (WebAudio, optional, off until a gesture) ----
+  let AC = null, soundOn = false;
+  function audio(){ if (!AC){ try { AC = new (window.AudioContext || window.webkitAudioContext)(); } catch(e){} } return AC; }
+  function beep(freq, dur, type, vol, slideTo){
+    if (!soundOn) return; const ac = audio(); if (!ac) return;
+    const t = ac.currentTime; const o = ac.createOscillator(), g = ac.createGain();
+    o.type = type || 'sine'; o.frequency.setValueAtTime(freq, t);
+    if (slideTo) o.frequency.exponentialRampToValueAtTime(slideTo, t + dur);
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol || 0.14, t + 0.01);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    o.connect(g); g.connect(ac.destination); o.start(t); o.stop(t + dur + 0.02);
+  }
+  function noise(dur, vol){
+    if (!soundOn) return; const ac = audio(); if (!ac) return;
+    const t = ac.currentTime; const n = Math.floor(ac.sampleRate * dur);
+    const buf = ac.createBuffer(1, n, ac.sampleRate); const d = buf.getChannelData(0);
+    for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / n);
+    const src = ac.createBufferSource(); src.buffer = buf;
+    const g = ac.createGain(); g.gain.setValueAtTime(vol || 0.2, t); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    const f = ac.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 900;
+    src.connect(f); f.connect(g); g.connect(ac.destination); src.start(t);
+  }
+  const sDeflect = () => beep(660, 0.10, 'square', 0.10, 1320);
+  const sBoom    = () => { noise(0.22, 0.22); beep(180, 0.18, 'sawtooth', 0.10, 70); };
+  const sHit     = () => beep(150, 0.22, 'triangle', 0.16, 60);
+  const sWin     = () => { beep(523, 0.14, 'square', 0.12); setTimeout(() => beep(784, 0.22, 'square', 0.12), 130); };
+
+  // ---- angle helpers ----
+  function angDiff(a, b){ let d = a - b; while (d > Math.PI) d -= 2 * Math.PI; while (d < -Math.PI) d += 2 * Math.PI; return d; }
+  function lerpAngle(a, b, t){ return a + angDiff(b, a) * t; }
+
+  // ---- starfield ----
+  function makeStars(){
+    stars = [];
+    const n = Math.round((W * H) / 9000);
+    for (let i = 0; i < n; i++) stars.push({ x: rnd() * W, y: rnd() * H, r: rr(0.4, 1.7), tw: rr(0, 6.28), sp: rr(0.3, 1.1) });
+  }
+
+  // ---- wave / droid spawning ----
+  function spawnWave(){
+    const cfg = MODES[mode];
+    const count = cfg.waves[Math.min(wave - 1, cfg.waves.length - 1)];
+    droids = [];
+    // ring the knight across the upper arc so bolts come from many bearings
+    const spread = Math.PI * 1.35;           // total arc width
+    const start = -Math.PI / 2 - spread / 2; // centered on straight-up
+    const dist = unit * 0.40;
+    for (let i = 0; i < count; i++){
+      const a = start + spread * (count === 1 ? 0.5 : i / (count - 1));
+      const jitter = rr(-0.06, 0.06);
+      droids.push({
+        x: K.x + Math.cos(a + jitter) * dist,
+        y: K.y + Math.sin(a + jitter) * dist * 0.78,
+        baseX: 0, baseY: 0, bob: rr(0, 6.28),
+        alive: true, hurt: 0, spawn: 0,
+        fire: rr(0.6, cfg.fireBase + cfg.fireJit),
+        eye: rr(0, 6.28),
+      });
+    }
+    for (const d of droids){ d.baseX = d.x; d.baseY = d.y; }
+    waveBanner = 1.6;
+  }
+
+  function startGame(){ window.KiddoMetrics?.start(mode);
+    const cfg = MODES[mode];
+    started = true; over = false; won = false;
+    wave = 1; waveCount = 3; score = 0; combo = 0; shields = cfg.shields;
+    bolts = []; parts = []; rings = []; shake = 0; bladeFlash = 0; coreFlash = 0; spawnLock = 0.5; nextWaveTimer = 0;
+    bladeAngle = -Math.PI / 2;
+    makeStars();
+    spawnWave();
+    document.getElementById('title').classList.add('hidden');
+    document.getElementById('end').classList.add('hidden');
+    document.getElementById('hud').classList.add('on');
+    document.getElementById('home-btn').classList.add('on');
+    document.getElementById('snd-btn').classList.add('on');
+    syncHud();
+    toast('⚔️', 'Guard!');
+  }
+
+  // ---- combat ----
+  function fireBolt(d){
+    const cfg = MODES[mode];
+    const ang = Math.atan2(K.y - d.y, K.x - d.x);
+    const sp = unit * cfg.enemySpeed;
+    bolts.push({ x: d.x, y: d.y, vx: Math.cos(ang) * sp, vy: Math.sin(ang) * sp, deflected: false, life: 0 });
+  }
+
+  function nearestDroid(x, y){
+    let best = null, bd = 1e9;
+    for (const d of droids){ if (!d.alive) continue; const dd = (d.x - x) ** 2 + (d.y - y) ** 2; if (dd < bd){ bd = dd; best = d; } }
+    return best;
+  }
+
+  function deflect(b){
+    const cfg = MODES[mode];
+    b.deflected = true; b.life = 0;
+    const outward = Math.atan2(b.y - K.y, b.x - K.x);
+    const t = nearestDroid(b.x, b.y);
+    let ang = outward;
+    if (t){ const toT = Math.atan2(t.y - b.y, t.x - b.x); ang = lerpAngle(outward, toT, cfg.assist); }
+    const sp = unit * cfg.deflectSpeed;
+    b.vx = Math.cos(ang) * sp; b.vy = Math.sin(ang) * sp;
+    bladeFlash = 1; combo++;
+    rings.push({ x: b.x, y: b.y, r: boltR, max: coreR * 1.4, life: 1, col: selectedChar.blade });
+    for (let i = 0; i < 6; i++){ const a = rnd() * 6.28, s = rr(0.05, 0.18) * unit; parts.push({ x: b.x, y: b.y, vx: Math.cos(a) * s, vy: Math.sin(a) * s, life: 1, ttl: rr(0.2, 0.4), col: '#cffafe', r: boltR * 0.4 }); }
+    sDeflect();
+  }
+
+  function killDroid(d, bx, by){
+    d.alive = false; score++; window.KiddoMetrics?.progress?.();
+    coreFlash = Math.max(coreFlash, 0); shake = Math.max(shake, unit * 0.006);
+    rings.push({ x: d.x, y: d.y, r: droidR, max: droidR * 2.6, life: 1, col: '#ffd166' });
+    for (let i = 0; i < 16; i++){ const a = rnd() * 6.28, s = rr(0.08, 0.34) * unit; parts.push({ x: d.x, y: d.y, vx: Math.cos(a) * s, vy: Math.sin(a) * s, life: 1, ttl: rr(0.35, 0.7), col: i % 2 ? '#ffd166' : '#ff8a5b', r: rr(0.2, 0.5) * droidR * 0.5 }); }
+    sBoom();
+    syncHud();
+    if (droids.every(x => !x.alive)) advanceWave();
+  }
+
+  function hitPlayer(b, idx){
+    bolts.splice(idx, 1);
+    window.KiddoMetrics?.setback?.("hazard"); shields--; combo = 0; coreFlash = 1; shake = unit * 0.02;
+    for (let i = 0; i < 14; i++){ const a = rnd() * 6.28, s = rr(0.1, 0.4) * unit; parts.push({ x: K.x, y: K.y, vx: Math.cos(a) * s, vy: Math.sin(a) * s, life: 1, ttl: rr(0.3, 0.6), col: '#ff5b6e', r: rr(0.2, 0.5) * droidR * 0.5 }); }
+    sHit(); syncHud();
+    if (shields <= 0) endGame(false);
+  }
+
+  function advanceWave(){
+    if (wave >= waveCount){ endGame(true); return; }
+    wave++; spawnLock = 1.1; nextWaveTimer = 0.7;
+    toast('🚀', 'Wave ' + wave + '!');
+    syncHud();
+  }
+
+  function endGame(win){ window.KiddoMetrics?.end(win ? "win" : "loss");
+    over = true; won = win; started = false;
+    document.getElementById('hud').classList.remove('on');
+    document.getElementById('home-btn').classList.remove('on');
+    document.getElementById('snd-btn').classList.remove('on');
+    const best = saveBest(score);
+    const et = document.getElementById('end-title'), eb = document.getElementById('end-big'), em = document.getElementById('end-msg'), ebs = document.getElementById('end-best');
+    if (win){ et.textContent = 'VICTORY!'; eb.textContent = '🏆'; em.textContent = 'You cleared every droid!'; sWin(); }
+    else { et.textContent = 'SHIELDS DOWN'; eb.textContent = '🛡️'; em.textContent = 'You zapped ' + score + ' droid' + (score === 1 ? '' : 's') + '.'; }
+    ebs.textContent = 'Best: ' + best + ' droids';
+    document.getElementById('end').classList.remove('hidden');
+  }
+
+  function saveBest(s){
+    let best = 0; try { best = parseInt(localStorage.getItem('starblade_best') || '0', 10) || 0; } catch(e){}
+    if (s > best){ best = s; try { localStorage.setItem('starblade_best', String(best)); } catch(e){} }
+    return best;
+  }
+
+  // ---- update ----
+  function update(dt){
+    if (dt > 0.05) dt = 0.05;             // clamp big frame gaps
+    // starfield twinkle drift (also runs on menu for ambiance)
+    for (const s of stars){ s.tw += dt * s.sp; }
+    if (!started || over){ decay(dt); return; }
+
+    if (spawnLock > 0) spawnLock -= dt;
+    if (waveBanner > 0) waveBanner -= dt;
+    if (nextWaveTimer > 0){ nextWaveTimer -= dt; if (nextWaveTimer <= 0){ nextWaveTimer = 0; if (started && !over) spawnWave(); } }
+
+    // blade follows pointer
+    if (pointer.active){ bladeAngle = Math.atan2(pointer.y - K.y, pointer.x - K.x); }
+    trail.unshift(bladeAngle); if (trail.length > 7) trail.pop();
+
+    const cfg = MODES[mode];
+
+    // droids bob + fire
+    let activeEnemy = 0; for (const b of bolts) if (!b.deflected) activeEnemy++;
+    for (const d of droids){
+      if (!d.alive) continue;
+      if (d.spawn < 1) d.spawn = Math.min(1, d.spawn + dt * 2.5);
+      d.bob += dt; d.eye += dt * 2;
+      d.x = d.baseX + Math.cos(d.bob) * unit * 0.012;
+      d.y = d.baseY + Math.sin(d.bob * 1.3) * unit * 0.010;
+      if (d.hurt > 0) d.hurt -= dt;
+      if (spawnLock <= 0 && d.spawn >= 1){
+        d.fire -= dt;
+        if (d.fire <= 0){
+          if (activeEnemy < cfg.simCap){ fireBolt(d); activeEnemy++; d.fire = cfg.fireBase + rr(0, cfg.fireJit); }
+          else { d.fire = 0.25; }         // retry soon while capped
+        }
+      }
+    }
+
+    // bolts
+    for (let i = bolts.length - 1; i >= 0; i--){
+      const b = bolts[i];
+      b.x += b.vx * dt; b.y += b.vy * dt; b.life += dt;
+      const dx = b.x - K.x, dy = b.y - K.y, dist = Math.hypot(dx, dy);
+      if (!b.deflected){
+        if (dist <= guardR){
+          const bearing = Math.atan2(dy, dx);
+          if (Math.abs(angDiff(bearing, bladeAngle)) <= cfg.guardArc){ deflect(b); continue; }
+          if (dist <= coreR + boltR){ hitPlayer(b, i); continue; }
+        }
+        // off screen safety
+        if (b.x < -60 || b.x > W + 60 || b.y < -60 || b.y > H + 60) bolts.splice(i, 1);
+      } else {
+        // deflected: hit droids, else fly off
+        let hit = false;
+        for (const d of droids){ if (!d.alive) continue; if ((d.x - b.x) ** 2 + (d.y - b.y) ** 2 <= (droidR + boltR) ** 2){ killDroid(d); bolts.splice(i, 1); hit = true; break; } }
+        if (hit) continue;
+        if (b.x < -60 || b.x > W + 60 || b.y < -80 || b.y > H + 60) bolts.splice(i, 1);
+      }
+    }
+    decay(dt);
+  }
+
+  function decay(dt){
+    for (let i = parts.length - 1; i >= 0; i--){ const p = parts[i]; p.x += p.vx * dt; p.y += p.vy * dt; p.vx *= 0.92; p.vy *= 0.92; p.life -= dt / p.ttl; if (p.life <= 0) parts.splice(i, 1); }
+    for (let i = rings.length - 1; i >= 0; i--){ const r = rings[i]; r.r += (r.max - r.r) * Math.min(1, dt * 10); r.life -= dt * 3; if (r.life <= 0) rings.splice(i, 1); }
+    if (shake > 0) shake = Math.max(0, shake - dt * unit * 0.14);
+    if (bladeFlash > 0) bladeFlash = Math.max(0, bladeFlash - dt * 4);
+    if (coreFlash > 0) coreFlash = Math.max(0, coreFlash - dt * 3);
+  }
+
+  // ---- render ----
+  function draw(){
+    ctx.save();
+    let ox = 0, oy = 0;
+    if (shake > 0){ ox = (rnd() * 2 - 1) * shake; oy = (rnd() * 2 - 1) * shake; ctx.translate(ox, oy); }
+
+    // space background
+    const g = ctx.createRadialGradient(K.x, K.y, unit * 0.05, K.x, K.y, unit * 0.9);
+    g.addColorStop(0, '#111a3e'); g.addColorStop(1, '#05060f');
+    ctx.fillStyle = g; ctx.fillRect(-40, -40, W + 80, H + 80);
+
+    // stars
+    for (const s of stars){ const tw = 0.5 + 0.5 * Math.sin(s.tw); ctx.globalAlpha = 0.35 + 0.55 * tw; ctx.fillStyle = '#cfe3ff'; ctx.beginPath(); ctx.arc(s.x, s.y, s.r, 0, 6.28); ctx.fill(); }
+    ctx.globalAlpha = 1;
+
+    // guard ring hint
+    ctx.strokeStyle = 'rgba(139,233,255,0.14)'; ctx.lineWidth = Math.max(1, unit * 0.004);
+    ctx.beginPath(); ctx.arc(K.x, K.y, guardR, 0, 6.28); ctx.stroke();
+
+    // rings (fx)
+    for (const r of rings){ ctx.globalAlpha = Math.max(0, r.life); ctx.strokeStyle = r.col; ctx.lineWidth = Math.max(1.5, unit * 0.006); ctx.beginPath(); ctx.arc(r.x, r.y, r.r, 0, 6.28); ctx.stroke(); }
+    ctx.globalAlpha = 1;
+
+    // droids
+    for (const d of droids){ if (!d.alive) continue; drawDroid(d); }
+
+    // bolts
+    for (const b of bolts) drawBolt(b);
+
+    // particles
+    for (const p of parts){ ctx.globalAlpha = Math.max(0, p.life); ctx.fillStyle = p.col; ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, 6.28); ctx.fill(); }
+    ctx.globalAlpha = 1;
+
+    // knight + blade
+    drawKnight();
+
+    ctx.restore();
+  }
+
+  function drawDroid(d){
+    const s = d.spawn;
+    ctx.save(); ctx.translate(d.x, d.y); ctx.scale(s, s);
+    // hover glow
+    ctx.globalAlpha = 0.5; ctx.fillStyle = 'rgba(255,120,90,0.25)'; ctx.beginPath(); ctx.ellipse(0, droidR * 0.7, droidR * 1.1, droidR * 0.4, 0, 0, 6.28); ctx.fill(); ctx.globalAlpha = 1;
+    // body
+    const bg = ctx.createLinearGradient(0, -droidR, 0, droidR); bg.addColorStop(0, '#c3cbe0'); bg.addColorStop(1, '#6b7391');
+    ctx.fillStyle = bg; ctx.beginPath(); ctx.arc(0, 0, droidR, 0, 6.28); ctx.fill();
+    ctx.strokeStyle = '#3a4258'; ctx.lineWidth = droidR * 0.12; ctx.stroke();
+    // panel line
+    ctx.strokeStyle = 'rgba(40,46,70,0.6)'; ctx.lineWidth = droidR * 0.08; ctx.beginPath(); ctx.arc(0, 0, droidR * 0.62, -0.6, 3.7); ctx.stroke();
+    // red eye
+    const eg = 0.6 + 0.4 * Math.sin(d.eye);
+    ctx.shadowColor = '#ff4d4d'; ctx.shadowBlur = droidR * 0.9 * eg;
+    ctx.fillStyle = '#ff5b5b'; ctx.beginPath(); ctx.arc(0, -droidR * 0.05, droidR * 0.26, 0, 6.28); ctx.fill();
+    ctx.shadowBlur = 0;
+    ctx.fillStyle = '#fff'; ctx.globalAlpha = 0.85; ctx.beginPath(); ctx.arc(-droidR * 0.08, -droidR * 0.12, droidR * 0.08, 0, 6.28); ctx.fill(); ctx.globalAlpha = 1;
+    ctx.restore();
+  }
+
+  function drawBolt(b){
+    const len = b.deflected ? boltR * 3.4 : boltR * 3.0;
+    const sp = Math.hypot(b.vx, b.vy) || 1; const ux = b.vx / sp, uy = b.vy / sp;
+    const col = b.deflected ? '#8be9ff' : '#ff5b6e';
+    ctx.save();
+    ctx.shadowColor = col; ctx.shadowBlur = boltR * 2.2;
+    ctx.strokeStyle = col; ctx.lineWidth = boltR * 1.5; ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(b.x - ux * len, b.y - uy * len); ctx.lineTo(b.x + ux * len * 0.4, b.y + uy * len * 0.4); ctx.stroke();
+    ctx.shadowBlur = 0; ctx.strokeStyle = '#fff'; ctx.lineWidth = boltR * 0.6;
+    ctx.beginPath(); ctx.moveTo(b.x - ux * len * 0.6, b.y - uy * len * 0.6); ctx.lineTo(b.x + ux * len * 0.35, b.y + uy * len * 0.35); ctx.stroke();
+    ctx.restore();
+  }
+
+  // rounded-rect path helper on any context (local coords)
+  function rrect(c, x, y, w, h, r){
+    r = Math.min(r, w / 2, h / 2);
+    c.beginPath();
+    c.moveTo(x + r, y);
+    c.arcTo(x + w, y, x + w, y + h, r);
+    c.arcTo(x + w, y + h, x, y + h, r);
+    c.arcTo(x, y + h, x, y, r);
+    c.arcTo(x, y, x + w, y, r);
+    c.closePath();
+  }
+
+  // Draw a LEGO-style minifigure on context c. (cx,cy) is the chest center
+  // (= blade pivot); s is pixels per body-unit; ch is a CHARACTERS entry.
+  function drawMinifig(c, cx, cy, s, ch){
+    c.save();
+    c.translate(cx, cy);
+    c.scale(s, s);
+    c.lineJoin = 'round';
+    const shade = 'rgba(0,0,0,0.20)';
+
+    if (ch.cape){                                            // cape (behind all)
+      c.fillStyle = ch.cape;
+      c.beginPath();
+      c.moveTo(-0.4, -0.42); c.lineTo(0.4, -0.42);
+      c.quadraticCurveTo(0.64, 0.6, 0.52, 1.55);
+      c.lineTo(-0.52, 1.55);
+      c.quadraticCurveTo(-0.64, 0.6, -0.4, -0.42);
+      c.closePath(); c.fill();
+    }
+
+    c.fillStyle = ch.legs;                                   // hips + legs
+    rrect(c, -0.47, 0.44, 0.94, 0.24, 0.05); c.fill();
+    rrect(c, -0.47, 0.66, 0.43, 0.72, 0.07); c.fill();
+    rrect(c, 0.04, 0.66, 0.43, 0.72, 0.07); c.fill();
+    c.fillStyle = shade;
+    rrect(c, -0.47, 1.22, 0.43, 0.16, 0.06); c.fill();
+    rrect(c, 0.04, 1.22, 0.43, 0.16, 0.06); c.fill();
+
+    c.strokeStyle = ch.torso; c.lineCap = 'round'; c.lineWidth = 0.25;   // arms
+    c.beginPath(); c.moveTo(-0.34, -0.32); c.quadraticCurveTo(-0.62, -0.02, -0.42, 0.22); c.stroke();
+    c.beginPath(); c.moveTo(0.34, -0.32); c.quadraticCurveTo(0.62, -0.02, 0.42, 0.22); c.stroke();
+    c.fillStyle = ch.skin;                                   // hands
+    c.beginPath(); c.arc(-0.42, 0.26, 0.11, 0, 6.28); c.fill();
+    c.beginPath(); c.arc(0.42, 0.26, 0.11, 0, 6.28); c.fill();
+
+    c.fillStyle = ch.torso;                                  // torso (trapezoid)
+    c.beginPath();
+    c.moveTo(-0.37, -0.46); c.lineTo(0.37, -0.46);
+    c.lineTo(0.5, 0.46); c.lineTo(-0.5, 0.46); c.closePath(); c.fill();
+    if (ch.vest){                                            // open vest overlay
+      c.fillStyle = ch.vest;
+      c.beginPath(); c.moveTo(-0.37, -0.46); c.lineTo(-0.08, -0.46); c.lineTo(-0.17, 0.46); c.lineTo(-0.5, 0.46); c.closePath(); c.fill();
+      c.beginPath(); c.moveTo(0.37, -0.46); c.lineTo(0.08, -0.46); c.lineTo(0.17, 0.46); c.lineTo(0.5, 0.46); c.closePath(); c.fill();
+    }
+    c.fillStyle = ch.belt || shade;                          // belt
+    rrect(c, -0.5, 0.32, 1.0, 0.14, 0.03); c.fill();
+    if (ch.head === 'helmet'){                               // chest control box
+      c.fillStyle = '#0c0e14'; rrect(c, -0.17, -0.3, 0.34, 0.26, 0.03); c.fill();
+      c.fillStyle = ch.accent; c.fillRect(-0.12, -0.25, 0.07, 0.05); c.fillRect(0.05, -0.25, 0.07, 0.05);
+      c.fillStyle = '#ff4d5e'; c.fillRect(-0.12, -0.16, 0.07, 0.05); c.fillStyle = '#6bff9e'; c.fillRect(0.05, -0.16, 0.07, 0.05);
+    }
+
+    c.fillStyle = ch.skin; rrect(c, -0.1, -0.56, 0.2, 0.14, 0.03); c.fill();  // neck
+    drawHead(c, ch);
+    c.restore();
+  }
+
+  function drawHead(c, ch){
+    if (ch.head === 'helmet'){
+      c.fillStyle = ch.helmet;
+      rrect(c, -0.37, -1.35, 0.74, 0.64, 0.2); c.fill();                 // dome
+      c.beginPath(); c.moveTo(-0.37, -0.98); c.lineTo(-0.47, -0.68); c.lineTo(-0.19, -0.74); c.closePath(); c.fill();
+      c.beginPath(); c.moveTo(0.37, -0.98); c.lineTo(0.47, -0.68); c.lineTo(0.19, -0.74); c.closePath(); c.fill();
+      c.fillStyle = ch.skin;                                             // faceplate
+      c.beginPath(); c.moveTo(-0.21, -1.08); c.lineTo(0.21, -1.08); c.lineTo(0.13, -0.76); c.lineTo(-0.13, -0.76); c.closePath(); c.fill();
+      c.fillStyle = ch.accent; c.shadowColor = ch.accent; c.shadowBlur = 0.16;   // glowing eyes
+      c.beginPath(); c.moveTo(-0.16, -1.0); c.lineTo(-0.03, -1.0); c.lineTo(-0.06, -0.92); c.lineTo(-0.14, -0.92); c.closePath(); c.fill();
+      c.beginPath(); c.moveTo(0.16, -1.0); c.lineTo(0.03, -1.0); c.lineTo(0.06, -0.92); c.lineTo(0.14, -0.92); c.closePath(); c.fill();
+      c.shadowBlur = 0;
+      c.fillStyle = '#0c0e14'; rrect(c, -0.09, -0.87, 0.18, 0.14, 0.03); c.fill();    // grille
+    } else if (ch.head === 'hood'){
+      c.fillStyle = ch.cape || ch.torso;                                 // hood
+      rrect(c, -0.38, -1.34, 0.76, 0.66, 0.28); c.fill();
+      c.fillStyle = ch.skin;                                             // face
+      c.beginPath(); c.ellipse(0, -0.98, 0.24, 0.28, 0, 0, 6.28); c.fill();
+      c.fillStyle = ch.beard || '#ddd';                                  // beard
+      c.beginPath(); c.moveTo(-0.2, -0.98); c.quadraticCurveTo(0, -0.5, 0.2, -0.98); c.quadraticCurveTo(0.12, -0.78, 0, -0.76); c.quadraticCurveTo(-0.12, -0.78, -0.2, -0.98); c.closePath(); c.fill();
+      c.fillStyle = '#2a2320';                                           // eyes
+      c.beginPath(); c.arc(-0.1, -1.02, 0.035, 0, 6.28); c.fill();
+      c.beginPath(); c.arc(0.1, -1.02, 0.035, 0, 6.28); c.fill();
+    } else {                                                             // hair
+      c.fillStyle = ch.skin;
+      rrect(c, -0.33, -1.29, 0.66, 0.62, 0.15); c.fill();                // head
+      c.fillStyle = ch.hair;
+      rrect(c, -0.36, -1.34, 0.72, 0.32, 0.15); c.fill();                // hair cap
+      c.fillRect(-0.36, -1.14, 0.11, 0.2); c.fillRect(0.25, -1.14, 0.11, 0.2);  // sideburns
+      c.fillStyle = '#3a2a1a';                                           // eyes
+      c.beginPath(); c.arc(-0.12, -0.99, 0.045, 0, 6.28); c.fill();
+      c.beginPath(); c.arc(0.12, -0.99, 0.045, 0, 6.28); c.fill();
+      c.strokeStyle = '#a35a2a'; c.lineWidth = 0.03; c.lineCap = 'round'; // smile
+      c.beginPath(); c.arc(0, -0.9, 0.1, 0.18 * Math.PI, 0.82 * Math.PI); c.stroke();
+    }
+    c.shadowBlur = 0;
+  }
+
+  function drawKnight(){
+    const bcol = selectedChar.blade;
+    // shield damage flash (behind the hero)
+    if (coreFlash > 0){ ctx.save(); ctx.translate(K.x, K.y); ctx.globalAlpha = coreFlash * 0.5; ctx.fillStyle = '#ff5b6e'; ctx.beginPath(); ctx.arc(0, 0, coreR * 1.9, 0, 6.28); ctx.fill(); ctx.restore(); ctx.globalAlpha = 1; }
+
+    // the minifigure hero
+    drawMinifig(ctx, K.x, K.y, coreR * 1.02, selectedChar);
+
+    // blade sweep trail
+    for (let i = trail.length - 1; i >= 1; i--){
+      const a = trail[i]; const al = (1 - i / trail.length) * 0.22;
+      ctx.globalAlpha = al; ctx.strokeStyle = bcol; ctx.lineWidth = unit * 0.02; ctx.lineCap = 'round';
+      ctx.beginPath(); ctx.moveTo(K.x + Math.cos(a) * coreR * 0.9, K.y + Math.sin(a) * coreR * 0.9);
+      ctx.lineTo(K.x + Math.cos(a) * bladeLen, K.y + Math.sin(a) * bladeLen); ctx.stroke();
+    }
+    ctx.globalAlpha = 1;
+
+    // blade
+    const hx = K.x + Math.cos(bladeAngle) * coreR * 0.5, hy = K.y + Math.sin(bladeAngle) * coreR * 0.5;
+    const tx = K.x + Math.cos(bladeAngle) * bladeLen, ty = K.y + Math.sin(bladeAngle) * bladeLen;
+    const glow = 1 + bladeFlash * 1.4;
+    // hilt
+    ctx.strokeStyle = '#b9c2d6'; ctx.lineWidth = unit * 0.016; ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(K.x + Math.cos(bladeAngle) * coreR * 0.1, K.y + Math.sin(bladeAngle) * coreR * 0.1); ctx.lineTo(hx, hy); ctx.stroke();
+    // outer glow
+    ctx.globalAlpha = 0.88; ctx.shadowColor = bcol; ctx.shadowBlur = unit * 0.05 * glow;
+    ctx.strokeStyle = bcol; ctx.lineWidth = unit * 0.028 * glow;
+    ctx.beginPath(); ctx.moveTo(hx, hy); ctx.lineTo(tx, ty); ctx.stroke();
+    ctx.globalAlpha = 1;
+    // white core
+    ctx.shadowBlur = unit * 0.02 * glow; ctx.strokeStyle = '#ffffff'; ctx.lineWidth = unit * 0.011;
+    ctx.beginPath(); ctx.moveTo(hx, hy); ctx.lineTo(tx, ty); ctx.stroke();
+    ctx.shadowBlur = 0;
+
+    // wave banner
+    if (waveBanner > 0 && started){
+      ctx.globalAlpha = Math.min(1, waveBanner);
+      ctx.fillStyle = selectedChar.blade; ctx.textAlign = 'center'; ctx.font = '900 ' + Math.round(unit * 0.06) + 'px "Trebuchet MS",sans-serif';
+      ctx.fillText('WAVE ' + wave, W / 2, H * 0.22);
+      ctx.globalAlpha = 1;
+    }
+  }
+
+  // ---- HUD ----
+  function syncHud(){
+    document.getElementById('hud-score').textContent = score;
+    document.getElementById('hud-wave').textContent = wave;
+    let sh = ''; for (let i = 0; i < shields; i++) sh += '🛡️'; document.getElementById('shields').textContent = sh || '—';
+  }
+  let toastT = 0;
+  function toast(ic, txt){
+    document.getElementById('toast-text').textContent = txt;
+    document.querySelector('#toast .ic').textContent = ic;
+    const el = document.getElementById('toast'); el.classList.add('show');
+    clearTimeout(toastT); toastT = setTimeout(() => el.classList.remove('show'), 1100);
+  }
+
+  // ---- main loop ----
+  let last = 0, VW = true;
+  function frame(ts){
+    if (!last) last = ts; let dt = (ts - last) / 1000; last = ts;
+    if (dt > 0.1) dt = 0.1;
+    update(dt); draw();
+    requestAnimationFrame(frame);
+  }
+
+  // ---- input ----
+  function setPointerFromEvent(e){
+    const r = canvas.getBoundingClientRect();
+    let cx, cy;
+    if (e.touches && e.touches.length){ cx = e.touches[0].clientX; cy = e.touches[0].clientY; }
+    else { cx = e.clientX; cy = e.clientY; }
+    pointer.active = true; pointer.x = cx - r.left; pointer.y = cy - r.top;
+  }
+  canvas.addEventListener('mousemove', setPointerFromEvent);
+  canvas.addEventListener('touchstart', (e) => { e.preventDefault(); setPointerFromEvent(e); }, { passive: false });
+  canvas.addEventListener('touchmove', (e) => { e.preventDefault(); setPointerFromEvent(e); }, { passive: false });
+  canvas.addEventListener('touchend', () => { pointer.active = false; }, { passive: false });
+
+  // ---- menu wiring ----
+  document.querySelectorAll('.diff').forEach(el => el.addEventListener('click', () => {
+    document.querySelectorAll('.diff').forEach(x => {
+      x.classList.toggle('sel', x === el);
+      x.setAttribute('aria-pressed', String(x === el));
+    });
+    mode = el.dataset.mode;
+  }));
+
+  // build the character picker (real minifig thumbnails)
+  (function buildCharPicker(){
+    const row = document.getElementById('char-row');
+    if (!row) return;
+    CHARACTERS.forEach((ch, i) => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.setAttribute('aria-pressed', String(i === 0));
+      btn.className = 'charbtn' + (i === 0 ? ' sel' : '');
+      const cv = document.createElement('canvas');
+      cv.width = 132; cv.height = 156;
+      drawMinifig(cv.getContext('2d'), 66, 84, 50, ch);
+      const nm = document.createElement('span');
+      nm.className = 'cname'; nm.textContent = ch.name; nm.style.color = ch.blade;
+      btn.appendChild(cv); btn.appendChild(nm);
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.charbtn').forEach(x => {
+          x.classList.toggle('sel', x === btn);
+          x.setAttribute('aria-pressed', String(x === btn));
+        });
+        selectedChar = ch;
+      });
+      row.appendChild(btn);
+    });
+  })();
+  function unlockAudio(){ soundOn = true; document.getElementById('snd-btn').textContent = '🔊'; const ac = audio(); if (ac && ac.state === 'suspended') ac.resume(); }
+  document.getElementById('start-btn').addEventListener('click', () => { unlockAudio(); startGame(); });
+  document.getElementById('again-btn').addEventListener('click', () => { startGame(); });
+  function goHome(){ window.KiddoMetrics?.leave();
+    started = false; over = false;
+    document.getElementById('hud').classList.remove('on');
+    document.getElementById('home-btn').classList.remove('on');
+    document.getElementById('snd-btn').classList.remove('on');
+    document.getElementById('end').classList.add('hidden');
+    document.getElementById('title').classList.remove('hidden');
+  }
+  document.getElementById('home-btn').addEventListener('click', goHome);
+  document.getElementById('end-home-btn').addEventListener('click', goHome);
+  document.getElementById('snd-btn').addEventListener('click', () => {
+    soundOn = !soundOn; document.getElementById('snd-btn').textContent = soundOn ? '🔊' : '🔇';
+    if (soundOn){ const ac = audio(); if (ac && ac.state === 'suspended') ac.resume(); }
+  });
+
+  window.addEventListener('resize', resize);
+  resize(); makeStars();
+  requestAnimationFrame(frame);
+
+  // =====================================================================
+  // Debug / eval hooks (gameplay-neutral, safe to ship). window._sb
+  // =====================================================================
+  window._sb = {
+    get state(){
+      return {
+        started, over, won, mode, wave, waveCount, score, combo, shields,
+        bladeAngle, guardArc: MODES[mode].guardArc,
+        droidsLeft: droids.filter(d => d.alive).length,
+        enemyBolts: bolts.filter(b => !b.deflected).length,
+        friendlyBolts: bolts.filter(b => b.deflected).length,
+        droids: droids.map(d => ({ x: d.x, y: d.y, alive: d.alive })),
+        bolts: bolts.map(b => ({ x: b.x, y: b.y, vx: b.vx, vy: b.vy, deflected: b.deflected, dist: Math.hypot(b.x - K.x, b.y - K.y) })),
+        knight: { x: K.x, y: K.y, coreR, guardR },
+      };
+    },
+    MODES,
+    seed,
+    setMode(m){ if (MODES[m]) mode = m; },
+    CHARACTERS,
+    setChar(id){ const c = CHARACTERS.find(x => x.id === id); if (c) selectedChar = c; return selectedChar.id; },
+    forceStart(opts){ opts = opts || {}; if (opts.mode) mode = opts.mode; if (opts.char) this.setChar(opts.char); if (opts.seed != null) seed(opts.seed); startGame(); if (opts.wave){ wave = opts.wave; spawnWave(); spawnLock = 0; } },
+    step(dt){ update(dt || 1 / 60); },
+    render(){ draw(); },
+    setPointer(x, y){ pointer.active = true; pointer.x = x; pointer.y = y; bladeAngle = Math.atan2(y - K.y, x - K.x); },
+    setBlade(a){ pointer.active = false; bladeAngle = a; },
+    goHome,
+    setSound(v){ soundOn = !!v; },
+    // ideal auto-guard: aim the blade at the most imminent undeflected bolt.
+    idealAim(){
+      let best = null, bestT = 1e9;
+      for (const b of bolts){ if (b.deflected) continue; const dx = b.x - K.x, dy = b.y - K.y; const dist = Math.hypot(dx, dy); const closing = -(dx * b.vx + dy * b.vy) / (dist || 1); const t = closing > 0 ? (dist - coreR) / closing : 1e9; if (t < bestT){ bestT = t; best = b; } }
+      if (best){ bladeAngle = Math.atan2(best.y - K.y, best.x - K.x); pointer.active = false; }
+      return best ? bladeAngle : null;
+    },
+    // luminance sampler for strobe/flash checks (0..1)
+    sample(){ const sw = 32, sh = 18; const t = document.createElement('canvas'); t.width = sw; t.height = sh; const tc = t.getContext('2d'); tc.drawImage(canvas, 0, 0, sw, sh); const d = tc.getImageData(0, 0, sw, sh).data; let s = 0; for (let i = 0; i < d.length; i += 4) s += 0.2126 * d[i] + 0.7152 * d[i + 1] + 0.0722 * d[i + 2]; return s / (sw * sh) / 255; },
+    endVisible(){ return !document.getElementById('end').classList.contains('hidden'); },
+  };
+})();
+</script>
+
+<script>try{GH.ready()}catch(e){}</script>
+</body>
+</html>

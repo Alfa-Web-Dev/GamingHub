@@ -1,0 +1,445 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<script src="../_shared/gh.js"></script><script src="../_shared/kidshim.js"></script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Life Cycle Line</title>
+
+<style>
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #065f46;
+    font-family: "Trebuchet MS","Segoe UI",system-ui,sans-serif; color: #fff; user-select: none; -webkit-user-select: none; touch-action: none; }
+  #wrap { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; }
+  #wrap canvas { display: block; width: 100%; height: 100%; }
+
+  #hud { position: fixed; top: 14px; left: 14px; right: 14px; z-index: 10; display: none; justify-content: space-between; pointer-events: none; }
+  #hud.on { display: flex; }
+  .card { background: rgba(4,47,46,0.85); border-radius: 16px; padding: 10px 18px; font-weight: 800; line-height: 1.2; box-shadow: 0 4px 14px rgba(0,0,0,0.25); }
+  .card .label { font-size: 11px; letter-spacing: 1.5px; opacity: 0.8; }
+  .card .val { font-size: 26px; } #score-card .val { color: #fcd34d; } #lvl-card .val { color: #6ee7b7; }
+  #lvl-card .lvl { font-size: 11px; opacity: 0.8; }
+
+  #prompt { position: fixed; top: 66px; left: 0; right: 0; z-index: 10; display: none; justify-content: center; pointer-events: none; }
+  #prompt.on { display: flex; }
+  #prompt .tag { background: rgba(4,47,46,0.92); border: 2px solid #6ee7b7; border-radius: 18px; padding: 6px 20px; font-size: 18px; font-weight: 900; color: #fff; display: flex; align-items: center; gap: 8px; }
+  #prompt .tag .W { color: #fcd34d; font-size: 24px; } #prompt .tag .em { font-size: 26px; }
+
+  #snd-btn { position: fixed; top: 14px; left: 50%; transform: translateX(-50%); z-index: 21; display: none; height: 40px; width: 40px; border-radius: 12px; border: 2px solid rgba(255,255,255,0.3); background: rgba(4,47,46,0.8); color: #fff; font-size: 18px; cursor: pointer; }
+  #snd-btn.on { display: block; }
+  #home-btn { position: fixed; bottom: 14px; left: 50%; transform: translateX(-50%); z-index: 20; display: none; height: 38px; padding: 0 18px; border-radius: 12px; line-height: 34px; border: 2px solid rgba(255,255,255,0.3); background: rgba(4,47,46,0.8); color: #fff; font-size: 15px; font-weight: 800; cursor: pointer; }
+  #home-btn.on { display: block; }
+
+  .overlay { position: fixed; inset: 0; z-index: 30; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 24px; background: linear-gradient(160deg, rgba(4,47,46,0.96), rgba(2,30,28,0.96)); }
+  .overlay.hidden { display: none; }
+  .eyebrow { letter-spacing: 4px; font-weight: 800; color: #6ee7b7; font-size: 14px; }
+  h1 { font-size: clamp(38px,8.5vw,76px); margin: 6px 0; font-weight: 900; background: linear-gradient(90deg,#6ee7b7,#fcd34d,#a7f3d0); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .blurb { max-width: 540px; font-size: 18px; line-height: 1.5; opacity: 0.92; }
+  .plant-example { width: min(100%, 440px); margin: 12px 0 0; border: 1px solid #477f72; border-radius: 12px; background: #113e36; }
+  .plant-example summary { padding: 9px; color: #b0fbd0; font-weight: 800; cursor: pointer; }
+  .plant-example p { margin: 6px 14px 10px; line-height: 1.4; }
+  .plant-order { margin: 0 12px 8px; padding: 0; list-style: none; display: flex; justify-content: center; gap: 4px; }
+  .plant-order li { flex: 1; font-weight: 800; }
+  .plant-order span { display: block; font-size: 23px; }
+  #play-plant, #play-butterfly { margin: 0 8px 10px; padding: 9px 17px; border: 0; border-radius: 10px; background: #a7f3d0; color: #08382d; font: inherit; font-weight: 800; cursor: pointer; }
+  #title :focus-visible { outline: 3px solid #fcd34d; outline-offset: 2px; }
+  .kg-related-games { margin-top: 8px; width: min(100%, 440px); }
+  .kg-related-games summary { width: fit-content; margin: auto; padding: 9px 12px; color: #b0fbd0; font-weight: 800; cursor: pointer; }
+  .kg-related-games nav { display: flex; justify-content: center; flex-wrap: wrap; gap: 2px 12px; max-height: 30vh; overflow-y: auto; touch-action: pan-y; padding: 4px; }
+  .kg-related-games a { color: white; padding: 6px 2px; }
+  .diff { color: inherit; font-family: inherit; font-size: inherit; }
+  .diff .sub { display: block; }
+  .diffs { display: flex; gap: 12px; margin: 14px 0 4px; flex-wrap: wrap; justify-content: center; }
+  .diff { background: rgba(4,47,46,0.6); border: 2px solid rgba(255,255,255,0.18); border-radius: 16px; padding: 12px 22px; font-weight: 800; cursor: pointer; }
+  .diff .sub { font-size: 11px; opacity: 0.7; font-weight: 600; }
+  .diff.sel { border-color: #6ee7b7; box-shadow: 0 0 16px rgba(110,231,183,0.6); }
+  button.big { margin-top: 16px; padding: 15px 44px; border: none; border-radius: 999px; background: linear-gradient(180deg,#34d399,#047857); color: #042f2e; font-size: 23px; font-weight: 900; letter-spacing: 1px; cursor: pointer; box-shadow: 0 6px 0 #065f46; }
+  button.big:active { transform: translateY(4px); box-shadow: 0 2px 0 #065f46; }
+  button.big.alt { background: linear-gradient(180deg,#9fb6c8,#6f8aa0); box-shadow: 0 6px 0 #4a6072; margin-top: 12px; color:#fff; }
+  #win-big { font-size: 56px; font-weight: 900; color: #fcd34d; margin: 4px 0; } #win-msg { font-size: 20px; font-weight: 800; }
+
+  #toast { position: fixed; left: 0; right: 0; top: 22%; z-index: 25; display: flex; justify-content: center; opacity: 0; transition: opacity 0.35s; pointer-events: none; }
+  #toast.show { opacity: 1; } #toast .pill { background: linear-gradient(180deg,#d1fae5,#34d399); color: #042f2e; font-weight: 900; font-size: 22px; padding: 12px 24px; border-radius: 999px; display: flex; align-items: center; gap: 10px; box-shadow: 0 8px 22px rgba(0,0,0,0.4); }
+  #toast .pill .ic { font-size: 30px; }
+</style>
+
+
+<style>
+  /* Keep Start in the same row when nav.js arrives after the menu is visible. */
+  .start-row { display: contents; }
+  .start-row > * { flex-shrink: 0; }
+  #title.overlay { justify-content: safe center; overflow-y: auto; touch-action: pan-y; }
+  #title > * { flex-shrink: 0; }
+  @media (max-height: 760px) {
+    #title h1 { font-size: 30px; margin: 4px 0; }
+    #title .blurb { font-size: 16px; line-height: 1.3; margin: 4px 0; }
+    #title .diffs { margin: 6px 0; gap: 6px; }
+    #title .diff { min-height: 44px; padding: 6px 10px; }
+  }
+  @media (max-height: 450px) {
+    #title .eyebrow { display: none; }
+    #title .plant-example { margin-top: 2px; }
+    #title .blurb { line-height: 1.2; }
+    #title h1 { font-size: 26px; margin: 4px 0; }
+    #title #start-btn { min-height: 44px; padding-block: 8px; margin-top: 6px; }
+  }
+</style>
+<noscript><style>
+  #title .diffs, #title .start-row, #title button, #snd-btn { display: none; }
+  #title noscript p { max-width: 30rem; margin: 8px 0; line-height: 1.4; }
+</style></noscript>
+
+
+</head>
+<body>
+<div id="wrap"><canvas id="c"></canvas></div>
+
+<div id="hud">
+  <div class="card" id="score-card"><div class="label">★ DONE</div><div class="val"><span id="hud-score">0</span>/<span id="hud-goal">5</span></div></div>
+  <div class="card" id="lvl-card"><div class="label">TRIES LEFT</div><div class="val" id="hud-lives">∞</div><div class="lvl" id="hud-lvl">level 1</div></div>
+</div>
+<div id="prompt"><div class="tag"><span>put the</span><span class="em" id="p-em">🦋</span><span class="W" id="p-name">butterfly</span><span>in order</span></div></div>
+<button id="snd-btn">🔊</button>
+<button id="home-btn">🏠 MENU</button>
+<div id="toast"><div class="pill"><span class="ic">🌱</span><span id="toast-text">In order!</span></div></div>
+
+<div class="overlay" id="title">
+  <div class="eyebrow">PLANT AND ANIMAL SCIENCE</div>
+  <h1>LIFE CYCLE LINE</h1>
+  <p class="blurb">Which stage comes next? Tap the shuffled cards from first to last. Play a mix of living things, or start with a plant growing from seed to flower.</p>
+  <noscript><p>Turn on JavaScript and reload to play. You can still explore the plant stages and print the butterfly cards below.</p></noscript>
+  <div class="diffs" role="group" aria-label="Choose a game mode">
+    <button type="button" class="diff sel" data-mode="gentle" aria-pressed="true">LITTLE SPROUT<span class="sub">3 picture cards</span></button>
+    <button type="button" class="diff" data-mode="brave" aria-pressed="false">NATURALIST<span class="sub">4 cards with words</span></button>
+  </div>
+  <details class="plant-example">
+    <summary>Try the plant life cycle</summary>
+    <ol class="plant-order" aria-label="Plant cards in order">
+      <li><span aria-hidden="true">🫘</span>Seed</li>
+      <li><span aria-hidden="true">🌱</span>Sprout</li>
+      <li><span aria-hidden="true">🌿</span>Leaves</li>
+      <li><span aria-hidden="true">🌻</span>Flower</li>
+    </ol>
+    <p>A shoot grows from the seed. The young plant grows leaves, then flowers. What comes after the flower? A fruit can form with new seeds inside.</p>
+    <p>Start a four-card Naturalist round. Say what grows next, then tap its card. Finish the plant to score one point.</p>
+    <button type="button" id="play-plant">Play the plant round</button>
+  </details>
+  <div class="start-row">
+    <button class="big" id="start-btn">▶ START</button>
+  </div>
+  <details class="plant-example" id="butterfly-cards">
+    <summary>Butterfly life cycle: play or print the four stages</summary>
+    <p>Cut out the <a href="butterfly-stage-cards.pdf" style="color:#b0fbd0">four illustrated stage cards (one-page PDF)</a>, mix them up and put them in order. A caterpillar hatches from an egg and grows. It forms a chrysalis, and an adult butterfly emerges.</p>
+    <p>Check your sequence in a four-card Naturalist round. Tap egg, caterpillar, chrysalis and adult butterfly in that order.</p>
+    <button type="button" id="play-butterfly">Play the butterfly round</button>
+  </details>
+
+  
+</div>
+
+<div class="overlay hidden" id="win">
+  <div class="eyebrow" id="win-title">ALL GROWN!</div>
+  <div id="win-big">🌻</div>
+  <div id="win-msg"></div>
+  <div id="win-best" style="font-size:18px;font-weight:800;margin:6px 0 2px;opacity:0.9;"></div>
+  <button class="big" id="again-btn">PLAY AGAIN</button>
+  <button class="big alt" id="win-home-btn">🏠 MENU</button>
+</div>
+
+<script>
+// =====================================================================
+// Life Cycle Line (single file, no deps): a sequencing game for LIFE
+// CYCLES. A shuffled set of stage cards appears; tap them from first to
+// last in the correct biological order. Cycles are hand-ordered and the
+// order is verified in code. Stages with no clean emoji (chrysalis,
+// tadpole, froglet) are drawn on the canvas. Adaptive `level` + speech.
+// window._lc.
+// =====================================================================
+(function () {
+  const canvas = document.getElementById('c'); const ctx = canvas.getContext('2d');
+  const PW = 480, PH = 700;
+
+  // Each cycle: ordered stages first -> last. `em` = emoji, `draw` = a
+  // canvas glyph for stages with no good emoji. `name`/`emoji` label it.
+  const E = (em,label) => ({ em, label });
+  const D = (draw,label) => ({ draw, label });
+  const GENTLE_CYCLES = [
+    { name:'butterfly', emoji:'🦋', stages:[ E('🥚','egg'), E('🐛','caterpillar'), E('🦋','butterfly') ] },
+    { name:'chicken',   emoji:'🐔', stages:[ E('🥚','egg'), E('🐤','chick'), E('🐔','hen') ] },
+    { name:'person',    emoji:'🧑', stages:[ E('👶','baby'), E('🧒','child'), E('🧑','grown up') ] },
+    { name:'plant',     emoji:'🌻', stages:[ E('🫘','seed'), E('🌱','sprout'), E('🌻','flower') ] },
+    { name:'bird',      emoji:'🐦', stages:[ E('🥚','egg'), E('🐣','hatchling'), E('🐦','bird') ] },
+    { name:'pumpkin',   emoji:'🎃', stages:[ E('🌱','sprout'), E('🌼','flower'), E('🎃','pumpkin') ] },
+  ];
+  const BRAVE_CYCLES = [
+    { name:'chicken',   emoji:'🐔', stages:[ E('🥚','egg'), E('🐣','hatching'), E('🐤','chick'), E('🐔','hen') ] },
+    { name:'person',    emoji:'🧑', stages:[ E('👶','baby'), E('🧒','child'), E('🧑','grown up'), E('🧓','elder') ] },
+    { name:'plant',     emoji:'🌻', stages:[ E('🫘','seed'), E('🌱','sprout'), E('🌿','leaves'), E('🌻','flower') ] },
+    { name:'pumpkin',   emoji:'🎃', stages:[ E('🌱','sprout'), E('🌿','vine'), E('🌼','flower'), E('🎃','pumpkin') ] },
+    { name:'butterfly', emoji:'🦋', stages:[ E('🥚','egg'), E('🐛','caterpillar'), D('chrysalis','chrysalis'), E('🦋','butterfly') ] },
+    { name:'frog',      emoji:'🐸', stages:[ E('🥚','egg'), D('tadpole','tadpole'), D('froglet','froglet'), E('🐸','frog') ] },
+  ];
+
+  const LADDER = [
+    { brave:false, pool:[0,1,2],       labels:false }, // 0
+    { brave:false, pool:[0,1,2,3,4],   labels:false }, // 1
+    { brave:false, pool:[0,1,2,3,4,5], labels:false }, // 2
+    { brave:true,  pool:[0,1,2,3],     labels:true  }, // 3
+    { brave:true,  pool:[0,1,2,3],     labels:true  }, // 4
+    { brave:true,  pool:[0,1,2,3,4,5], labels:true  }, // 5
+  ];
+  const MODES = {
+    gentle: { startLevel: 0, minLevel: 0, maxLevel: 2, goal: 5, lives: Infinity },
+    brave:  { startLevel: 3, minLevel: 3, maxLevel: 5, goal: 6, lives: 5 },
+  };
+  const UP_STREAK = 2;
+
+  let _seed = 7; function srand(){ _seed=(_seed*1664525+1013904223)>>>0; return _seed/4294967296; } function seed(s){ _seed=(s>>>0)||1; }
+  const pick = arr => arr[(srand()*arr.length)|0];
+
+  let chosenMode='gentle';
+  let started=false, won=false, over=false;
+  let level=0, cleanRound=true, upStreak=0;
+  let cycleName='butterfly', cycleEmoji='🦋', labelsOn=false;
+  let score=0, goal=5, mistakes=0, lives=5;
+  let cards=[];   // {ord, stage, placed, x, y, tx, ty, hit, settle}
+  let slots=[];   // {x, y}
+  let filled=0, nStages=3;
+  let bursts=[];
+
+  let soundOn = true;
+  function speak(text){ if(!soundOn) return; try { const u = new SpeechSynthesisUtterance(String(text)); u.rate = 0.9; u.pitch = 1.08; window.speechSynthesis.cancel(); window.speechSynthesis.speak(u); } catch(e){} }
+  let actx = null;
+  function blip(f, d, delay){ if(!soundOn) return; try { if(!actx) actx = new (window.AudioContext||window.webkitAudioContext)(); const t0 = actx.currentTime + (delay||0); const o = actx.createOscillator(), g = actx.createGain(); o.type='sine'; o.frequency.value=f; g.gain.setValueAtTime(0.0001,t0); g.gain.exponentialRampToValueAtTime(0.1,t0+0.01); g.gain.exponentialRampToValueAtTime(0.0001,t0+d); o.connect(g); g.connect(actx.destination); o.start(t0); o.stop(t0+d+0.02); } catch(e){} }
+
+  function band(){ return MODES[chosenMode]; }
+  function knobs(){ return LADDER[level]; }
+  function levelUp(){ const bd=band(); if(level<bd.maxLevel){ level=Math.min(bd.maxLevel,level+1); showToast('⭐ Level up!'); blip(700,0.06); blip(1040,0.08,0.06); } }
+  function levelDown(){ const bd=band(); level=Math.max(bd.minLevel,level-1); }
+
+  function rowXs(n, w, gap){ const total=n*w+(n-1)*gap; const start=(PW-total)/2 + w/2; const xs=[]; for(let i=0;i<n;i++) xs.push(start+i*(w+gap)); return xs; }
+
+  function newRound(firstCycle){
+    const k = knobs(); cleanRound = true;
+    const list = k.brave ? BRAVE_CYCLES : GENTLE_CYCLES;
+    const cyc = firstCycle || list[pick(k.pool)];
+    cycleName = cyc.name; cycleEmoji = cyc.emoji; labelsOn = k.labels;
+    nStages = cyc.stages.length;
+    const cw = nStages<=3 ? 112 : 96, gap = 14;
+    const slotXs = rowXs(nStages, cw, gap), trayXs = rowXs(nStages, cw, gap);
+    slots = slotXs.map(x => ({ x, y: PH*0.43 }));
+    // shuffle which tray slot each ord sits in
+    const order = []; for(let i=0;i<nStages;i++) order.push(i);
+    for(let i=order.length-1;i>0;i--){ const j=(srand()*(i+1))|0; const t=order[i]; order[i]=order[j]; order[j]=t; }
+    cards = [];
+    for(let ord=0; ord<nStages; ord++){
+      const trayPos = order.indexOf(ord);
+      const tx = trayXs[trayPos], ty = PH*0.74;
+      cards.push({ ord, stage:cyc.stages[ord], placed:false, x:tx, y:ty, tx, ty, hit:0, cw });
+    }
+    filled = 0;
+    document.getElementById('p-em').textContent = cycleEmoji;
+    document.getElementById('p-name').textContent = cycleName;
+    document.getElementById('hud-lvl').textContent = 'level ' + (level+1);
+    speak('Put the ' + cycleName + ' life cycle in order. What comes first?');
+    window.KiddoMetrics?.promptOpened?.(cycleName, undefined, labelsOn);
+  }
+
+  function tapCard(card){
+    if (card.placed) return;
+    if (card.ord === filled){
+      window.KiddoMetrics?.promptAnswer?.(true);
+      card.placed = true; card.tx = slots[filled].x; card.ty = slots[filled].y; card.settle = 0.001;
+      filled++; blip(620+filled*60,0.07); blip(900+filled*60,0.08,0.05);
+      if (labelsOn) speak(card.stage.label);
+      bursts.push({ x:card.tx, y:card.ty, t:0, good:true });
+      if (filled === nStages) roundClear();
+      return 'place';
+    } else {
+      card.hit = 0.001; mistakes++; window.KiddoMetrics?.setback?.(); cleanRound=false; levelDown(); blip(200,0.16);
+      bursts.push({ x:card.x, y:card.y, t:0, good:false });
+      speak('Not yet. What comes first?');
+      if (lives!==Infinity){ lives--; window.KiddoMetrics?.event("life-lost");  updateHud(); if(lives<=0){ finishLose(); return 'wrong'; } }
+      return 'wrong';
+    }
+  }
+
+  function roundClear(){
+    score++; window.KiddoMetrics?.event("learning-point");  if(cleanRound){ upStreak++; if(upStreak>=UP_STREAK){ upStreak=0; levelUp(); } } else upStreak=0;
+    blip(680,0.09); blip(1020,0.11,0.08); updateHud();
+    if (score>=goal){ finishWin(); return; }
+    newRound();
+  }
+
+  function startRun(firstCycle){
+    const bd=band(); level=bd.startLevel; upStreak=0;
+    score=0; mistakes=0; lives=bd.lives; goal=bd.goal; won=false; over=false; bursts=[];
+    newRound(firstCycle); updateHud();
+  }
+
+  function update(dt){
+    if (!started||over) return;
+    for (const c of cards){ c.x += (c.tx-c.x)*Math.min(1,dt*12); c.y += (c.ty-c.y)*Math.min(1,dt*12); if(c.hit>0){ c.hit+=dt; if(c.hit>0.4) c.hit=0; } if(c.settle){ c.settle+=dt; if(c.settle>0.4) c.settle=0; } }
+    for (let i=bursts.length-1;i>=0;i--){ bursts[i].t+=dt; if(bursts[i].t>0.5) bursts.splice(i,1); }
+  }
+
+  function finishWin(){ window.KiddoMetrics?.end("win");
+    won=true; over=true; started=false; hideHud();
+    document.getElementById('win-title').textContent='LIFE CYCLE MASTER!';
+    document.getElementById('win-big').textContent='🌻';
+    document.getElementById('win-msg').textContent='You ordered every cycle! Mix-ups: ' + mistakes;
+    try { const key='lc_best_'+chosenMode; const prev=localStorage.getItem(key); const prevN=prev===null?null:parseInt(prev,10); const el=document.getElementById('win-best');
+      if (prevN===null||mistakes<prevN){ localStorage.setItem(key,String(mistakes)); el.innerHTML=prevN===null?'':'⭐ NEW BEST! ⭐'; el.style.color='#fcd34d'; }
+      else { el.innerHTML='Best: '+prevN+' mix-ups'; el.style.color=''; } } catch(e){}
+    document.getElementById('win').classList.remove('hidden'); blip(760,0.1); blip(990,0.12,0.08); speak('You are a life cycle master!');
+  }
+  function finishLose(){ window.KiddoMetrics?.end("loss");
+    over=true; started=false; hideHud();
+    document.getElementById('win-title').textContent='OUT OF TRIES!';
+    document.getElementById('win-big').textContent='🌱';
+    document.getElementById('win-msg').textContent='You finished '+score+' of '+goal+'. Try again!';
+    document.getElementById('win-best').innerHTML='';
+    document.getElementById('win').classList.remove('hidden'); blip(180,0.2);
+  }
+  function hideHud(){ ['hud','prompt','home-btn','snd-btn'].forEach(id=>document.getElementById(id).classList.remove('on')); }
+
+  function updateHud(){ document.getElementById('hud-score').textContent=score; document.getElementById('hud-goal').textContent=goal;
+    document.getElementById('hud-lives').textContent = lives===Infinity?'∞':'🌿'.repeat(Math.max(0,lives)); }
+  function showToast(txt){ const b=document.getElementById('toast'); document.getElementById('toast-text').textContent=txt; b.classList.add('show'); setTimeout(()=>b.classList.remove('show'),1300); }
+
+  // ---- layout + drawing ---------------------------------------------
+  let VW=0, VH=0, dpr=1, scale=1, offX=0, offY=0;
+  function layout(){ dpr=Math.min(window.devicePixelRatio||1,2); VW=window.innerWidth; VH=window.innerHeight;
+    canvas.style.width=VW+'px'; canvas.style.height=VH+'px'; canvas.width=Math.floor(VW*dpr); canvas.height=Math.floor(VH*dpr); ctx.setTransform(dpr,0,0,dpr,0,0);
+    scale=Math.min(VW/PW, VH/PH); offX=(VW-PW*scale)/2; offY=(VH-PH*scale)/2; }
+  window.addEventListener('resize', layout);
+
+  function roundRect(x,y,w,h,r){ ctx.beginPath(); ctx.moveTo(x+r,y); ctx.arcTo(x+w,y,x+w,y+h,r); ctx.arcTo(x+w,y+h,x,y+h,r); ctx.arcTo(x,y+h,x,y,r); ctx.arcTo(x,y,x+w,y,r); ctx.closePath(); }
+
+  function drawGlyph(name, s){
+    // drawn at origin, fits roughly within [-s/2, s/2]
+    if (name==='chrysalis'){
+      ctx.strokeStyle='#a16207'; ctx.lineWidth=3; ctx.beginPath(); ctx.moveTo(0,-s*0.5); ctx.lineTo(0,-s*0.3); ctx.stroke();
+      ctx.fillStyle='#34d399'; ctx.beginPath(); ctx.moveTo(0,-s*0.34); ctx.bezierCurveTo(s*0.28,-s*0.28, s*0.26,s*0.42, 0,s*0.46); ctx.bezierCurveTo(-s*0.26,s*0.42,-s*0.28,-s*0.28,0,-s*0.34); ctx.closePath(); ctx.fill();
+      ctx.fillStyle='#fcd34d'; for(let i=0;i<3;i++){ ctx.beginPath(); ctx.arc(0,-s*0.1+i*s*0.16,2.4,0,7); ctx.fill(); }
+    } else if (name==='tadpole'){
+      ctx.fillStyle='#1f2937'; ctx.beginPath(); ctx.arc(-s*0.12,0,s*0.26,0,7); ctx.fill();
+      ctx.strokeStyle='#374151'; ctx.lineWidth=5; ctx.lineCap='round'; ctx.beginPath(); ctx.moveTo(s*0.05,0); ctx.quadraticCurveTo(s*0.3,-s*0.14,s*0.42,s*0.04); ctx.stroke();
+      ctx.fillStyle='#fff'; ctx.beginPath(); ctx.arc(-s*0.18,-s*0.06,3,0,7); ctx.fill(); ctx.fillStyle='#000'; ctx.beginPath(); ctx.arc(-s*0.18,-s*0.06,1.5,0,7); ctx.fill();
+    } else if (name==='froglet'){
+      ctx.fillStyle='#22c55e'; ctx.beginPath(); ctx.arc(-s*0.1,-s*0.04,s*0.26,0,7); ctx.fill();
+      ctx.strokeStyle='#374151'; ctx.lineWidth=5; ctx.lineCap='round'; ctx.beginPath(); ctx.moveTo(s*0.08,-s*0.02); ctx.quadraticCurveTo(s*0.3,-s*0.16,s*0.4,s*0.02); ctx.stroke();
+      ctx.strokeStyle='#16a34a'; ctx.lineWidth=4; ctx.beginPath(); ctx.moveTo(-s*0.02,s*0.14); ctx.lineTo(s*0.12,s*0.3); ctx.moveTo(-s*0.22,s*0.14); ctx.lineTo(-s*0.32,s*0.3); ctx.stroke();
+      ctx.fillStyle='#fff'; ctx.beginPath(); ctx.arc(-s*0.16,-s*0.12,3,0,7); ctx.fill(); ctx.fillStyle='#000'; ctx.beginPath(); ctx.arc(-s*0.16,-s*0.12,1.5,0,7); ctx.fill();
+    }
+  }
+
+  function drawCard(c){
+    const cw=c.cw, ch=cw*0.92, x=c.x-cw/2, y=c.y-ch/2;
+    const hurt=c.hit>0?Math.max(0,1-c.hit/0.4):0;
+    const pop=c.settle?1+0.12*Math.sin(c.settle/0.4*Math.PI):1;
+    ctx.save(); ctx.translate(c.x,c.y); ctx.scale(pop,pop); ctx.translate(-c.x,-c.y);
+    ctx.fillStyle = c.placed ? '#ecfdf5' : '#f0fdf4'; roundRect(x,y,cw,ch,16); ctx.fill();
+    ctx.strokeStyle = hurt>0 ? 'rgba(248,113,113,'+(0.4+0.6*hurt)+')' : (c.placed?'#34d399':'rgba(6,95,70,0.35)'); ctx.lineWidth = c.placed?4:3; roundRect(x,y,cw,ch,16); ctx.stroke();
+    const iconY = labelsOn ? c.y-10 : c.y;
+    const s = cw*0.6;
+    if (c.stage.em){ ctx.font=(s*1.0|0)+'px serif'; ctx.textAlign='center'; ctx.textBaseline='middle'; ctx.fillText(c.stage.em, c.x, iconY); }
+    else { ctx.save(); ctx.translate(c.x, iconY); drawGlyph(c.stage.draw, s); ctx.restore(); }
+    if (labelsOn){ ctx.fillStyle='#065f46'; ctx.font='800 14px "Trebuchet MS",sans-serif'; ctx.textAlign='center'; ctx.textBaseline='middle'; ctx.fillText(c.stage.label, c.x, y+ch-15); }
+    ctx.restore();
+  }
+
+  function draw(dt){
+    if (!slots.length) return;
+    ctx.setTransform(dpr,0,0,dpr,0,0); ctx.clearRect(0,0,VW,VH);
+    const g=ctx.createLinearGradient(0,0,0,VH); g.addColorStop(0,'#34d399'); g.addColorStop(0.6,'#10b981'); g.addColorStop(1,'#065f46'); ctx.fillStyle=g; ctx.fillRect(0,0,VW,VH);
+    ctx.setTransform(dpr*scale,0,0,dpr*scale,offX*dpr,offY*dpr);
+    // sun + soft hills
+    ctx.fillStyle='rgba(252,211,77,0.18)'; ctx.beginPath(); ctx.arc(PW-60,80,40,0,7); ctx.fill();
+    ctx.fillStyle='rgba(6,95,70,0.25)'; ctx.beginPath(); ctx.ellipse(PW*0.5,PH*0.92,PW*0.7,120,0,0,7); ctx.fill();
+    // order rail: "first -> last"
+    const sy = PH*0.43, cw0 = nStages<=3?112:96;
+    ctx.strokeStyle='rgba(255,255,255,0.35)'; ctx.lineWidth=3; ctx.setLineDash([2,8]); ctx.beginPath(); ctx.moveTo(slots[0].x-cw0*0.5, sy-cw0*0.62); ctx.lineTo(slots[slots.length-1].x+cw0*0.5, sy-cw0*0.62); ctx.stroke(); ctx.setLineDash([]);
+    ctx.fillStyle='rgba(255,255,255,0.8)'; ctx.font='800 14px "Trebuchet MS",sans-serif'; ctx.textAlign='left'; ctx.textBaseline='bottom'; ctx.fillText('first', slots[0].x-cw0*0.5, sy-cw0*0.66);
+    ctx.textAlign='right'; ctx.fillText('last ▸', slots[slots.length-1].x+cw0*0.5, sy-cw0*0.66);
+    // empty slots
+    for(let i=0;i<slots.length;i++){ if(i<filled) continue; const cw=cw0, ch=cw*0.92, x=slots[i].x-cw/2, y=slots[i].y-ch/2;
+      ctx.setLineDash([6,7]); ctx.strokeStyle='rgba(255,255,255,0.55)'; ctx.lineWidth=3; roundRect(x,y,cw,ch,16); ctx.stroke(); ctx.setLineDash([]);
+      ctx.fillStyle='rgba(255,255,255,0.5)'; ctx.font='900 34px "Trebuchet MS",sans-serif'; ctx.textAlign='center'; ctx.textBaseline='middle'; ctx.fillText(String(i+1), slots[i].x, slots[i].y);
+    }
+    // cards (placed render in slots, others in tray)
+    for (const c of cards) drawCard(c);
+    // bursts
+    for (const b of bursts){ const k=b.t/0.5; if(b.good){ ctx.fillStyle='#fcd34d'; for(let a=0;a<8;a++){ const ang=a/8*6.28; const r=10+k*34; ctx.globalAlpha=1-k; ctx.beginPath(); ctx.arc(b.x+Math.cos(ang)*r,b.y+Math.sin(ang)*r,4*(1-k)+1.5,0,7); ctx.fill(); } ctx.globalAlpha=1; }
+      else { ctx.strokeStyle='rgba(248,180,180,'+(1-k)+')'; ctx.lineWidth=3; ctx.beginPath(); ctx.arc(b.x,b.y,14+k*30,0,7); ctx.stroke(); } }
+  }
+
+  // ---- input --------------------------------------------------------
+  function toLogical(cx,cy){ return { x:(cx-offX)/scale, y:(cy-offY)/scale }; }
+  function onTap(cx,cy){ if(!started||over) return; const p=toLogical(cx,cy);
+    let best=null, bd=1e9; for(const c of cards){ if(c.placed) continue; const dx=c.x-p.x, dy=c.y-p.y, d=dx*dx+dy*dy; if(d<bd){ bd=d; best=c; } }
+    if (best){ const r=best.cw*0.62; if (bd < r*r) tapCard(best); } }
+  canvas.addEventListener('mousedown', e=>onTap(e.clientX,e.clientY));
+  canvas.addEventListener('touchstart', e=>{ e.preventDefault(); const t=e.touches[0]; onTap(t.clientX,t.clientY); }, {passive:false});
+
+  // ---- flow ---------------------------------------------------------
+  function startGame(firstCycle){ window.KiddoMetrics?.start(chosenMode);  try{ if(!actx) actx=new (window.AudioContext||window.webkitAudioContext)(); }catch(e){}
+    started=true; layout(); startRun(firstCycle);
+    document.getElementById('title').classList.add('hidden'); document.getElementById('win').classList.add('hidden');
+    ['hud','prompt','home-btn','snd-btn'].forEach(id=>document.getElementById(id).classList.add('on')); }
+  function goHome(){ window.KiddoMetrics?.leave();  started=false; won=false; over=false; hideHud(); document.getElementById('win').classList.add('hidden'); document.getElementById('title').classList.remove('hidden'); }
+
+  const modeButtons = document.querySelectorAll('.diff');
+  function chooseMode(mode) {
+    chosenMode = mode;
+    for (const button of modeButtons) {
+      const selected = button.dataset.mode === mode;
+      button.classList.toggle('sel', selected);
+      button.setAttribute('aria-pressed', String(selected));
+    }
+  }
+  modeButtons.forEach(button => button.addEventListener('click', () => chooseMode(button.dataset.mode)));
+  document.getElementById('play-plant').addEventListener('click', () => {
+    chooseMode('brave');
+    startGame(BRAVE_CYCLES.find(cycle => cycle.name === 'plant'));
+  });
+  document.getElementById('play-butterfly').addEventListener('click', () => {
+    chooseMode('brave');
+    startGame(BRAVE_CYCLES.find(cycle => cycle.name === 'butterfly'));
+  });
+  function openButterflyCards(){
+    if(location.hash === '#butterfly-cards') document.getElementById('butterfly-cards').open = true;
+  }
+  openButterflyCards();
+  window.addEventListener('hashchange', openButterflyCards);
+  document.getElementById('start-btn').addEventListener('click', () => startGame());
+  document.getElementById('again-btn').addEventListener('click', () => startGame());
+  document.getElementById('home-btn').addEventListener('click', goHome);
+  document.getElementById('win-home-btn').addEventListener('click', goHome);
+  document.getElementById('snd-btn').addEventListener('click', () => { soundOn=!soundOn; document.getElementById('snd-btn').textContent=soundOn?'🔊':'🔇'; if(!soundOn){ try{ window.speechSynthesis.cancel(); }catch(e){} } });
+
+  let lastT=0; function tick(now){ const dt=lastT?Math.min((now-lastT)/1000,0.05):0; lastT=now; update(dt); if(VW) draw(dt); requestAnimationFrame(tick); }
+  layout(); requestAnimationFrame(tick);
+
+  // ---- debug hooks --------------------------------------------------
+  window._lc = {
+    get state(){ return { started, won, over, mode: chosenMode, level, minLevel: band().minLevel, maxLevel: band().maxLevel,
+      cycleName, nStages, filled, score, goal, mistakes, lives: lives===Infinity?'inf':lives, labelsOn,
+      order: cards.map(c=>c.ord) }; },
+    GENTLE_CYCLES, BRAVE_CYCLES, LADDER, MODES, seed, setMode(m){ chosenMode=m; },
+    forceStart(m, sd){ if(m) chosenMode=m; if(sd!=null) seed(sd); startGame(); },
+    cardData(){ const out=[]; for(let i=0;i<cards.length;i++){ if(!cards[i].placed) out.push({ i, ord:cards[i].ord, label:cards[i].stage.label, isNext: cards[i].ord===filled }); } return out; },
+    tapIndex(i){ const c=cards[i]; if(c) return tapCard(c); },
+    nextOrd(){ return filled; },
+    step(dt){ update(dt||1/60); },
+    goHome, setSound(v){ soundOn=!!v; },
+    render(){ if(VW) draw(0); },
+    sample(){ const sw=32,sh=18; const t=document.createElement('canvas'); t.width=sw; t.height=sh; const tc=t.getContext('2d'); tc.drawImage(canvas,0,0,sw,sh); const d=tc.getImageData(0,0,sw,sh).data; let s=0; for(let i=0;i<d.length;i+=4) s+=0.2126*d[i]+0.7152*d[i+1]+0.0722*d[i+2]; return s/(sw*sh)/255; },
+    winVisible(){ return !document.getElementById('win').classList.contains('hidden'); },
+  };
+})();
+</script>
+
+<script>try{GH.ready()}catch(e){}</script>
+</body>
+</html>

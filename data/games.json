@@ -6,6 +6,11 @@
   },
   "categories": [
     {
+      "id": "kids",
+      "name": "Kids Zone",
+      "icon": "🧸"
+    },
+    {
       "id": "arcade",
       "name": "Arcade",
       "icon": "🕹️"
@@ -466,6 +471,1806 @@
       "source": "",
       "attribution": "3D engine: three.js (MIT, © three.js authors), bundled in vendor/three.",
       "orientation": "any"
+    },
+    {
+      "id": "kids-acorn-push",
+      "title": "Acorn Push",
+      "category": "kids",
+      "desc": "Push every acorn into its burrow in Acorn Push, a free Sokoban puzzle for kids. Six think-ahead levels that are always solvable. For ages 5-10.",
+      "tags": [
+        "kids",
+        "puzzle",
+        "ages 5-10",
+        "sokoban puzzle"
+      ],
+      "thumb": {
+        "emoji": "🧸",
+        "c1": "#7c3aed",
+        "c2": "#f472b6",
+        "img": "thumbs/kids-acorn-push.jpg"
+      },
+      "author": "GamingHub",
+      "license": "Original work © GamingHub (all rights reserved)",
+      "source": "",
+      "attribution": "Original kids game by GamingHub (formerly Kiddo Games).",
+      "orientation": "any",
+      "kids": true
+    },
+    {
+      "id": "kids-acorn-sling",
+      "title": "Acorn Sling",
+      "category": "kids",
+      "desc": "Pull back the slingshot and fling acorns to knock down the targets in Acorn Sling, a free slingshot arcade game for kids. Aim the arc high and far. For ages 5-10.",
+      "tags": [
+        "kids",
+        "arcade",
+        "ages 5-10",
+        "slingshot game"
+      ],
+      "thumb": {
+        "emoji": "🧸",
+        "c1": "#7c3aed",
+        "c2": "#f472b6",
+        "img": "thumbs/kids-acorn-sling.jpg"
+      },
+      "author": "GamingHub",
+      "license": "Original work © GamingHub (all rights reserved)",
+      "source": "",
+      "attribution": "Original kids game by GamingHub (formerly Kiddo Games).",
+      "orientation": "any",
+      "kids": true
+    },
+    {
+      "id": "kids-alpha-order",
+      "title": "Alpha Order",
+      "category": "kids",
+      "desc": "Play Alpha Order, a free alphabetical order game for kids. Tap letters in ABC order in Gentle mode or sort words by their first letter in Brave mode. For ages 5-7.",
+      "tags": [
+        "kids",
+        "educational",
+        "ages 5-7",
+        "alphabetical order game"
+      ],
+      "thumb": {
+        "emoji": "🧸",
+        "c1": "#7c3aed",
+        "c2": "#f472b6",
+        "img": "thumbs/kids-alpha-order.jpg"
+      },
+      "author": "GamingHub",
+      "license": "Original work © GamingHub (all rights reserved)",
+      "source": "",
+      "attribution": "Original kids game by GamingHub (formerly Kiddo Games).",
+      "orientation": "any",
+      "kids": true
+    },
+    {
+      "id": "kids-astro-aim",
+      "title": "Astro Aim",
+      "category": "kids",
+      "desc": "Solve the problem, then blast the alien with the right answer in Astro Aim, a free addition and subtraction game that teaches math facts to 20. For ages 6-10.",
+      "tags": [
+        "kids",
+        "educational",
+        "ages 6-10",
+        "addition and subtraction game"
+      ],
+      "thumb": {
+        "emoji": "🧸",
+        "c1": "#7c3aed",
+        "c2": "#f472b6",
+        "img": "thumbs/kids-astro-aim.jpg"
+      },
+      "author": "GamingHub",
+      "license": "Original work © GamingHub (all rights reserved)",
+      "source": "",
+      "attribution": "Original kids game by GamingHub (formerly Kiddo Games).",
+      "orientation": "any",
+      "kids": true
+    },
+    {
+      "id": "kids-berry-muncher",
+      "title": "Berry Muncher",
+      "category": "kids",
+      "desc": "Munch every berry and dodge the chasers in Berry Muncher, a free Pac-Man style maze game for kids. Grab a big berry to turn the tables. For ages 5-10.",
+      "tags": [
+        "kids",
+        "arcade",
+        "ages 5-10",
+        "pac-man style maze game"
+      ],
+      "thumb": {
+        "emoji": "🧸",
+        "c1": "#7c3aed",
+        "c2": "#f472b6",
+        "img": "thumbs/kids-berry-muncher.jpg"
+      },
+      "author": "GamingHub",
+      "license": "Original work © GamingHub (all rights reserved)",
+      "source": "",
+      "attribution": "Original kids game by GamingHub (formerly Kiddo Games).",
+      "orientation": "any",
+      "kids": true
+    },
+    {
+      "id": "kids-berry-serpent",
+      "title": "Berry Serpent",
+      "category": "kids",
+      "desc": "Guide the garden serpent to eat star-berries and grow in Berry Serpent, a free snake game for kids. Cozy and classic modes. No ads, no download, plays in browser. For ages 5-10.",
+      "tags": [
+        "kids",
+        "arcade",
+        "ages 5-10",
+        "snake game"
+      ],
+      "thumb": {
+        "emoji": "🧸",
+        "c1": "#7c3aed",
+        "c2": "#f472b6",
+        "img": "thumbs/kids-berry-serpent.jpg"
+      },
+      "author": "GamingHub",
+      "license": "Original work © GamingHub (all rights reserved)",
+      "source": "",
+      "attribution": "Original kids game by GamingHub (formerly Kiddo Games).",
+      "orientation": "any",
+      "kids": true
+    },
+    {
+      "id": "kids-berry-slice",
+      "title": "Berry Slice",
+      "category": "kids",
+      "desc": "Swipe to slice the flying berries but dodge the burrs in Berry Slice, a free fruit-slicing arcade game for kids. Breezy and flurry modes. No download. For ages 5-10.",
+      "tags": [
+        "kids",
+        "arcade",
+        "ages 5-10",
+        "fruit-slicing game"
+      ],
+      "thumb": {
+        "emoji": "🧸",
+        "c1": "#7c3aed",
+        "c2": "#f472b6",
+        "img": "thumbs/kids-berry-slice.jpg"
+      },
+      "author": "GamingHub",
+      "license": "Original work © GamingHub (all rights reserved)",
+      "source": "",
+      "attribution": "Original kids game by GamingHub (formerly Kiddo Games).",
+      "orientation": "any",
+      "kids": true
+    },
+    {
+      "id": "kids-berry-tac-toe",
+      "title": "Berry Tac Toe",
+      "category": "kids",
+      "desc": "Get three berries in a row before the fox does in Berry Tac Toe, a free tic-tac-toe game for kids with an adaptive fox that plays smarter as you win. For ages 5-10.",
+      "tags": [
+        "kids",
+        "strategy",
+        "ages 5-10",
+        "tic-tac-toe game"
+      ],
+      "thumb": {
+        "emoji": "🧸",
+        "c1": "#7c3aed",
+        "c2": "#f472b6",
+        "img": "thumbs/kids-berry-tac-toe.jpg"
+      },
+      "author": "GamingHub",
+      "license": "Original work © GamingHub (all rights reserved)",
+      "source": "",
+      "attribution": "Original kids game by GamingHub (formerly Kiddo Games).",
+      "orientation": "any",
+      "kids": true
+    },
+    {
+      "id": "kids-blend-buddies",
+      "title": "Blend Buddies",
+      "category": "kids",
+      "desc": "Match the starting letters in words such as frog and ship. Blend Buddies practises two-sound consonant blends and one-sound digraphs with pictures and spoken prompts. For ages 5-7.",
+      "tags": [
+        "kids",
+        "educational",
+        "ages 5-7",
+        "phonics blends game"
+      ],
+      "thumb": {
+        "emoji": "🧸",
+        "c1": "#7c3aed",
+        "c2": "#f472b6",
+        "img": "thumbs/kids-blend-buddies.jpg"
+      },
+      "author": "GamingHub",
+      "license": "Original work © GamingHub (all rights reserved)",
+      "source": "",
+      "attribution": "Original kids game by GamingHub (formerly Kiddo Games).",
+      "orientation": "any",
+      "kids": true
+    },
+    {
+      "id": "kids-block-garden",
+      "title": "Block Garden",
+      "category": "kids",
+      "desc": "Spin and drop falling blocks to clear rows in Block Garden, a free Tetris-style puzzle for kids. Calm and brisk modes. Plays in any browser, no download. For ages 5-10.",
+      "tags": [
+        "kids",
+        "puzzle",
+        "ages 5-10",
+        "falling blocks puzzle"
+      ],
+      "thumb": {
+        "emoji": "🧸",
+        "c1": "#7c3aed",
+        "c2": "#f472b6",
+        "img": "thumbs/kids-block-garden.jpg"
+      },
+      "author": "GamingHub",
+      "license": "Original work © GamingHub (all rights reserved)",
+      "source": "",
+      "attribution": "Original kids game by GamingHub (formerly Kiddo Games).",
+      "orientation": "any",
+      "kids": true
+    },
+    {
+      "id": "kids-body-builder",
+      "title": "Body Builder",
+      "category": "kids",
+      "desc": "Find the named part on a drawing of the body. Gentle starts with head, arm, leg, hand and foot. Brave chooses from 15 parts. Read each prompt or hear it when a voice is available. For ages 5-7.",
+      "tags": [
+        "kids",
+        "educational",
+        "ages 5-7",
+        "body parts game"
+      ],
+      "thumb": {
+        "emoji": "🧸",
+        "c1": "#7c3aed",
+        "c2": "#f472b6",
+        "img": "thumbs/kids-body-builder.jpg"
+      },
+      "author": "GamingHub",
+      "license": "Original work © GamingHub (all rights reserved)",
+      "source": "",
+      "attribution": "Original kids game by GamingHub (formerly Kiddo Games).",
+      "orientation": "any",
+      "kids": true
+    },
+    {
+      "id": "kids-bond-nest",
+      "title": "Bond Nest",
+      "category": "kids",
+      "desc": "Practise number bonds to 10 by catching the missing number. Catch 2 to make 10 with 8. Big Eggs starts at 10 and builds to 20. Little Eggs starts at 5. For ages 6-10.",
+      "tags": [
+        "kids",
+        "educational",
+        "ages 6-10",
+        "number bonds game"
+      ],
+      "thumb": {
+        "emoji": "🧸",
+        "c1": "#7c3aed",
+        "c2": "#f472b6",
+        "img": "thumbs/kids-bond-nest.jpg"
+      },
+      "author": "GamingHub",
+      "license": "Original work © GamingHub (all rights reserved)",
+      "source": "",
+      "attribution": "Original kids game by GamingHub (formerly Kiddo Games).",
+      "orientation": "any",
+      "kids": true
+    },
+    {
+      "id": "kids-bubble-berry-pop",
+      "title": "Bubble Berry Pop",
+      "category": "kids",
+      "desc": "Aim, fire and match three berries to clear the board in Bubble Berry Pop, a free bubble shooter for kids. Sweet and wild modes. No ads, no download, plays in browser. For ages 5-10.",
+      "tags": [
+        "kids",
+        "puzzle",
+        "ages 5-10",
+        "bubble shooter game"
+      ],
+      "thumb": {
+        "emoji": "🧸",
+        "c1": "#7c3aed",
+        "c2": "#f472b6",
+        "img": "thumbs/kids-bubble-berry-pop.jpg"
+      },
+      "author": "GamingHub",
+      "license": "Original work © GamingHub (all rights reserved)",
+      "source": "",
+      "attribution": "Original kids game by GamingHub (formerly Kiddo Games).",
+      "orientation": "any",
+      "kids": true
+    },
+    {
+      "id": "kids-cake-stack",
+      "title": "Cake Stack",
+      "category": "kids",
+      "desc": "Play a free cake stacking game online. Time each drop to line up the layers. The overhang falls away. Choose Slow or Swift and see how tall you can build your cake. For ages 5-10.",
+      "tags": [
+        "kids",
+        "arcade",
+        "ages 5-10",
+        "cake stacking game"
+      ],
+      "thumb": {
+        "emoji": "🧸",
+        "c1": "#7c3aed",
+        "c2": "#f472b6",
+        "img": "thumbs/kids-cake-stack.jpg"
+      },
+      "author": "GamingHub",
+      "license": "Original work © GamingHub (all rights reserved)",
+      "source": "",
+      "attribution": "Original kids game by GamingHub (formerly Kiddo Games).",
+      "orientation": "any",
+      "kids": true
+    },
+    {
+      "id": "kids-castle-basher",
+      "title": "Castle Basher",
+      "category": "kids",
+      "desc": "Bounce the orb off your paddle and smash every brick in Castle Basher, a free brick-breaker game for kids. Gentle and tricky modes. For ages 5-10.",
+      "tags": [
+        "kids",
+        "arcade",
+        "ages 5-10",
+        "brick breaker game"
+      ],
+      "thumb": {
+        "emoji": "🧸",
+        "c1": "#7c3aed",
+        "c2": "#f472b6",
+        "img": "thumbs/kids-castle-basher.jpg"
+      },
+      "author": "GamingHub",
+      "license": "Original work © GamingHub (all rights reserved)",
+      "source": "",
+      "attribution": "Original kids game by GamingHub (formerly Kiddo Games).",
+      "orientation": "any",
+      "kids": true
+    },
+    {
+      "id": "kids-castle-cup",
+      "title": "Castle Cup",
+      "category": "kids",
+      "desc": "Race three laps in Castle Cup, a free kart racing game for kids. Easy Drive accelerates for you and helps steer near the rails. Requires WebGL. For ages 5-10.",
+      "tags": [
+        "kids",
+        "racing",
+        "ages 5-10",
+        "kart racing game"
+      ],
+      "thumb": {
+        "emoji": "🧸",
+        "c1": "#7c3aed",
+        "c2": "#f472b6",
+        "img": "thumbs/kids-castle-cup.jpg"
+      },
+      "author": "GamingHub",
+      "license": "Original work © GamingHub (all rights reserved)",
+      "source": "",
+      "attribution": "Original kids game by GamingHub (formerly Kiddo Games).",
+      "orientation": "any",
+      "kids": true
+    },
+    {
+      "id": "kids-checker-champs",
+      "title": "Checker Champs",
+      "category": "kids",
+      "desc": "Play checkers against the computer on a 6×6 board. You move the blue checkers, then the fox moves. Jump to capture pieces and reach the far row to crown a king. For ages 5-10.",
+      "tags": [
+        "kids",
+        "board",
+        "ages 5-10",
+        "checkers game"
+      ],
+      "thumb": {
+        "emoji": "🧸",
+        "c1": "#7c3aed",
+        "c2": "#f472b6",
+        "img": "thumbs/kids-checker-champs.jpg"
+      },
+      "author": "GamingHub",
+      "license": "Original work © GamingHub (all rights reserved)",
+      "source": "",
+      "attribution": "Original kids game by GamingHub (formerly Kiddo Games).",
+      "orientation": "any",
+      "kids": true
+    },
+    {
+      "id": "kids-clock-around",
+      "title": "Clock Around",
+      "category": "kids",
+      "desc": "Read the clock and tap the matching time in Clock Around, a free telling time game that teaches reading a clock from o'clock to every five minutes. For ages 5-7.",
+      "tags": [
+        "kids",
+        "educational",
+        "ages 5-7",
+        "telling time game"
+      ],
+      "thumb": {
+        "emoji": "🧸",
+        "c1": "#7c3aed",
+        "c2": "#f472b6",
+        "img": "thumbs/kids-clock-around.jpg"
+      },
+      "author": "GamingHub",
+      "license": "Original work © GamingHub (all rights reserved)",
+      "source": "",
+      "attribution": "Original kids game by GamingHub (formerly Kiddo Games).",
+      "orientation": "any",
+      "kids": true
+    },
+    {
+      "id": "kids-cloud-pony",
+      "title": "Cloud Pony",
+      "category": "kids",
+      "desc": "Play Cloud Pony, a free horse jumping game for kids. Start in Apple Orchard Sky, hold and release for higher jumps, and earn stars to open new courses. For ages 5-10.",
+      "tags": [
+        "kids",
+        "arcade",
+        "ages 5-10",
+        "horse jumping game"
+      ],
+      "thumb": {
+        "emoji": "🧸",
+        "c1": "#7c3aed",
+        "c2": "#f472b6",
+        "img": "thumbs/kids-cloud-pony.jpg"
+      },
+      "author": "GamingHub",
+      "license": "Original work © GamingHub (all rights reserved)",
+      "source": "",
+      "attribution": "Original kids game by GamingHub (formerly Kiddo Games).",
+      "orientation": "any",
+      "kids": true
+    },
+    {
+      "id": "kids-coin-quest",
+      "title": "Coin Quest",
+      "category": "kids",
+      "desc": "Count the pile and tap the total in Coin Quest, a free money game that teaches counting coins and the value of pennies, nickels, dimes and quarters. For ages 5-7.",
+      "tags": [
+        "kids",
+        "educational",
+        "ages 5-7",
+        "money game"
+      ],
+      "thumb": {
+        "emoji": "🧸",
+        "c1": "#7c3aed",
+        "c2": "#f472b6",
+        "img": "thumbs/kids-coin-quest.jpg"
+      },
+      "author": "GamingHub",
+      "license": "Original work © GamingHub (all rights reserved)",
+      "source": "",
+      "attribution": "Original kids game by GamingHub (formerly Kiddo Games).",
+      "orientation": "any",
+      "kids": true
+    },
+    {
+      "id": "kids-color-pour",
+      "title": "Color Pour",
+      "category": "kids",
+      "desc": "Play Color Pour, a free water sort puzzle for kids. Fill one bottle per color and leave two bottles empty. Try six levels with no timer, ads or downloads. For ages 5-10.",
+      "tags": [
+        "kids",
+        "puzzle",
+        "ages 5-10",
+        "water sort puzzle"
+      ],
+      "thumb": {
+        "emoji": "🧸",
+        "c1": "#7c3aed",
+        "c2": "#f472b6",
+        "img": "thumbs/kids-color-pour.jpg"
+      },
+      "author": "GamingHub",
+      "license": "Original work © GamingHub (all rights reserved)",
+      "source": "",
+      "attribution": "Original kids game by GamingHub (formerly Kiddo Games).",
+      "orientation": "any",
+      "kids": true
+    },
+    {
+      "id": "kids-continent-hop",
+      "title": "Continent Hop",
+      "category": "kids",
+      "desc": "Read the continent name and tap it on the world map in Continent Hop. Practice five continents in Gentle or all seven in Brave. Spoken prompts are optional. For ages 5-7.",
+      "tags": [
+        "kids",
+        "educational",
+        "ages 5-7",
+        "geography game"
+      ],
+      "thumb": {
+        "emoji": "🧸",
+        "c1": "#7c3aed",
+        "c2": "#f472b6",
+        "img": "thumbs/kids-continent-hop.jpg"
+      },
+      "author": "GamingHub",
+      "license": "Original work © GamingHub (all rights reserved)",
+      "source": "",
+      "attribution": "Original kids game by GamingHub (formerly Kiddo Games).",
+      "orientation": "any",
+      "kids": true
+    },
+    {
+      "id": "kids-creature-match",
+      "title": "Creature Match",
+      "category": "kids",
+      "desc": "Flip the cards and find every matching pair in Creature Match, a free memory game for kids. Easy, medium and big boards. Plays in any browser, no download. For ages 5-10.",
+      "tags": [
+        "kids",
+        "puzzle",
+        "ages 5-10",
+        "memory matching game"
+      ],
+      "thumb": {
+        "emoji": "🧸",
+        "c1": "#7c3aed",
+        "c2": "#f472b6",
+        "img": "thumbs/kids-creature-match.jpg"
+      },
+      "author": "GamingHub",
+      "license": "Original work © GamingHub (all rights reserved)",
+      "source": "",
+      "attribution": "Original kids game by GamingHub (formerly Kiddo Games).",
+      "orientation": "any",
+      "kids": true
+    },
+    {
+      "id": "kids-critter-sort",
+      "title": "Critter Sort",
+      "category": "kids",
+      "desc": "Tap the right bin as critters roll down the belt in Critter Sort, a free sorting game that teaches kids to classify by habitat, animal type, and living things. No download. For ages 5-7.",
+      "tags": [
+        "kids",
+        "educational",
+        "ages 5-7",
+        "sorting game"
+      ],
+      "thumb": {
+        "emoji": "🧸",
+        "c1": "#7c3aed",
+        "c2": "#f472b6",
+        "img": "thumbs/kids-critter-sort.jpg"
+      },
+      "author": "GamingHub",
+      "license": "Original work © GamingHub (all rights reserved)",
+      "source": "",
+      "attribution": "Original kids game by GamingHub (formerly Kiddo Games).",
+      "orientation": "any",
+      "kids": true
+    },
+    {
+      "id": "kids-daily-word-search",
+      "title": "Daily Word Search",
+      "category": "kids",
+      "desc": "Find three words across or down in a free daily word search for kids. Everyone gets the same six-by-six puzzle, with a new theme and words each day at midnight UTC. For ages 5-10.",
+      "tags": [
+        "kids",
+        "puzzle",
+        "ages 5-10",
+        "daily word puzzle"
+      ],
+      "thumb": {
+        "emoji": "🧸",
+        "c1": "#7c3aed",
+        "c2": "#f472b6",
+        "img": "thumbs/kids-daily-word-search.jpg"
+      },
+      "author": "GamingHub",
+      "license": "Original work © GamingHub (all rights reserved)",
+      "source": "",
+      "attribution": "Original kids game by GamingHub (formerly Kiddo Games).",
+      "orientation": "any",
+      "kids": true
+    },
+    {
+      "id": "kids-dot-quest",
+      "title": "Dot Quest",
+      "category": "kids",
+      "desc": "Connect numbered or lettered dots to draw smiling shapes in Dot Quest. Doodler starts at 1 and Artist starts by counting in twos. Play free online with no ads. For ages 5-7.",
+      "tags": [
+        "kids",
+        "educational",
+        "ages 5-7",
+        "counting game"
+      ],
+      "thumb": {
+        "emoji": "🧸",
+        "c1": "#7c3aed",
+        "c2": "#f472b6",
+        "img": "thumbs/kids-dot-quest.jpg"
+      },
+      "author": "GamingHub",
+      "license": "Original work © GamingHub (all rights reserved)",
+      "source": "",
+      "attribution": "Original kids game by GamingHub (formerly Kiddo Games).",
+      "orientation": "any",
+      "kids": true
+    },
+    {
+      "id": "kids-doubling-doors",
+      "title": "Doubling Doors",
+      "category": "kids",
+      "desc": "Run and pick the door with the answer in Doubling Doors, a free doubling and halving math game that teaches doubles, halves, and 1 more or 1 less. Plays in your browser. For ages 6-10.",
+      "tags": [
+        "kids",
+        "educational",
+        "ages 6-10",
+        "doubling and halving game"
+      ],
+      "thumb": {
+        "emoji": "🧸",
+        "c1": "#7c3aed",
+        "c2": "#f472b6",
+        "img": "thumbs/kids-doubling-doors.jpg"
+      },
+      "author": "GamingHub",
+      "license": "Original work © GamingHub (all rights reserved)",
+      "source": "",
+      "attribution": "Original kids game by GamingHub (formerly Kiddo Games).",
+      "orientation": "any",
+      "kids": true
+    },
+    {
+      "id": "kids-drop-four",
+      "title": "Drop Four",
+      "category": "kids",
+      "desc": "Drop berries and line up four before the fox does in Drop Four, a free Connect Four game for kids. Beat the kit fox or the sly fox. For ages 5-10.",
+      "tags": [
+        "kids",
+        "strategy",
+        "ages 5-10",
+        "connect four game"
+      ],
+      "thumb": {
+        "emoji": "🧸",
+        "c1": "#7c3aed",
+        "c2": "#f472b6",
+        "img": "thumbs/kids-drop-four.jpg"
+      },
+      "author": "GamingHub",
+      "license": "Original work © GamingHub (all rights reserved)",
+      "source": "",
+      "attribution": "Original kids game by GamingHub (formerly Kiddo Games).",
+      "orientation": "any",
+      "kids": true
+    },
+    {
+      "id": "kids-echo-chimes",
+      "title": "Echo Chimes",
+      "category": "kids",
+      "desc": "Watch the chimes glow then tap them back in order in Echo Chimes, a free Simon-style memory game for kids. How long a tune can you remember? No download. For ages 5-10.",
+      "tags": [
+        "kids",
+        "puzzle",
+        "ages 5-10",
+        "simon memory game"
+      ],
+      "thumb": {
+        "emoji": "🧸",
+        "c1": "#7c3aed",
+        "c2": "#f472b6",
+        "img": "thumbs/kids-echo-chimes.jpg"
+      },
+      "author": "GamingHub",
+      "license": "Original work © GamingHub (all rights reserved)",
+      "source": "",
+      "attribution": "Original kids game by GamingHub (formerly Kiddo Games).",
+      "orientation": "any",
+      "kids": true
+    },
+    {
+      "id": "kids-egg-catch",
+      "title": "Egg Catch",
+      "category": "kids",
+      "desc": "Slide the basket to catch tumbling eggs and dodge the rocks in Egg Catch, a free catch game for kids. Slow and fast modes. Plays in any browser, no download. For ages 5-10.",
+      "tags": [
+        "kids",
+        "arcade",
+        "ages 5-10",
+        "catch game"
+      ],
+      "thumb": {
+        "emoji": "🧸",
+        "c1": "#7c3aed",
+        "c2": "#f472b6",
+        "img": "thumbs/kids-egg-catch.jpg"
+      },
+      "author": "GamingHub",
+      "license": "Original work © GamingHub (all rights reserved)",
+      "source": "",
+      "attribution": "Original kids game by GamingHub (formerly Kiddo Games).",
+      "orientation": "any",
+      "kids": true
+    },
+    {
+      "id": "kids-flutter-finch",
+      "title": "Flutter Finch",
+      "category": "kids",
+      "desc": "Tap to flap your finch through the hedge gaps in Flutter Finch, a free one-tap arcade game for kids. Gentle and brave modes. Plays in any browser, no download. For ages 5-10.",
+      "tags": [
+        "kids",
+        "arcade",
+        "ages 5-10",
+        "one-tap flappy game"
+      ],
+      "thumb": {
+        "emoji": "🧸",
+        "c1": "#7c3aed",
+        "c2": "#f472b6",
+        "img": "thumbs/kids-flutter-finch.jpg"
+      },
+      "author": "GamingHub",
+      "license": "Original work © GamingHub (all rights reserved)",
+      "source": "",
+      "attribution": "Original kids game by GamingHub (formerly Kiddo Games).",
+      "orientation": "any",
+      "kids": true
+    },
+    {
+      "id": "kids-formula-dash",
+      "title": "Formula Dash",
+      "category": "kids",
+      "desc": "Wait for the five red lights to go out, then race your Formula car around the track in Formula Dash, a free F1 racing game for kids. Beat three rivals over three laps. Easy and Pro modes, no download. For ages 5-10.",
+      "tags": [
+        "kids",
+        "racing",
+        "ages 5-10",
+        "f1 racing game"
+      ],
+      "thumb": {
+        "emoji": "🧸",
+        "c1": "#7c3aed",
+        "c2": "#f472b6",
+        "img": "thumbs/kids-formula-dash.jpg"
+      },
+      "author": "GamingHub",
+      "license": "Original work © GamingHub (all rights reserved)",
+      "source": "",
+      "attribution": "Original kids game by GamingHub (formerly Kiddo Games).",
+      "orientation": "any",
+      "kids": true
+    },
+    {
+      "id": "kids-garden-beat",
+      "title": "Garden Beat",
+      "category": "kids",
+      "desc": "Play Garden Beat, a free four-lane rhythm tapping game. Tap a pot as its petal reaches the line, or use D, F, J and K. Try slower Stroll or faster Dance. For ages 5-10.",
+      "tags": [
+        "kids",
+        "music",
+        "ages 5-10",
+        "rhythm tapping game"
+      ],
+      "thumb": {
+        "emoji": "🧸",
+        "c1": "#7c3aed",
+        "c2": "#f472b6",
+        "img": "thumbs/kids-garden-beat.jpg"
+      },
+      "author": "GamingHub",
+      "license": "Original work © GamingHub (all rights reserved)",
+      "source": "",
+      "attribution": "Original kids game by GamingHub (formerly Kiddo Games).",
+      "orientation": "any",
+      "kids": true
+    },
+    {
+      "id": "kids-garden-solitaire",
+      "title": "Garden Solitaire",
+      "category": "kids",
+      "desc": "Clear the flower pyramid by tapping a card one higher or one lower than the bottom card in Garden Solitaire, a free TriPeaks solitaire for kids. Always winnable, no download. For ages 5-10.",
+      "tags": [
+        "kids",
+        "card",
+        "ages 5-10",
+        "solitaire game"
+      ],
+      "thumb": {
+        "emoji": "🧸",
+        "c1": "#7c3aed",
+        "c2": "#f472b6",
+        "img": "thumbs/kids-garden-solitaire.jpg"
+      },
+      "author": "GamingHub",
+      "license": "Original work © GamingHub (all rights reserved)",
+      "source": "",
+      "attribution": "Original kids game by GamingHub (formerly Kiddo Games).",
+      "orientation": "any",
+      "kids": true
+    },
+    {
+      "id": "kids-gem-merge",
+      "title": "Gem Merge",
+      "category": "kids",
+      "desc": "Play Gem Merge, a free 2048-style puzzle for kids. Drag, swipe or use the arrow keys on a 4×4 board. Combine two 128 gems to earn the 256 Crown and keep playing. For ages 5-10.",
+      "tags": [
+        "kids",
+        "puzzle",
+        "ages 5-10",
+        "2048 number puzzle"
+      ],
+      "thumb": {
+        "emoji": "🧸",
+        "c1": "#7c3aed",
+        "c2": "#f472b6",
+        "img": "thumbs/kids-gem-merge.jpg"
+      },
+      "author": "GamingHub",
+      "license": "Original work © GamingHub (all rights reserved)",
+      "source": "",
+      "attribution": "Original kids game by GamingHub (formerly Kiddo Games).",
+      "orientation": "any",
+      "kids": true
+    },
+    {
+      "id": "kids-gem-swap",
+      "title": "Gem Swap",
+      "category": "kids",
+      "desc": "Swap gems to line up three or more in Gem Swap, a free match-3 puzzle for kids. Sparkly chain combos and two relaxing modes. No download, no sign-up. For ages 5-10.",
+      "tags": [
+        "kids",
+        "puzzle",
+        "ages 5-10",
+        "match-3 puzzle"
+      ],
+      "thumb": {
+        "emoji": "🧸",
+        "c1": "#7c3aed",
+        "c2": "#f472b6",
+        "img": "thumbs/kids-gem-swap.jpg"
+      },
+      "author": "GamingHub",
+      "license": "Original work © GamingHub (all rights reserved)",
+      "source": "",
+      "attribution": "Original kids game by GamingHub (formerly Kiddo Games).",
+      "orientation": "any",
+      "kids": true
+    },
+    {
+      "id": "kids-glow-garden",
+      "title": "Glow Garden",
+      "category": "kids",
+      "desc": "Tap a flower to flip it and its neighbors until the whole garden glows in Glow Garden, a free Lights Out logic puzzle for kids. Six levels plus hints. No download. For ages 5-10.",
+      "tags": [
+        "kids",
+        "puzzle",
+        "ages 5-10",
+        "lights out logic puzzle"
+      ],
+      "thumb": {
+        "emoji": "🧸",
+        "c1": "#7c3aed",
+        "c2": "#f472b6",
+        "img": "thumbs/kids-glow-garden.jpg"
+      },
+      "author": "GamingHub",
+      "license": "Original work © GamingHub (all rights reserved)",
+      "source": "",
+      "attribution": "Original kids game by GamingHub (formerly Kiddo Games).",
+      "orientation": "any",
+      "kids": true
+    },
+    {
+      "id": "kids-hungry-gator",
+      "title": "Hungry Gator",
+      "category": "kids",
+      "desc": "Feed the gator by tapping the bigger number in Hungry Gator, a free comparing numbers game that teaches greater-than and less-than. No ads, plays in your browser. For ages 5-7.",
+      "tags": [
+        "kids",
+        "educational",
+        "ages 5-7",
+        "comparing numbers game"
+      ],
+      "thumb": {
+        "emoji": "🧸",
+        "c1": "#7c3aed",
+        "c2": "#f472b6",
+        "img": "thumbs/kids-hungry-gator.jpg"
+      },
+      "author": "GamingHub",
+      "license": "Original work © GamingHub (all rights reserved)",
+      "source": "",
+      "attribution": "Original kids game by GamingHub (formerly Kiddo Games).",
+      "orientation": "any",
+      "kids": true
+    },
+    {
+      "id": "kids-jigsaw-garden",
+      "title": "Jigsaw Garden",
+      "category": "kids",
+      "desc": "Tap a piece then tap where it belongs to rebuild the picture in Jigsaw Garden, a free jigsaw puzzle for kids with flowers, bugs and more. For ages 5-10.",
+      "tags": [
+        "kids",
+        "puzzle",
+        "ages 5-10",
+        "jigsaw puzzle"
+      ],
+      "thumb": {
+        "emoji": "🧸",
+        "c1": "#7c3aed",
+        "c2": "#f472b6",
+        "img": "thumbs/kids-jigsaw-garden.jpg"
+      },
+      "author": "GamingHub",
+      "license": "Original work © GamingHub (all rights reserved)",
+      "source": "",
+      "attribution": "Original kids game by GamingHub (formerly Kiddo Games).",
+      "orientation": "any",
+      "kids": true
+    },
+    {
+      "id": "kids-leaf-leaper",
+      "title": "Leaf Leaper",
+      "category": "kids",
+      "desc": "Bounce up the great oak leaf by leaf in Leaf Leaper, a free vertical jumping game for kids. How high can you climb? Plays in any browser, no download. For ages 5-10.",
+      "tags": [
+        "kids",
+        "arcade",
+        "ages 5-10",
+        "vertical jumper game"
+      ],
+      "thumb": {
+        "emoji": "🧸",
+        "c1": "#7c3aed",
+        "c2": "#f472b6",
+        "img": "thumbs/kids-leaf-leaper.jpg"
+      },
+      "author": "GamingHub",
+      "license": "Original work © GamingHub (all rights reserved)",
+      "source": "",
+      "attribution": "Original kids game by GamingHub (formerly Kiddo Games).",
+      "orientation": "any",
+      "kids": true
+    },
+    {
+      "id": "kids-lemonade-stand",
+      "title": "Lemonade Stand",
+      "category": "kids",
+      "desc": "Run a Lemonade Stand in this free business simulation for kids. Set prices, sell drinks and compare sales with costs to find your profit or loss. For ages 5-10.",
+      "tags": [
+        "kids",
+        "simulation",
+        "ages 5-10",
+        "lemonade business game"
+      ],
+      "thumb": {
+        "emoji": "🧸",
+        "c1": "#7c3aed",
+        "c2": "#f472b6",
+        "img": "thumbs/kids-lemonade-stand.jpg"
+      },
+      "author": "GamingHub",
+      "license": "Original work © GamingHub (all rights reserved)",
+      "source": "",
+      "attribution": "Original kids game by GamingHub (formerly Kiddo Games).",
+      "orientation": "any",
+      "kids": true
+    },
+    {
+      "id": "kids-letter-blaster",
+      "title": "Letter Blaster",
+      "category": "kids",
+      "desc": "Blast only the right letters drifting through space in Letter Blaster, a free phonics game that teaches letter recognition, vowels, and beginning sounds. For ages 5-7.",
+      "tags": [
+        "kids",
+        "educational",
+        "ages 5-7",
+        "phonics game"
+      ],
+      "thumb": {
+        "emoji": "🧸",
+        "c1": "#7c3aed",
+        "c2": "#f472b6",
+        "img": "thumbs/kids-letter-blaster.jpg"
+      },
+      "author": "GamingHub",
+      "license": "Original work © GamingHub (all rights reserved)",
+      "source": "",
+      "attribution": "Original kids game by GamingHub (formerly Kiddo Games).",
+      "orientation": "any",
+      "kids": true
+    },
+    {
+      "id": "kids-life-cycle-line",
+      "title": "Life Cycle Line",
+      "category": "kids",
+      "desc": "Put four plant cards in order from seed to flower. Play the plant life cycle game first, or choose mixed animal and plant rounds with pictures or word labels. For ages 6-10.",
+      "tags": [
+        "kids",
+        "educational",
+        "ages 6-10",
+        "life cycle game"
+      ],
+      "thumb": {
+        "emoji": "🧸",
+        "c1": "#7c3aed",
+        "c2": "#f472b6",
+        "img": "thumbs/kids-life-cycle-line.jpg"
+      },
+      "author": "GamingHub",
+      "license": "Original work © GamingHub (all rights reserved)",
+      "source": "",
+      "attribution": "Original kids game by GamingHub (formerly Kiddo Games).",
+      "orientation": "any",
+      "kids": true
+    },
+    {
+      "id": "kids-lily-hop",
+      "title": "Lily Hop",
+      "category": "kids",
+      "desc": "Hop Pip the frog across the pond by tapping the next number in Lily Hop, a free counting game that teaches counting and skip counting by 2s, 5s, and 10s. Plays in your browser. For ages 5-7.",
+      "tags": [
+        "kids",
+        "educational",
+        "ages 5-7",
+        "counting game"
+      ],
+      "thumb": {
+        "emoji": "🧸",
+        "c1": "#7c3aed",
+        "c2": "#f472b6",
+        "img": "thumbs/kids-lily-hop.jpg"
+      },
+      "author": "GamingHub",
+      "license": "Original work © GamingHub (all rights reserved)",
+      "source": "",
+      "attribution": "Original kids game by GamingHub (formerly Kiddo Games).",
+      "orientation": "any",
+      "kids": true
+    },
+    {
+      "id": "kids-maze",
+      "title": "Star Hedge Maze",
+      "category": "kids",
+      "desc": "Collect every star to open the gate in Star Hedge Maze, a free online maze game. First Maze has no gnome. In Small, Medium and Big, getting caught can cost one star. For ages 5-10.",
+      "tags": [
+        "kids",
+        "maze",
+        "ages 5-10",
+        "maze game"
+      ],
+      "thumb": {
+        "emoji": "🧸",
+        "c1": "#7c3aed",
+        "c2": "#f472b6",
+        "img": "thumbs/kids-maze.jpg"
+      },
+      "author": "GamingHub",
+      "license": "Original work © GamingHub (all rights reserved)",
+      "source": "",
+      "attribution": "Original kids game by GamingHub (formerly Kiddo Games).",
+      "orientation": "any",
+      "kids": true
+    },
+    {
+      "id": "kids-mini-putt",
+      "title": "Mini Putt",
+      "category": "kids",
+      "desc": "Play five holes of mini golf online. Pull back and release to putt. Choose Gentle for a bigger cup or Brave for walls, and try to beat your own stroke total. For ages 5-10.",
+      "tags": [
+        "kids",
+        "sports",
+        "ages 5-10",
+        "mini golf game"
+      ],
+      "thumb": {
+        "emoji": "🧸",
+        "c1": "#7c3aed",
+        "c2": "#f472b6",
+        "img": "thumbs/kids-mini-putt.jpg"
+      },
+      "author": "GamingHub",
+      "license": "Original work © GamingHub (all rights reserved)",
+      "source": "",
+      "attribution": "Original kids game by GamingHub (formerly Kiddo Games).",
+      "orientation": "any",
+      "kids": true
+    },
+    {
+      "id": "kids-mushroom-meadow",
+      "title": "Mushroom Meadow",
+      "category": "kids",
+      "desc": "Play Mushroom Meadow, a free Minesweeper game for kids. Try a number clue, then find every safe patch on an 8 × 8 or 9 × 9 board. Flags are optional. For ages 5-10.",
+      "tags": [
+        "kids",
+        "puzzle",
+        "ages 5-10",
+        "minesweeper logic puzzle"
+      ],
+      "thumb": {
+        "emoji": "🧸",
+        "c1": "#7c3aed",
+        "c2": "#f472b6",
+        "img": "thumbs/kids-mushroom-meadow.jpg"
+      },
+      "author": "GamingHub",
+      "license": "Original work © GamingHub (all rights reserved)",
+      "source": "",
+      "attribution": "Original kids game by GamingHub (formerly Kiddo Games).",
+      "orientation": "any",
+      "kids": true
+    },
+    {
+      "id": "kids-opposite-day",
+      "title": "Opposite Day",
+      "category": "kids",
+      "desc": "See a word and tap its opposite in Opposite Day, a free opposites game that teaches antonyms like big and small, hot and cold, day and night. Spoken prompts, no download. For ages 5-7.",
+      "tags": [
+        "kids",
+        "educational",
+        "ages 5-7",
+        "opposites game"
+      ],
+      "thumb": {
+        "emoji": "🧸",
+        "c1": "#7c3aed",
+        "c2": "#f472b6",
+        "img": "thumbs/kids-opposite-day.jpg"
+      },
+      "author": "GamingHub",
+      "license": "Original work © GamingHub (all rights reserved)",
+      "source": "",
+      "attribution": "Original kids game by GamingHub (formerly Kiddo Games).",
+      "orientation": "any",
+      "kids": true
+    },
+    {
+      "id": "kids-pattern-parade",
+      "title": "Pattern Parade",
+      "category": "kids",
+      "desc": "Watch the parade and tap what comes next in Pattern Parade, a free pattern game that teaches repeating patterns from AB up to ABCD. No ads, plays in your browser. For ages 5-7.",
+      "tags": [
+        "kids",
+        "educational",
+        "ages 5-7",
+        "pattern game"
+      ],
+      "thumb": {
+        "emoji": "🧸",
+        "c1": "#7c3aed",
+        "c2": "#f472b6",
+        "img": "thumbs/kids-pattern-parade.jpg"
+      },
+      "author": "GamingHub",
+      "license": "Original work © GamingHub (all rights reserved)",
+      "source": "",
+      "attribution": "Original kids game by GamingHub (formerly Kiddo Games).",
+      "orientation": "any",
+      "kids": true
+    },
+    {
+      "id": "kids-petal-pipes",
+      "title": "Petal Pipes",
+      "category": "kids",
+      "desc": "Turn wooden pipes to guide water from a spring to thirsty flowers in Petal Pipes. Ten garden puzzles, hints and unlimited retries. For ages 5-10.",
+      "tags": [
+        "kids",
+        "puzzle",
+        "ages 5-10",
+        "pipe connection puzzle"
+      ],
+      "thumb": {
+        "emoji": "🧸",
+        "c1": "#7c3aed",
+        "c2": "#f472b6",
+        "img": "thumbs/kids-petal-pipes.jpg"
+      },
+      "author": "GamingHub",
+      "license": "Original work © GamingHub (all rights reserved)",
+      "source": "",
+      "attribution": "Original kids game by GamingHub (formerly Kiddo Games).",
+      "orientation": "any",
+      "kids": true
+    },
+    {
+      "id": "kids-petal-sudoku",
+      "title": "Petal Sudoku",
+      "category": "kids",
+      "desc": "Fill the grid so every row, column and outlined box has one of each flower in Petal Sudoku, a free Sudoku puzzle for kids. 4x4 and 6x6 boards. No ads, no download, no sign-up. For ages 5-10.",
+      "tags": [
+        "kids",
+        "puzzle",
+        "ages 5-10",
+        "sudoku puzzle for kids"
+      ],
+      "thumb": {
+        "emoji": "🧸",
+        "c1": "#7c3aed",
+        "c2": "#f472b6",
+        "img": "thumbs/kids-petal-sudoku.jpg"
+      },
+      "author": "GamingHub",
+      "license": "Original work © GamingHub (all rights reserved)",
+      "source": "",
+      "attribution": "Original kids game by GamingHub (formerly Kiddo Games).",
+      "orientation": "any",
+      "kids": true
+    },
+    {
+      "id": "kids-pixel-paint",
+      "title": "Pixel Paint",
+      "category": "kids",
+      "desc": "Pick a paint pot and tap the squares with that number in Pixel Paint, a free color-by-number game for kids that reveals a hidden picture. Nine pictures, no download. For ages 5-10.",
+      "tags": [
+        "kids",
+        "puzzle",
+        "ages 5-10",
+        "color by number game"
+      ],
+      "thumb": {
+        "emoji": "🧸",
+        "c1": "#7c3aed",
+        "c2": "#f472b6",
+        "img": "thumbs/kids-pixel-paint.jpg"
+      },
+      "author": "GamingHub",
+      "license": "Original work © GamingHub (all rights reserved)",
+      "source": "",
+      "attribution": "Original kids game by GamingHub (formerly Kiddo Games).",
+      "orientation": "any",
+      "kids": true
+    },
+    {
+      "id": "kids-pizza-fractions",
+      "title": "Pizza Fractions",
+      "category": "kids",
+      "desc": "Count the topped slices and tap the matching fraction in Pizza Fractions, a free fractions game that teaches reading halves, quarters, thirds and more from a picture. For ages 6-10.",
+      "tags": [
+        "kids",
+        "educational",
+        "ages 6-10",
+        "fractions game"
+      ],
+      "thumb": {
+        "emoji": "🧸",
+        "c1": "#7c3aed",
+        "c2": "#f472b6",
+        "img": "thumbs/kids-pizza-fractions.jpg"
+      },
+      "author": "GamingHub",
+      "license": "Original work © GamingHub (all rights reserved)",
+      "source": "",
+      "attribution": "Original kids game by GamingHub (formerly Kiddo Games).",
+      "orientation": "any",
+      "kids": true
+    },
+    {
+      "id": "kids-planet-climb",
+      "title": "Planet Climb",
+      "category": "kids",
+      "desc": "Play a free solar system game. Tap Mercury, Venus and Earth on your first climb. Try Astronaut to work up to all eight planets in order from the Sun. For ages 6-10.",
+      "tags": [
+        "kids",
+        "educational",
+        "ages 6-10",
+        "solar system game"
+      ],
+      "thumb": {
+        "emoji": "🧸",
+        "c1": "#7c3aed",
+        "c2": "#f472b6",
+        "img": "thumbs/kids-planet-climb.jpg"
+      },
+      "author": "GamingHub",
+      "license": "Original work © GamingHub (all rights reserved)",
+      "source": "",
+      "attribution": "Original kids game by GamingHub (formerly Kiddo Games).",
+      "orientation": "any",
+      "kids": true
+    },
+    {
+      "id": "kids-puck-pals",
+      "title": "Puck Pals",
+      "category": "kids",
+      "desc": "Drag your paddle and smack the puck into the fox's goal in Puck Pals, a free air hockey game for kids. Gentle and brave modes. Plays in any browser, no download. For ages 5-10.",
+      "tags": [
+        "kids",
+        "sports",
+        "ages 5-10",
+        "air hockey game"
+      ],
+      "thumb": {
+        "emoji": "🧸",
+        "c1": "#7c3aed",
+        "c2": "#f472b6",
+        "img": "thumbs/kids-puck-pals.jpg"
+      },
+      "author": "GamingHub",
+      "license": "Original work © GamingHub (all rights reserved)",
+      "source": "",
+      "attribution": "Original kids game by GamingHub (formerly Kiddo Games).",
+      "orientation": "any",
+      "kids": true
+    },
+    {
+      "id": "kids-rhyme-rapids",
+      "title": "Rhyme Rapids",
+      "category": "kids",
+      "desc": "Read the word, then tap the log with a rhyming word to help the frog cross the river. Rhyme Rapids includes picture clues for some words in Little Hops. For ages 5-7.",
+      "tags": [
+        "kids",
+        "educational",
+        "ages 5-7",
+        "rhyming game"
+      ],
+      "thumb": {
+        "emoji": "🧸",
+        "c1": "#7c3aed",
+        "c2": "#f472b6",
+        "img": "thumbs/kids-rhyme-rapids.jpg"
+      },
+      "author": "GamingHub",
+      "license": "Original work © GamingHub (all rights reserved)",
+      "source": "",
+      "attribution": "Original kids game by GamingHub (formerly Kiddo Games).",
+      "orientation": "any",
+      "kids": true
+    },
+    {
+      "id": "kids-river-hop",
+      "title": "River Hop",
+      "category": "kids",
+      "desc": "Hop past the rolling carts and ride logs to the lily pads in River Hop, a free Frogger-style crossing game for kids. Gentle and brave modes. No download. For ages 5-10.",
+      "tags": [
+        "kids",
+        "arcade",
+        "ages 5-10",
+        "frogger-style crossing game"
+      ],
+      "thumb": {
+        "emoji": "🧸",
+        "c1": "#7c3aed",
+        "c2": "#f472b6",
+        "img": "thumbs/kids-river-hop.jpg"
+      },
+      "author": "GamingHub",
+      "license": "Original work © GamingHub (all rights reserved)",
+      "source": "",
+      "attribution": "Original kids game by GamingHub (formerly Kiddo Games).",
+      "orientation": "any",
+      "kids": true
+    },
+    {
+      "id": "kids-robot-run",
+      "title": "Robot Run",
+      "category": "kids",
+      "desc": "Build a program of arrow steps then press RUN to drive the robot to the flag in Robot Run, a free coding game that teaches sequencing and planning. For ages 6-10.",
+      "tags": [
+        "kids",
+        "educational",
+        "ages 6-10",
+        "coding game"
+      ],
+      "thumb": {
+        "emoji": "🧸",
+        "c1": "#7c3aed",
+        "c2": "#f472b6",
+        "img": "thumbs/kids-robot-run.jpg"
+      },
+      "author": "GamingHub",
+      "license": "Original work © GamingHub (all rights reserved)",
+      "source": "",
+      "attribution": "Original kids game by GamingHub (formerly Kiddo Games).",
+      "orientation": "any",
+      "kids": true
+    },
+    {
+      "id": "kids-shape-shifter",
+      "title": "Shape Shifter",
+      "category": "kids",
+      "desc": "Sort each shape into its matching hole in Shape Shifter, a free shapes game that teaches shape names and counting sides. Two modes, plays free in your browser. For ages 5-7.",
+      "tags": [
+        "kids",
+        "educational",
+        "ages 5-7",
+        "shapes game"
+      ],
+      "thumb": {
+        "emoji": "🧸",
+        "c1": "#7c3aed",
+        "c2": "#f472b6",
+        "img": "thumbs/kids-shape-shifter.jpg"
+      },
+      "author": "GamingHub",
+      "license": "Original work © GamingHub (all rights reserved)",
+      "source": "",
+      "attribution": "Original kids game by GamingHub (formerly Kiddo Games).",
+      "orientation": "any",
+      "kids": true
+    },
+    {
+      "id": "kids-sight-word-pop",
+      "title": "Sight Word Pop",
+      "category": "kids",
+      "desc": "Pop balloons that match the word on screen. Start with short words in First Words or try faster look-alikes in Tricky Words. Both modes work with sound off. For ages 6-10.",
+      "tags": [
+        "kids",
+        "educational",
+        "ages 6-10",
+        "sight words game"
+      ],
+      "thumb": {
+        "emoji": "🧸",
+        "c1": "#7c3aed",
+        "c2": "#f472b6",
+        "img": "thumbs/kids-sight-word-pop.jpg"
+      },
+      "author": "GamingHub",
+      "license": "Original work © GamingHub (all rights reserved)",
+      "source": "",
+      "attribution": "Original kids game by GamingHub (formerly Kiddo Games).",
+      "orientation": "any",
+      "kids": true
+    },
+    {
+      "id": "kids-sky-obby",
+      "title": "Sky Obby",
+      "category": "kids",
+      "desc": "Play Sky Obby free in your browser. Run, jump and double-jump across floating platforms through three levels of a sky-high obstacle course. For ages 5-10.",
+      "tags": [
+        "kids",
+        "platformer",
+        "ages 5-10",
+        "obstacle course platformer"
+      ],
+      "thumb": {
+        "emoji": "🧸",
+        "c1": "#7c3aed",
+        "c2": "#f472b6",
+        "img": "thumbs/kids-sky-obby.jpg"
+      },
+      "author": "GamingHub",
+      "license": "Original work © GamingHub (all rights reserved)",
+      "source": "",
+      "attribution": "Original kids game by GamingHub (formerly Kiddo Games).",
+      "orientation": "any",
+      "kids": true
+    },
+    {
+      "id": "kids-sky-sweeper",
+      "title": "Sky Sweeper",
+      "category": "kids",
+      "desc": "Slide your sunflower and fire sunbeams to clear the clouds in Sky Sweeper, a free space-invaders style arcade game for kids. Plays in any browser, no download. For ages 5-10.",
+      "tags": [
+        "kids",
+        "arcade",
+        "ages 5-10",
+        "space-invaders shooter"
+      ],
+      "thumb": {
+        "emoji": "🧸",
+        "c1": "#7c3aed",
+        "c2": "#f472b6",
+        "img": "thumbs/kids-sky-sweeper.jpg"
+      },
+      "author": "GamingHub",
+      "license": "Original work © GamingHub (all rights reserved)",
+      "source": "",
+      "attribution": "Original kids game by GamingHub (formerly Kiddo Games).",
+      "orientation": "any",
+      "kids": true
+    },
+    {
+      "id": "kids-slide-puzzle",
+      "title": "Pebble Slide",
+      "category": "kids",
+      "desc": "Slide the pebbles around the gap to order every number in Pebble Slide, a free sliding puzzle (15-puzzle) for kids. Several board sizes. For ages 5-10.",
+      "tags": [
+        "kids",
+        "puzzle",
+        "ages 5-10",
+        "sliding number puzzle"
+      ],
+      "thumb": {
+        "emoji": "🧸",
+        "c1": "#7c3aed",
+        "c2": "#f472b6",
+        "img": "thumbs/kids-slide-puzzle.jpg"
+      },
+      "author": "GamingHub",
+      "license": "Original work © GamingHub (all rights reserved)",
+      "source": "",
+      "attribution": "Original kids game by GamingHub (formerly Kiddo Games).",
+      "orientation": "any",
+      "kids": true
+    },
+    {
+      "id": "kids-sound-catch",
+      "title": "Sound Catch",
+      "category": "kids",
+      "desc": "Listen for a sound, then scoop only the fish whose picture starts with it in Sound Catch, a free phonics game that teaches beginning sounds. For ages 5-7.",
+      "tags": [
+        "kids",
+        "educational",
+        "ages 5-7",
+        "beginning sounds game"
+      ],
+      "thumb": {
+        "emoji": "🧸",
+        "c1": "#7c3aed",
+        "c2": "#f472b6",
+        "img": "thumbs/kids-sound-catch.jpg"
+      },
+      "author": "GamingHub",
+      "license": "Original work © GamingHub (all rights reserved)",
+      "source": "",
+      "attribution": "Original kids game by GamingHub (formerly Kiddo Games).",
+      "orientation": "any",
+      "kids": true
+    },
+    {
+      "id": "kids-spell-stack",
+      "title": "Spell Stack",
+      "category": "kids",
+      "desc": "Spell picture words by tapping falling letters. Copy three-letter words like DOG in Speller, or try four- and five-letter words without a model in Word Wizard. For ages 6-10.",
+      "tags": [
+        "kids",
+        "educational",
+        "ages 6-10",
+        "spelling game"
+      ],
+      "thumb": {
+        "emoji": "🧸",
+        "c1": "#7c3aed",
+        "c2": "#f472b6",
+        "img": "thumbs/kids-spell-stack.jpg"
+      },
+      "author": "GamingHub",
+      "license": "Original work © GamingHub (all rights reserved)",
+      "source": "",
+      "attribution": "Original kids game by GamingHub (formerly Kiddo Games).",
+      "orientation": "any",
+      "kids": true
+    },
+    {
+      "id": "kids-spot-it",
+      "title": "Spot It",
+      "category": "kids",
+      "desc": "Play Spot It online for free. Find the one picture shared by two cards and tap it on either card. Play solo with no timer and find 10 matches to win. For ages 5-10.",
+      "tags": [
+        "kids",
+        "puzzle",
+        "ages 5-10",
+        "picture matching game"
+      ],
+      "thumb": {
+        "emoji": "🧸",
+        "c1": "#7c3aed",
+        "c2": "#f472b6",
+        "img": "thumbs/kids-spot-it.jpg"
+      },
+      "author": "GamingHub",
+      "license": "Original work © GamingHub (all rights reserved)",
+      "source": "",
+      "attribution": "Original kids game by GamingHub (formerly Kiddo Games).",
+      "orientation": "any",
+      "kids": true
+    },
+    {
+      "id": "kids-star-blade",
+      "title": "Star Blade",
+      "category": "kids",
+      "desc": "Sweep your glowing blade to catch the battle droids' laser bolts and bounce them right back in Star Blade, a free space-knight arcade game for kids. Cadet and Knight modes, no download. For ages 5-10.",
+      "tags": [
+        "kids",
+        "arcade",
+        "ages 5-10",
+        "space knight deflect game"
+      ],
+      "thumb": {
+        "emoji": "🧸",
+        "c1": "#7c3aed",
+        "c2": "#f472b6",
+        "img": "thumbs/kids-star-blade.jpg"
+      },
+      "author": "GamingHub",
+      "license": "Original work © GamingHub (all rights reserved)",
+      "source": "",
+      "attribution": "Original kids game by GamingHub (formerly Kiddo Games).",
+      "orientation": "any",
+      "kids": true
+    },
+    {
+      "id": "kids-sum-slice",
+      "title": "Sum Slice",
+      "category": "kids",
+      "desc": "Read the sum and slice the berry with the right answer in Sum Slice, a free fruit-ninja math game that teaches addition and subtraction facts. For ages 6-10.",
+      "tags": [
+        "kids",
+        "educational",
+        "ages 6-10",
+        "addition and subtraction game"
+      ],
+      "thumb": {
+        "emoji": "🧸",
+        "c1": "#7c3aed",
+        "c2": "#f472b6",
+        "img": "thumbs/kids-sum-slice.jpg"
+      },
+      "author": "GamingHub",
+      "license": "Original work © GamingHub (all rights reserved)",
+      "source": "",
+      "attribution": "Original kids game by GamingHub (formerly Kiddo Games).",
+      "orientation": "any",
+      "kids": true
+    },
+    {
+      "id": "kids-tens-tower",
+      "title": "Tens Tower",
+      "category": "kids",
+      "desc": "Stack ten-rods and single blocks to build the target in Tens Tower, a free place value game that teaches tens, ones, and regrouping. No ads, plays in your browser. For ages 6-10.",
+      "tags": [
+        "kids",
+        "educational",
+        "ages 6-10",
+        "place value game"
+      ],
+      "thumb": {
+        "emoji": "🧸",
+        "c1": "#7c3aed",
+        "c2": "#f472b6",
+        "img": "thumbs/kids-tens-tower.jpg"
+      },
+      "author": "GamingHub",
+      "license": "Original work © GamingHub (all rights reserved)",
+      "source": "",
+      "attribution": "Original kids game by GamingHub (formerly Kiddo Games).",
+      "orientation": "any",
+      "kids": true
+    },
+    {
+      "id": "kids-type-rocket",
+      "title": "Type Rocket",
+      "category": "kids",
+      "desc": "Type the word on the keyboard to fuel the rocket in Type Rocket, a free typing game that teaches letter recognition, the keyboard and spelling. ABC and QWERTY keys, no download. For ages 5-7.",
+      "tags": [
+        "kids",
+        "educational",
+        "ages 5-7",
+        "typing game"
+      ],
+      "thumb": {
+        "emoji": "🧸",
+        "c1": "#7c3aed",
+        "c2": "#f472b6",
+        "img": "thumbs/kids-type-rocket.jpg"
+      },
+      "author": "GamingHub",
+      "license": "Original work © GamingHub (all rights reserved)",
+      "source": "",
+      "attribution": "Original kids game by GamingHub (formerly Kiddo Games).",
+      "orientation": "any",
+      "kids": true
+    },
+    {
+      "id": "kids-vowel-vault",
+      "title": "Vowel Vault",
+      "category": "kids",
+      "desc": "Name the picture and tap its missing vowel. Play Hopper for short vowels in words like dog, or try blends and long vowels in Vaulter. Free to play online. For ages 6-10.",
+      "tags": [
+        "kids",
+        "educational",
+        "ages 6-10",
+        "phonics game"
+      ],
+      "thumb": {
+        "emoji": "🧸",
+        "c1": "#7c3aed",
+        "c2": "#f472b6",
+        "img": "thumbs/kids-vowel-vault.jpg"
+      },
+      "author": "GamingHub",
+      "license": "Original work © GamingHub (all rights reserved)",
+      "source": "",
+      "attribution": "Original kids game by GamingHub (formerly Kiddo Games).",
+      "orientation": "any",
+      "kids": true
+    },
+    {
+      "id": "kids-weather-wardrobe",
+      "title": "Weather Wardrobe",
+      "category": "kids",
+      "desc": "Play Weather Wardrobe free online. Match clothes to sunny, rainy or snowy weather in six rounds. Start with one item in Day One or two in Full Outfit. For ages 5-7.",
+      "tags": [
+        "kids",
+        "educational",
+        "ages 5-7",
+        "clothing and weather matching game"
+      ],
+      "thumb": {
+        "emoji": "🧸",
+        "c1": "#7c3aed",
+        "c2": "#f472b6",
+        "img": "thumbs/kids-weather-wardrobe.jpg"
+      },
+      "author": "GamingHub",
+      "license": "Original work © GamingHub (all rights reserved)",
+      "source": "",
+      "attribution": "Original kids game by GamingHub (formerly Kiddo Games).",
+      "orientation": "any",
+      "kids": true
+    },
+    {
+      "id": "kids-whack-a-gnome",
+      "title": "Whack-a-Gnome",
+      "category": "kids",
+      "desc": "Bop the gnomes popping out of the hedges in Whack-a-Gnome, a free whack-a-mole game for kids. Quick, silly reflex fun in your browser. For ages 5-10.",
+      "tags": [
+        "kids",
+        "arcade",
+        "ages 5-10",
+        "whack-a-mole game"
+      ],
+      "thumb": {
+        "emoji": "🧸",
+        "c1": "#7c3aed",
+        "c2": "#f472b6",
+        "img": "thumbs/kids-whack-a-gnome.jpg"
+      },
+      "author": "GamingHub",
+      "license": "Original work © GamingHub (all rights reserved)",
+      "source": "",
+      "attribution": "Original kids game by GamingHub (formerly Kiddo Games).",
+      "orientation": "any",
+      "kids": true
+    },
+    {
+      "id": "kids-word-hunt",
+      "title": "Word Hunt",
+      "category": "kids",
+      "desc": "Play a free online word search for kids. Start Easy Grid with three words in a 6×6 puzzle. Tap the first and last letters, then try diagonal and backwards words. For ages 5-10.",
+      "tags": [
+        "kids",
+        "puzzle",
+        "ages 5-10",
+        "word search game"
+      ],
+      "thumb": {
+        "emoji": "🧸",
+        "c1": "#7c3aed",
+        "c2": "#f472b6",
+        "img": "thumbs/kids-word-hunt.jpg"
+      },
+      "author": "GamingHub",
+      "license": "Original work © GamingHub (all rights reserved)",
+      "source": "",
+      "attribution": "Original kids game by GamingHub (formerly Kiddo Games).",
+      "orientation": "any",
+      "kids": true
+    },
+    {
+      "id": "kids-word-rescue",
+      "title": "Word Rescue",
+      "category": "kids",
+      "desc": "Guess letters to save a puppy before the water rises. Word Rescue is a free hangman-style spelling game for kids withor downloads. For ages 6-10.",
+      "tags": [
+        "kids",
+        "educational",
+        "ages 6-10",
+        "word guessing game"
+      ],
+      "thumb": {
+        "emoji": "🧸",
+        "c1": "#7c3aed",
+        "c2": "#f472b6",
+        "img": "thumbs/kids-word-rescue.jpg"
+      },
+      "author": "GamingHub",
+      "license": "Original work © GamingHub (all rights reserved)",
+      "source": "",
+      "attribution": "Original kids game by GamingHub (formerly Kiddo Games).",
+      "orientation": "any",
+      "kids": true
     }
   ]
 }

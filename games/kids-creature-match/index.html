@@ -1,0 +1,413 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<script src="../_shared/gh.js"></script><script src="../_shared/kidshim.js"></script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Creature Match</title>
+
+<style>
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body {
+    margin: 0; height: 100%; overflow: hidden;
+    background: #243a4a;
+    font-family: "Trebuchet MS", "Segoe UI", system-ui, sans-serif;
+    color: #fff; user-select: none; -webkit-user-select: none; touch-action: manipulation;
+  }
+  #game { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; padding: 70px 16px 80px; }
+
+  /* HUD */
+  #hud { position: fixed; top: 14px; left: 14px; right: 14px; z-index: 10; display: none; justify-content: space-between; pointer-events: none; }
+  #hud.on { display: flex; }
+  .card-hud { background: rgba(20,34,44,0.82); border-radius: 16px; padding: 10px 18px; font-weight: 800; line-height: 1.2; box-shadow: 0 4px 14px rgba(0,0,0,0.25); }
+  .card-hud .label { font-size: 11px; letter-spacing: 1.5px; opacity: 0.8; }
+  .card-hud .val { font-size: 26px; }
+  #pairs-hud .val { color: #ffd84d; }
+  #moves-hud .val { color: #8ad6ff; }
+
+  /* Board */
+  #board { display: grid; gap: 12px; }
+  .tile { position: relative; border-radius: 16px; cursor: pointer; }
+  .tile .face { position: absolute; inset: 0; border-radius: 16px; display: flex; align-items: center; justify-content: center; box-shadow: 0 4px 12px rgba(0,0,0,0.28); }
+  .tile .back { background: linear-gradient(150deg,#3f6f8e,#2c5066); border: 3px solid rgba(255,255,255,0.18); font-size: 46%; color: rgba(255,255,255,0.5); }
+  .tile .front { background: linear-gradient(160deg,#fff7e6,#ffe3b0); }
+  .tile:not(.up):not(.matched) .front, .tile:is(.up,.matched) .back { display: none; }
+  .tile.matched .front { background: linear-gradient(160deg,#bdf3cf,#7fe0a0); box-shadow: 0 0 0 3px #6fe0a0, 0 0 22px rgba(127,224,160,0.8); animation: pop 0.4s ease; }
+  @keyframes pop { 0%{transform:scale(1);} 40%{transform:scale(1.14);} 100%{transform:scale(1);} }
+  .tile .sym { line-height: 1; }
+  @media (prefers-reduced-motion: reduce) {
+    .tile.matched .front { animation: none; }
+  }
+
+  .tile { appearance: none; background: transparent; padding: 0; border: 0; color: inherit; font: inherit; }
+  .diff { color: inherit; font: inherit; font-weight: 800; }
+  .diff span { display: block; }
+  :is(button, a):focus-visible { outline: 3px solid #ffd84d; outline-offset: 3px; }
+  #title nav { margin: 8px 0; }
+  #title nav a { color: #bce8ff; }
+  #game[hidden] { display: none; }
+  #board-status { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  #pairs-hud { margin-left: 84px; }
+  #win { overflow-y: auto; justify-content: safe center; }
+
+  /* Home button */
+  #home-btn { position: fixed; bottom: 18px; left: 50%; transform: translateX(-50%); z-index: 20; display: none; height: 46px; padding: 0 22px; border-radius: 16px; line-height: 46px; border: 2px solid rgba(255,255,255,0.4); background: rgba(20,34,44,0.82); color: #fff; font-size: 20px; font-weight: 800; cursor: pointer; }
+  #home-btn.on { display: block; }
+  #home-btn:active { transform: translateX(-50%) scale(0.95); }
+
+  /* Overlays */
+  .overlay { position: fixed; inset: 0; z-index: 30; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 24px; background: linear-gradient(160deg, rgba(28,48,62,0.96), rgba(24,38,58,0.96)); }
+  .overlay.hidden { display: none; }
+  .eyebrow { letter-spacing: 4px; font-weight: 800; color: #8ad6ff; font-size: 14px; }
+  h1 { font-size: clamp(38px,8.5vw,78px); margin: 6px 0; font-weight: 900; background: linear-gradient(90deg,#ffd84d,#ff9a8a,#8ad6ff); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .blurb { max-width: 540px; font-size: 18px; line-height: 1.5; opacity: 0.92; }
+  .steps { display: flex; gap: 18px; margin: 20px 0 6px; flex-wrap: wrap; justify-content: center; }
+  .step { background: rgba(20,34,44,0.7); border-radius: 18px; padding: 12px 20px; display: flex; align-items: center; gap: 10px; font-size: 20px; font-weight: 800; }
+  .step .ic { font-size: 34px; }
+  .diffs { display: flex; gap: 12px; margin: 8px 0 4px; flex-wrap: wrap; justify-content: center; }
+  .diff { background: rgba(20,34,44,0.6); border: 2px solid rgba(255,255,255,0.18); border-radius: 16px; padding: 12px 22px; font-weight: 800; cursor: pointer; text-align: center; }
+  .diff .sub { font-size: 11px; opacity: 0.7; font-weight: 600; }
+  .diff.sel { border-color: #ffd84d; box-shadow: 0 0 16px rgba(255,216,77,0.6); }
+  button.big { margin-top: 18px; padding: 15px 44px; border: none; border-radius: 999px; background: linear-gradient(180deg,#6fc8e8,#3b8bb8); color: #052430; font-size: 23px; font-weight: 900; letter-spacing: 1px; cursor: pointer; box-shadow: 0 6px 0 #266a8e; }
+  button.big:active { transform: translateY(4px); box-shadow: 0 2px 0 #266a8e; }
+  button.big.alt { background: linear-gradient(180deg,#9fb6c8,#6f8aa0); box-shadow: 0 6px 0 #4a6072; margin-top: 12px; }
+  #win-big { font-size: 56px; font-weight: 900; color: #ffd84d; margin: 6px 0; }
+  #win-msg { font-size: 20px; font-weight: 800; }
+
+  @media (max-height: 440px) {
+    #game { padding: 47px 12px 54px; }
+    #hud { top: 6px; }
+    .card-hud { padding: 3px 12px; }
+    .card-hud .val { font-size: 19px; }
+    #home-btn { bottom: 5px; height: 38px; line-height: 34px; }
+    #win-big { font-size: 28px; }
+    #win button.big { font-size: 18px; padding: 8px 24px; margin-top: 8px; }
+  }
+  #title .blurb { user-select: text; -webkit-user-select: text; }
+  /* Keep Start in reach until navigation groups the instructions. */
+  #title.overlay:has(> .steps) {
+    overflow-y: auto;
+    touch-action: pan-y;
+    justify-content: flex-start;
+    justify-content: safe center;
+  }
+  #title:has(> .steps) > * { flex-shrink: 0; }
+  @media (max-height: 760px) {
+    #title.overlay:has(> .steps) { padding: 10px 12px; }
+    #title:has(> .steps) > h1 { font-size: 30px; margin: 4px 0; }
+    #title:has(> .steps) > .blurb { font-size: 16px; line-height: 1.3; margin: 4px 0; }
+    #title > .steps { order: 1; gap: 6px; margin: 12px 0 4px; }
+    #title > .steps .step { padding: 5px 8px; font-size: 15px; }
+    #title:has(> .steps) .diffs { margin: 6px 0; gap: 6px; }
+    #title:has(> .steps) .diff { min-height: 44px; padding: 6px 10px; }
+  }
+  @media (max-height: 450px) {
+    #title:has(> .steps) > .eyebrow { display: none; }
+    #title:has(> .steps) > h1 { font-size: 26px; }
+    #title #start-btn { min-height: 44px; padding-block: 8px; margin-top: 6px; }
+  }
+</style>
+
+
+<style>
+  /* Keep Start in the same row when nav.js arrives after the menu is visible. */
+  .start-row { display: contents; }
+  .start-row > * { flex-shrink: 0; }
+  /* Reserve the final row before the deferred sharing control appears. */
+  #title nav[data-related-games] { display: grid; grid-template-rows: auto minmax(44px, auto); }
+  #title nav[data-related-games] > div > button {
+    min-height: 44px; padding: 0 4px; border: 0; background: transparent; color: inherit;
+    font: 800 14px/1.4 Nunito, system-ui, sans-serif;
+    text-decoration: underline; text-underline-offset: 3px; cursor: pointer;
+  }
+  #title nav[data-related-games] > div > button:focus-visible { outline: 3px solid #fde68a; }
+  @media (min-width: 480px) and (max-height: 450px) {
+    #title nav[data-related-games] {
+      grid-template: minmax(44px, auto) / auto 140px;
+      align-items: center; gap: 16px; margin-block: 2px;
+    }
+    #title nav[data-related-games] a { display: grid; align-items: center; min-height: 44px; }
+  }
+</style>
+<noscript><style>
+  #title { justify-content: safe center; overflow-y: auto; touch-action: pan-y; }
+  #title > * { flex-shrink: 0; }
+  #title .diffs, #start-btn { display: none; }
+</style></noscript>
+
+
+</head>
+<body>
+<div id="hud">
+  <div class="card-hud" id="pairs-hud"><div class="label">★ PAIRS FOUND</div><div class="val"><span id="hud-pairs">0</span>/<span id="hud-total">0</span></div></div>
+  <div class="card-hud" id="moves-hud"><div class="label">TURNS</div><div class="val" id="hud-moves">0</div></div>
+</div>
+
+<div id="game" hidden><div id="board" role="group" aria-label="Picture cards"></div>
+  <div id="board-status" role="status" aria-live="polite" aria-atomic="true"></div>
+</div>
+<button id="home-btn">🏠 MENU</button>
+
+<div class="overlay" id="title">
+  <div class="eyebrow">THE CREATURES OF ARDONIA</div>
+  <h1>CREATURE MATCH</h1>
+  <p class="blurb">Turn over two picture cards. Two foxes make a pair and stay face up. Different pictures turn back over. Take your time choosing the next card.</p>
+  <div class="steps">
+    <div class="step"><span class="ic">🔄</span><span>Flip two</span></div>
+    <div class="step"><span class="ic">🎉</span><span>Make a pair</span></div>
+  </div>
+  <div class="diffs" role="group" aria-label="Board size">
+    <button type="button" class="diff" aria-pressed="false" data-pairs="3" data-mode="easy"><span>EASY</span><span class="sub">3 pairs</span></button>
+    <button type="button" class="diff sel" aria-pressed="true" data-pairs="6" data-mode="medium"><span>MEDIUM</span><span class="sub">6 pairs</span></button>
+    <button type="button" class="diff" aria-pressed="false" data-pairs="10" data-mode="big"><span>BIG</span><span class="sub">10 pairs</span></button>
+  </div>
+  <noscript><p>Turn on JavaScript and reload to play Creature Match.</p></noscript>
+  
+  <div class="start-row">
+    <button class="big" id="start-btn">▶ START</button>
+  </div>
+
+</div>
+
+<div class="overlay hidden" id="win">
+  <div class="eyebrow">YOU FOUND THEM ALL!</div>
+  <div id="win-big">🎉</div>
+  <div id="win-msg">All pairs matched!</div>
+  <div id="win-best" style="font-size:18px;font-weight:800;margin:6px 0 2px;opacity:0.9;"></div>
+  <button class="big" id="again-btn">PLAY AGAIN</button>
+  <button class="big alt" id="win-home-btn">🏠 MENU</button>
+</div>
+
+<script>
+// =====================================================================
+// Creature Match  (single file, no deps): memory / concentration,
+// re-skinned to the Ardonia creatures, tuned for young kids.
+// Debug hooks under window._cm for headless evals (see EVAL_PLAYBOOK.md).
+// =====================================================================
+(function () {
+  const SYMBOLS = ['🦊','🐉','👑','🧙','🐆','⭐','🌰','🍄','🦋','🐢'];  // up to 10 distinct pairs
+  const NAMES = ['fox', 'dragon', 'crown', 'wizard', 'leopard', 'star', 'acorn', 'mushroom', 'butterfly', 'turtle'];
+  const FLIP_BACK_DELAY = 0.95;   // seconds a mismatched pair stays visible (generous for a young kid)
+
+  const boardEl = document.getElementById('board');
+  const gameEl = document.getElementById('game');
+  const statusEl = document.getElementById('board-status');
+  let chosenPairs = 6;
+  let winTimer;
+
+  // ---- seeded RNG (deterministic shuffle for reproducible evals) -----
+  let _seed = 7;
+  function srand() { _seed = (_seed * 1664525 + 1013904223) >>> 0; return _seed / 4294967296; }
+  function seed(s) { _seed = (s >>> 0) || 1; }
+
+  // ---- state ---------------------------------------------------------
+  let started = false, won = false, pairsTotal = 0, matched = 0, moves = 0;
+  let lockTimer = 0;          // >0 while a mismatched pair is shown before flipping back
+  let flipped = [];          // indices currently face-up and unmatched (len 0,1,2)
+  let deck = [];             // { sym, pid, matched, up }
+  let tiles = [];            // DOM nodes
+
+  function buildDeck(pairs, sd) {
+    if (sd != null) seed(sd);
+    pairsTotal = pairs; matched = 0; moves = 0; lockTimer = 0; flipped = []; won = false;
+    const syms = SYMBOLS.slice(0, pairs);
+    deck = [];
+    for (let p = 0; p < pairs; p++) { deck.push({ sym: syms[p], pid: p, matched: false, up: false }); deck.push({ sym: syms[p], pid: p, matched: false, up: false }); }
+    // Fisher-Yates with seeded RNG
+    for (let i = deck.length - 1; i > 0; i--) { const j = (srand() * (i + 1)) | 0; const t = deck[i]; deck[i] = deck[j]; deck[j] = t; }
+    renderBoard();
+  }
+
+  function sizeBoard() {
+    if (!deck.length || gameEl.hidden) return;
+    const cols = deck.length <= 6 ? 3 : deck.length <= 12 ? 4 : 5;
+    const rows = Math.ceil(deck.length / cols);
+    const layout = getComputedStyle(gameEl);
+    const maxWidth = Math.min(600, gameEl.clientWidth - parseFloat(layout.paddingLeft) - parseFloat(layout.paddingRight));
+    const maxHeight = gameEl.clientHeight - parseFloat(layout.paddingTop) - parseFloat(layout.paddingBottom);
+    const gap = parseFloat(getComputedStyle(boardEl).gap);
+    const size = Math.max(1, Math.floor(Math.min((maxWidth - gap * (cols - 1)) / cols,
+                                                 (maxHeight - gap * (rows - 1)) / rows)));
+    boardEl.style.gridTemplateColumns = `repeat(${cols}, ${size}px)`;
+    boardEl.style.gridAutoRows = size + 'px';
+    boardEl.style.fontSize = Math.floor(size / 2) + 'px';
+  }
+
+  function renderBoard() {
+    boardEl.replaceChildren();
+    tiles = deck.map((card, i) => {
+      const tile = document.createElement('button');
+      tile.type = 'button';
+      tile.className = 'tile';
+      tile.innerHTML = `<span class="face back" aria-hidden="true">★</span><span class="face front" aria-hidden="true"><span class="sym">${card.sym}</span></span>`;
+      tile.addEventListener('click', () => flip(i));
+      boardEl.appendChild(tile);
+      return tile;
+    });
+    sizeBoard();
+    syncTiles();
+  }
+
+  function syncTiles() {
+    deck.forEach((card, i) => {
+      const tile = tiles[i];
+      tile.classList.toggle('up', card.up && !card.matched);
+      tile.classList.toggle('matched', card.matched);
+      const name = card.matched ? 'matched ' + NAMES[card.pid] : card.up ? NAMES[card.pid] : 'face down';
+      tile.setAttribute('aria-label', `Card ${i + 1}, ${name}`);
+      tile.setAttribute('aria-disabled', String(card.matched));
+      tile.tabIndex = card.matched ? -1 : 0;
+    });
+  }
+
+  // ---- core flip + update (update shared by rAF tick AND headless step)
+  function flip(i) {
+    if (!started || won || lockTimer > 0) return false;
+    const c = deck[i];
+    if (!c || c.matched || c.up) return false;
+    window.KiddoMetrics?.creatureTurn?.("flip");
+    c.up = true; flipped.push(i); syncTiles();
+    if (flipped.length === 2) {
+      moves++;
+      const [a, b] = flipped;
+      const names = NAMES[deck[a].pid] + ' and ' + NAMES[deck[b].pid];
+      if (deck[a].pid === deck[b].pid) {            // match!
+        window.KiddoMetrics?.progress?.(); window.KiddoMetrics?.creatureTurn?.("match");
+        deck[a].matched = deck[b].matched = true; matched++; flipped = [];
+        statusEl.textContent = names + '. Pair found. ' + matched + ' of ' + pairsTotal + ' pairs.';
+        beep(620, 0.08); beep(880, 0.09, 0.06);
+        if (matched >= pairsTotal) winGame();
+      } else {                                        // mismatch: show, then flip back
+        window.KiddoMetrics?.setback?.("answer"); window.KiddoMetrics?.creatureTurn?.("miss");
+        statusEl.textContent = names + '. Try another pair.';
+        lockTimer = FLIP_BACK_DELAY; beep(240, 0.1);
+      }
+      updateHud();
+    }
+    syncTiles();
+    return true;
+  }
+
+  function update(dt) {
+    if (!started || won) return;
+    if (lockTimer > 0) {
+      lockTimer -= dt;
+      if (lockTimer <= 0) {
+        lockTimer = 0;
+        for (const i of flipped) deck[i].up = false;
+        flipped = [];
+        syncTiles();
+        statusEl.textContent = 'Both cards are face down. Try another pair.';
+      }
+    }
+  }
+
+  // ---- audio ---------------------------------------------------------
+  let actx = null;
+  function beep(freq, dur, delay) {
+    try {
+      if (!actx) actx = new (window.AudioContext || window.webkitAudioContext)();
+      const t0 = actx.currentTime + (delay || 0);
+      const o = actx.createOscillator(), g = actx.createGain();
+      o.type = 'triangle'; o.frequency.value = freq;
+      g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(0.12, t0 + 0.01); g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+      o.connect(g); g.connect(actx.destination); o.start(t0); o.stop(t0 + dur + 0.02);
+    } catch (e) {}
+  }
+
+  // ---- HUD / flow ----------------------------------------------------
+  function updateHud() {
+    document.getElementById('hud-pairs').textContent = matched;
+    document.getElementById('hud-total').textContent = pairsTotal;
+    document.getElementById('hud-moves').textContent = moves;
+  }
+
+  function startGame() {
+    window.KiddoMetrics?.start({3: "easy", 6: "medium", 10: "big"}[chosenPairs]);
+    clearTimeout(winTimer);
+    gameEl.hidden = false;
+    statusEl.textContent = '';
+    buildDeck(chosenPairs, (Math.random() * 1e9) >>> 0);
+    started = true; won = false;
+    document.getElementById('title').classList.add('hidden');
+    document.getElementById('win').classList.add('hidden');
+    document.getElementById('hud').classList.add('on');
+    document.getElementById('home-btn').classList.add('on');
+    updateHud();
+    tiles[0].focus({preventScroll: true});
+  }
+  function winGame() { window.KiddoMetrics?.end("win");
+    won = true;
+    winTimer = setTimeout(() => {
+      gameEl.hidden = true;
+      document.getElementById('hud').classList.remove('on');
+      document.getElementById('home-btn').classList.remove('on');
+      document.getElementById('win-msg').textContent = `All ${pairsTotal} pairs in ${moves} turns!`;
+      // Persistent best per board size: fewest flips wins.
+      try {
+        const key = 'cm_best_' + pairsTotal;
+        const prev = parseInt(localStorage.getItem(key) || '0', 10);
+        const el = document.getElementById('win-best');
+        if (!prev || moves < prev) {
+          localStorage.setItem(key, String(moves));
+          el.innerHTML = prev ? '⭐ NEW BEST! ⭐' : '';
+          el.style.color = '#ffd84d';
+        } else {
+          el.innerHTML = 'Best: ' + prev + ' turns';
+          el.style.color = '';
+        }
+      } catch (e) {}
+      document.getElementById('win').classList.remove('hidden');
+      document.getElementById('again-btn').focus({preventScroll: true});
+    }, 650);
+  }
+  function goHome() { window.KiddoMetrics?.leave();
+    clearTimeout(winTimer);
+    gameEl.hidden = true;
+    started = false; won = false; flipped = []; lockTimer = 0;
+    document.getElementById('hud').classList.remove('on');
+    document.getElementById('home-btn').classList.remove('on');
+    document.getElementById('win').classList.add('hidden');
+    document.getElementById('title').classList.remove('hidden');
+    document.querySelector('.diff.sel').focus();
+  }
+
+  // ---- wiring --------------------------------------------------------
+  document.querySelectorAll('.diff').forEach(d => d.addEventListener('click', () => {
+    document.querySelectorAll('.diff').forEach(x => {
+      x.classList.toggle('sel', x === d);
+      x.setAttribute('aria-pressed', String(x === d));
+    });
+    chosenPairs = parseInt(d.dataset.pairs, 10);
+  }));
+  document.getElementById('start-btn').addEventListener('click', startGame);
+  document.getElementById('again-btn').addEventListener('click', startGame);
+  document.getElementById('home-btn').addEventListener('click', goHome);
+  document.getElementById('win-home-btn').addEventListener('click', goHome);
+  window.addEventListener('resize', sizeBoard);
+
+  // ---- main loop -----------------------------------------------------
+  let lastT = 0;
+  function tick(now) { const dt = lastT ? Math.min((now - lastT) / 1000, 0.05) : 0; lastT = now; update(dt); requestAnimationFrame(tick); }
+  requestAnimationFrame(tick);
+
+  // ---- debug hooks (headless evals) ---------------------------------
+  window._cm = {
+    get state() { return { started, won, pairsTotal, matched, moves, lockActive: lockTimer > 0, flipped: flipped.slice() }; },
+    SYMBOLS,
+    seed,
+    forceStart(pairs, sd) { clearTimeout(winTimer); gameEl.hidden = false; chosenPairs = pairs || chosenPairs; buildDeck(chosenPairs, sd); started = true; won = false;
+      document.getElementById('title').classList.add('hidden'); document.getElementById('win').classList.add('hidden');
+      document.getElementById('hud').classList.add('on'); document.getElementById('home-btn').classList.add('on'); updateHud(); },
+    goHome,
+    step(dt) { update(dt); },
+    flip,
+    // debug-only: reveal the layout (pair ids) so a solver/eval can plan
+    deck() { return deck.map((c, i) => ({ i, pid: c.pid, sym: c.sym, matched: c.matched, up: c.up })); },
+  };
+})();
+</script>
+
+<script>try{GH.ready()}catch(e){}</script>
+</body>
+</html>

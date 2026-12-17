@@ -69,3 +69,9 @@ Neon Runner, Sky Rings, Tower Stack, Highway Rush, Voxel Valley and Last Outpost
 - 3D models: **Kay Lousberg (KayKit)** — Dungeon Remastered, Medieval Hexagon Pack, Character Pack Adventures and Character Pack Skeletons, all **CC0 1.0** (GitHub: `KayKit-Game-Assets/...`). Files used (animations trimmed with `tools/glb_compact.py`) are under `games/relic-run/assets/`.
 - Path generator, corner/turn logic, obstacles, chasers, lighting, sky, UI and audio: original work © GamingHub (all rights reserved). Audio is synthesized at runtime.
 - three.js r184 incl. GLTFLoader, SkeletonUtils, BufferGeometryUtils (MIT) in `vendor/three/`.
+
+## Kids Zone (75 games, ids `kids-*`)
+- Imported from the owner's own earlier website export ("Kiddo Games", kiddogames.fun) — original work of the site owner (© GamingHub, all rights reserved). Import tool: `tools/import_kids.py` (strips the old site's SEO tags, analytics, nav bar and cross-links, rewrites paths, adds `GH.ready()` and a storage shim `games/_shared/kidshim.js` so progress is saved through the app).
+- 4 games (Castle Cup, Cloud Pony, Star Hedge Maze, Sky Obby) use **three.js r160** (MIT, © three.js authors) — `vendor/three-0.160/` (license kept next to it).
+- Nunito font (SIL Open Font License 1.1) in `games/_shared/fonts/`.
+- Kids Zone has no ad slots by design (child-directed content; see README note on COPPA/AdSense child-directed settings).

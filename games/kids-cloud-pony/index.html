@@ -1,0 +1,2687 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<script src="../_shared/gh.js"></script><script src="../_shared/kidshim.js"></script>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" />
+<title>Cloud Pony</title>
+
+<style>
+  :root {
+    /* Beautiful pastel sunset — Course 1 default */
+    --peach-1: #b8d4ff; --peach-2: #f5c6e3; --peach-3: #ffb88a; --peach-4: #ff8a9e;
+    --cyan-1:  #c2e8ff; --cyan-2:  #82c5ff; --cyan-3:  #b8a5ff;
+    --sunset-1:#3a1a52; --sunset-2:#a84a8e; --sunset-3:#ff8a55; --sunset-4:#ffc88c;
+    --storm-1: #4a5060; --storm-2: #6e7588; --storm-3: #adb1bf;
+    --rainbow-1:#9c66e0; --rainbow-2:#ff89b0; --rainbow-3:#ffd84d;
+    --cosmos-1:#0a0822; --cosmos-2:#1a1450; --cosmos-3:#4a226a;
+  }
+  html, body {
+    margin: 0; padding: 0; overflow: hidden; height: 100%;
+    background: linear-gradient(to bottom,
+      var(--peach-1) 0%, var(--peach-2) 35%, var(--peach-3) 70%, var(--peach-4) 100%);
+    transition: background 1.5s ease-out;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    color: #2a1450;
+    user-select: none; -webkit-user-select: none; touch-action: none;
+  }
+  body.palette-cyan    { background: linear-gradient(to bottom, var(--cyan-1), var(--cyan-2) 60%, var(--cyan-3)); }
+  body.palette-sunset  { background: linear-gradient(to bottom, var(--sunset-1), var(--sunset-2) 40%, var(--sunset-3) 75%, var(--sunset-4) 100%); color: #fff; }
+  body.palette-storm   { background: linear-gradient(to bottom, var(--storm-1), var(--storm-2) 55%, var(--storm-3)); color: #fff; }
+  body.palette-rainbow { background: linear-gradient(135deg, var(--rainbow-1) 0%, var(--rainbow-2) 50%, var(--rainbow-3) 100%); }
+  body.palette-cosmos  { background: linear-gradient(to bottom, var(--cosmos-1), var(--cosmos-2) 50%, var(--cosmos-3)); color: #fff; }
+  canvas { display: block; }
+
+  /* ============ HUD (during race) ============ */
+  #race-hud {
+    position: fixed; top: 14px; left: 108px; right: 14px;
+    display: flex; justify-content: space-between; align-items: flex-start;
+    pointer-events: none; z-index: 10;
+    opacity: 0; transition: opacity 0.3s;
+  }
+  @media (max-width: 480px) {
+    #race-hud { top: 52px; left: 12px; right: 12px; }
+    #race-hud .hud-pill { padding: 5px 10px; }
+  }
+  #race-hud.visible { opacity: 1; }
+  .hud-pill {
+    background: rgba(255,255,255,0.78);
+    color: #2a1450;
+    padding: 10px 16px;
+    border-radius: 18px;
+    font-weight: 800;
+    line-height: 1.45;
+    box-shadow: 0 4px 14px rgba(60,30,90,0.18);
+    backdrop-filter: blur(6px);
+  }
+  .hud-pill .label { font-size: 11px; opacity: 0.7; letter-spacing: 1.5px; }
+  .hud-pill .value { font-size: 22px; }
+  #combo-pill { transition: transform 0.18s ease-out, background 0.2s; }
+  #combo-pill.combo-boost { background: rgba(255,216,77,0.92); transform: scale(1.1); }
+  #combo-pill.combo-mega { background: linear-gradient(45deg, #ff89b0, #ffd84d, #82c5ff, #b88eff); color: #fff; transform: scale(1.18); }
+
+  #charge-bar-wrap {
+    position: fixed; bottom: 130px; left: 50%;
+    transform: translateX(-50%);
+    width: 240px; height: 14px;
+    background: rgba(255,255,255,0.4);
+    border-radius: 999px;
+    pointer-events: none;
+    z-index: 10;
+    opacity: 0;
+    transition: opacity 0.15s;
+    overflow: hidden;
+    box-shadow: 0 2px 6px rgba(60,30,90,0.2);
+  }
+  #charge-bar-wrap.visible { opacity: 1; }
+  #charge-bar {
+    height: 100%; width: 0%;
+    background: linear-gradient(90deg, #ff89b0, #ffd84d);
+    border-radius: 999px;
+    transition: width 0.04s linear;
+  }
+
+  /* ============ Title screen ============ */
+  #title-screen {
+    position: fixed; inset: 0;
+    display: flex; flex-direction: column;
+    align-items: center; justify-content: center;
+    z-index: 50;
+    overflow-y: auto;
+    touch-action: pan-y;
+    text-align: center;
+    pointer-events: auto;
+  }
+  #title-banner {
+    margin-top: 5vh;
+    position: relative;
+    padding: 0 60px;
+  }
+  #title-banner h1 {
+    font-size: 52px;
+    margin: 0;
+    background: linear-gradient(135deg, #ff5482 0%, #ffd84d 50%, #b88eff 100%);
+    -webkit-background-clip: text; background-clip: text;
+    -webkit-text-fill-color: transparent;
+    letter-spacing: 3px;
+    font-weight: 900;
+    text-shadow: 0 6px 20px rgba(0,0,0,0.15);
+  }
+  #title-banner .subtitle {
+    font-size: 16px;
+    font-weight: 700;
+    color: #6b3580;
+    letter-spacing: 4px;
+    margin-top: -4px;
+  }
+  body.palette-sunset #title-banner .subtitle,
+  body.palette-storm #title-banner .subtitle,
+  body.palette-cosmos #title-banner .subtitle { color: #ffd6e8; }
+  #title-banner .balloon {
+    position: absolute;
+    width: 50px; height: 60px;
+    border-radius: 50%;
+    background: radial-gradient(circle at 35% 30%, #fff, #ff89b0);
+    top: 10px;
+    animation: float 3.5s ease-in-out infinite alternate;
+  }
+  #title-banner .balloon.left  { left: 10px; }
+  #title-banner .balloon.right { right: 10px; animation-delay: 1s; }
+  @keyframes float {
+    from { transform: translateY(-6px) rotate(-3deg); }
+    to   { transform: translateY(6px) rotate(3deg); }
+  }
+  .title-steps {
+    display: flex; gap: 12px; margin: 10px auto 0;
+    flex-wrap: wrap; justify-content: center;
+  }
+  .title-step {
+    background: rgba(255,255,255,0.82);
+    border-radius: 16px;
+    padding: 9px 16px;
+    display: flex; align-items: center; gap: 8px;
+    font-size: 14px; font-weight: 800; color: #6b4f86;
+    box-shadow: 0 4px 12px rgba(90,60,120,0.18);
+  }
+  .title-step .ic { font-size: 22px; }
+  #title-buttons {
+    margin-top: auto;
+    margin-bottom: 8px;
+    display: flex; gap: 14px;
+    flex-wrap: wrap; justify-content: center;
+  }
+  #title-screen .kg-related-games {
+    margin: 0 0 2vh;
+    background: rgba(255,255,255,0.9);
+    border-radius: 16px;
+    width: fit-content;
+    max-width: min(100%, 440px);
+  }
+  #title-screen .kg-related-games :is(summary, a) { color: #563570; }
+  #title-screen :focus-visible, #course-select :focus-visible {
+    outline: 3px solid #37204c;
+    outline-offset: 2px;
+  }
+  .big-btn {
+    padding: 16px 30px;
+    border: none;
+    border-radius: 999px;
+    font-size: 18px;
+    font-weight: 800;
+    cursor: pointer;
+    letter-spacing: 2px;
+    color: #fff;
+    box-shadow: 0 6px 0 rgba(0,0,0,0.18), 0 12px 24px rgba(60,30,90,0.18);
+    transition: transform 0.08s;
+  }
+  .big-btn:active { transform: translateY(4px); box-shadow: 0 2px 0 rgba(0,0,0,0.18); }
+  .btn-play    { background: linear-gradient(180deg, #6bcf7f, #4caf60); box-shadow: 0 6px 0 #2e7c3e, 0 12px 24px rgba(60,30,90,0.18); }
+  .btn-stable  { background: linear-gradient(180deg, #ffaa6b, #ff874b); box-shadow: 0 6px 0 #b85530, 0 12px 24px rgba(60,30,90,0.18); }
+  .btn-courses { background: linear-gradient(180deg, #b88eff, #8a5ce0); box-shadow: 0 6px 0 #5a36a8, 0 12px 24px rgba(60,30,90,0.18); }
+  .btn-back    { background: linear-gradient(180deg, #d8d8e8, #b4b4cc); color: #2a1450; box-shadow: 0 6px 0 #8585a8, 0 12px 24px rgba(60,30,90,0.18); }
+
+  /* ============ Course select modal ============ */
+  .modal-screen {
+    position: fixed; inset: 0;
+    background: rgba(40,20,80,0.55);
+    backdrop-filter: blur(8px);
+    display: none;
+    flex-direction: column;
+    align-items: center; justify-content: center;
+    z-index: 55;
+    padding: 24px;
+    box-sizing: border-box;
+  }
+  .modal-screen.visible { display: flex; }
+  .modal-screen h2 {
+    color: #fff;
+    font-size: 32px; font-weight: 900;
+    margin: 0 0 14px;
+    letter-spacing: 2px;
+    text-shadow: 0 4px 14px rgba(0,0,0,0.3);
+  }
+  #course-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+    gap: 12px;
+    width: 100%; max-width: 540px;
+    margin: 12px 0 20px;
+    min-height: 0;
+    overflow-y: auto;
+    touch-action: pan-y;
+  }
+  .course-card {
+    font: inherit;
+    background: rgba(255,255,255,0.95);
+    color: #2a1450;
+    border-radius: 18px;
+    padding: 14px 12px;
+    cursor: pointer;
+    text-align: center;
+    transition: transform 0.1s;
+    box-shadow: 0 4px 14px rgba(0,0,0,0.2);
+    border: 3px solid transparent;
+  }
+  .course-card.locked {
+    opacity: 0.55;
+    cursor: not-allowed;
+    background: rgba(180,180,200,0.7);
+  }
+  .course-card:not(.locked):hover { transform: translateY(-3px); border-color: #ff89b0; }
+  .course-card .swatch {
+    width: 100%; height: 50px;
+    border-radius: 10px;
+    margin-bottom: 8px;
+  }
+  .course-card .name { font-weight: 800; font-size: 14px; }
+  .course-card .stars { font-size: 18px; color: #ffaa00; letter-spacing: 2px; margin-top: 4px; }
+  .course-card .req { font-size: 11px; opacity: 0.75; margin-top: 4px; }
+
+  /* ============ Stable screen ============ */
+  #stable-screen {
+    position: fixed; inset: 0;
+    background: rgba(255,225,240,0.96);
+    display: none;
+    flex-direction: column;
+    align-items: center;
+    z-index: 55;
+    padding: 18px;
+    box-sizing: border-box;
+  }
+  #stable-screen.visible { display: flex; }
+  #stable-screen h2 {
+    color: #5a2868;
+    font-size: 30px; font-weight: 900;
+    margin: 0 0 10px;
+    letter-spacing: 2px;
+  }
+  #stable-stars {
+    color: #b54fa8;
+    font-weight: 700;
+    margin-bottom: 12px;
+  }
+  #cosmetic-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    justify-content: center;
+    margin-bottom: 16px;
+    max-width: 560px;
+  }
+  .cosmetic-card {
+    width: 100px;
+    background: #fff;
+    border-radius: 14px;
+    padding: 10px;
+    text-align: center;
+    cursor: pointer;
+    box-shadow: 0 4px 12px rgba(184,142,255,0.3);
+    border: 3px solid transparent;
+    transition: transform 0.1s;
+  }
+  .cosmetic-card.locked { opacity: 0.45; cursor: not-allowed; }
+  .cosmetic-card.equipped { border-color: #ffd84d; background: #fff8d6; }
+  .cosmetic-card:hover:not(.locked) { transform: translateY(-2px); }
+  .cosmetic-card .icon {
+    font-size: 30px; line-height: 1;
+    margin-bottom: 4px;
+  }
+  .cosmetic-card .name { font-size: 12px; font-weight: 800; color: #5a2868; }
+  .cosmetic-card .req { font-size: 10px; color: #a050a0; margin-top: 2px; }
+  .cosmetic-card .status { font-size: 10px; font-weight: 800; color: #b08800; }
+
+  /* ============ Scorecard (after course) ============ */
+  #scorecard-screen {
+    position: fixed; inset: 0;
+    background: rgba(40,20,80,0.6);
+    backdrop-filter: blur(10px);
+    display: none;
+    flex-direction: column;
+    align-items: center; justify-content: center;
+    z-index: 60;
+    text-align: center;
+    padding: 24px; box-sizing: border-box;
+  }
+  #scorecard-screen.visible { display: flex; }
+  .scorecard-panel {
+    background: linear-gradient(180deg, #fff 0%, #ffeef5 100%);
+    color: #2a1450;
+    padding: 30px 40px;
+    border-radius: 28px;
+    box-sizing: border-box;
+    width: min(100%, 440px);
+    max-height: 100%;
+    overflow-y: auto;
+    touch-action: pan-y;
+    text-align: center;
+    box-shadow: 0 30px 80px rgba(0,0,0,0.35);
+    border: 4px solid #ffd84d;
+  }
+  .scorecard-panel h2 {
+    font-size: 30px; font-weight: 900;
+    margin: 0 0 8px;
+    background: linear-gradient(135deg, #ff89b0, #ffd84d);
+    -webkit-background-clip: text; background-clip: text;
+    -webkit-text-fill-color: transparent;
+    letter-spacing: 2px;
+  }
+  .scorecard-panel .star-row {
+    font-size: 56px;
+    line-height: 1;
+    margin: 12px 0;
+    letter-spacing: 6px;
+  }
+  .scorecard-panel .star-row .star { color: #ddd; transition: color 0.3s, transform 0.3s; display: inline-block; }
+  .scorecard-panel .star-row .star.lit { color: #ffd84d; animation: starpop 0.5s ease-out; }
+  @keyframes starpop {
+    0%   { transform: scale(0.3) rotate(-180deg); opacity: 0; }
+    60%  { transform: scale(1.25) rotate(20deg); opacity: 1; }
+    100% { transform: scale(1) rotate(0); opacity: 1; }
+  }
+  .scorecard-panel .stat-row {
+    font-size: 16px; font-weight: 700; line-height: 1.7;
+    margin: 12px 0;
+  }
+  .scorecard-panel .unlock-msg {
+    color: #b54fa8;
+    font-weight: 800; font-size: 13px;
+    margin: 8px 0;
+    text-transform: uppercase;
+    letter-spacing: 1.5px;
+  }
+  .scorecard-buttons {
+    flex-wrap: wrap;
+    display: flex; gap: 10px;
+    justify-content: center;
+    margin-top: 12px;
+  }
+  .scorecard-buttons .big-btn { padding: 12px 20px; font-size: 15px; }
+
+  @media (max-width: 400px) {
+    .scorecard-panel { padding: 18px 12px; }
+    .scorecard-buttons { gap: 6px; }
+    .scorecard-buttons .big-btn { padding: 10px 12px; }
+  }
+  @media (max-height: 450px) {
+    #scorecard-screen { padding: 8px 12px; }
+    .scorecard-panel { width: min(100%, 500px); padding: 10px 16px; }
+    .scorecard-panel h2 { font-size: 23px; margin: 0; }
+    .scorecard-panel .star-row { font-size: 32px; margin: 3px 0; }
+    .scorecard-panel .stat-row { font-size: 14px; line-height: 1.35; margin: 4px 0; }
+    .scorecard-panel .unlock-msg { margin: 5px 0; letter-spacing: 0.5px; }
+    .scorecard-buttons { margin-top: 5px; }
+  }
+
+  /* ============ Jump control (during race) ============ */
+  #touch-controls {
+    position: fixed; bottom: 0; left: 0; right: 0;
+    pointer-events: none;
+    display: none;
+    z-index: 15;
+  }
+  .touch-btn {
+    position: absolute;
+    width: 96px; height: 96px;
+    box-sizing: content-box; padding: 0; font-family: inherit; cursor: pointer;
+    border-radius: 50%;
+    border: 4px solid rgba(255,255,255,0.7);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 22px; font-weight: 800;
+    pointer-events: auto;
+    color: #fff;
+    text-shadow: 0 2px 4px rgba(0,0,0,0.4);
+    backdrop-filter: blur(4px);
+  }
+  .touch-btn.active { transform: scale(0.92); }
+  #btn-jump { bottom: 24px; right: 20px; background: linear-gradient(180deg, #6bcf7f, #4caf60); }
+  #touch-controls.visible { display: block; }
+  #btn-jump:focus-visible { outline: 3px solid #37204c; outline-offset: 2px; }
+
+  #flash {
+    position: fixed; inset: 0;
+    background: #ff3030;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.18s;
+    z-index: 20;
+  }
+</style>
+<noscript>
+  <style>
+    #title-screen { justify-content: flex-start; }
+    #title-screen > * { flex-shrink: 0; }
+    #title-screen #title-buttons { display: none; }
+  </style>
+</noscript>
+<link rel="modulepreload" href="../../vendor/three-0.160/three.module.min.js">
+<script src="../_shared/three-game-loader.js" data-on-demand data-retry="#btn-play, #btn-courses" data-start=".course-card:not(.locked), #btn-stable" onerror="document.addEventListener('DOMContentLoaded', () => { const button = document.querySelector('#btn-play'); button.textContent = 'Game couldn’t load · Retry'; button.onclick = () => location.reload(); })"></script>
+
+<script>
+  // A visitor can press Play while the rest of the document is still arriving.
+  (() => {
+    const ready = new Promise(resolve => {
+      document.addEventListener('pony-picker-ready', event => resolve(event.detail), { once: true });
+    });
+    let opening = false;
+    document.addEventListener('click', async event => {
+      const button = event.target.closest('#btn-play, #btn-courses');
+      if (!button || opening) return;
+      opening = true;
+      const label = button.textContent;
+      button.textContent = 'Opening courses…';
+      const openCourses = await ready;
+      button.textContent = label;
+      opening = false;
+      openCourses(button);
+    });
+  })();
+</script>
+
+
+</head>
+<body class="palette-peach">
+
+<!-- Title screen -->
+<div id="title-screen">
+  <div id="title-banner">
+    <div class="balloon left"></div>
+    <div class="balloon right"></div>
+    <h1>CLOUD PONY</h1>
+    <div class="subtitle">SKY SHOWJUMPING</div>
+  </div>
+  <div class="title-steps">
+    <div class="title-step"><span class="ic">👆</span><span>Hold Space or Jump, then let go</span></div>
+    <div class="title-step"><span class="ic">☁️</span><span>Bounce higher on trampolines</span></div>
+    <div class="title-step"><span class="ic">⭐</span><span>Earn stars to open new courses</span></div>
+  </div>
+  <noscript><p>Turn on JavaScript to play Cloud Pony.</p></noscript>
+  <div id="title-buttons">
+    <button id="btn-play" class="big-btn btn-play">▶ PLAY</button>
+    <button id="btn-stable" class="big-btn btn-stable">★ STABLE</button>
+    <button id="btn-courses" class="big-btn btn-courses">▦ COURSES</button>
+  </div>
+
+  <!-- Related games:start -->
+  
+  <!-- Related games:end -->
+</div>
+
+<!-- Course select modal -->
+<div id="course-select" class="modal-screen">
+  <h2>CHOOSE A COURSE</h2>
+  <div id="course-grid"></div>
+  <button id="course-back" class="big-btn btn-back">← BACK</button>
+</div>
+
+<!-- Stable / cosmetics screen -->
+<div id="stable-screen">
+  <h2>★ THE STABLE ★</h2>
+  <div id="stable-stars">Stars collected</div>
+  <div id="cosmetic-row"></div>
+  <button id="stable-back" class="big-btn btn-back">← BACK</button>
+</div>
+
+<!-- Race HUD -->
+<div id="race-hud">
+  <div class="hud-pill" id="time-pill"><div class="label">TIME</div><div class="value" id="hud-time">0.0s</div></div>
+  <div class="hud-pill" id="combo-pill"><div class="label">COMBO</div><div class="value" id="hud-combo">×1</div></div>
+  <div class="hud-pill" id="score-pill"><div class="label">FAULTS · SCORE</div><div class="value"><span id="hud-faults">0</span> · <span id="hud-score">0</span></div></div>
+</div>
+
+<div id="charge-bar-wrap"><div id="charge-bar"></div></div>
+
+<!-- Scorecard -->
+<div id="scorecard-screen">
+  <div class="scorecard-panel">
+    <h2 id="sc-title">COURSE COMPLETE</h2>
+    <div class="star-row" id="sc-stars"><span class="star">★</span><span class="star">★</span><span class="star">★</span></div>
+    <div class="stat-row" id="sc-stats"></div>
+    <div class="unlock-msg" id="sc-unlock"></div>
+    <div class="scorecard-buttons">
+      <button id="sc-retry" class="big-btn btn-courses">↻ RETRY</button>
+      <button id="sc-next" class="big-btn btn-play">▶ NEXT</button>
+      <button id="sc-menu" class="big-btn btn-back">⌂ MENU</button>
+    </div>
+  </div>
+</div>
+
+<!-- Touch controls -->
+<div id="touch-controls">
+  <button type="button" id="btn-jump" class="touch-btn">JUMP</button>
+</div>
+
+<div id="flash"></div>
+
+<script type="module">
+
+// =====================================================================
+// CONSTANTS
+// =====================================================================
+const GRAVITY = -55;
+// Single-lane mode for profile view (lane mechanic removed for watercolor side-scroller feel)
+const LANE_LEFT = 0;
+const LANE_RIGHT = 0;
+const LANE_SWITCH_TIME = 0.25;
+const PLAYER_FEET_OFFSET = 0.825;
+
+const JUMP_VEL_MIN = 14;
+const JUMP_VEL_MAX = 26;
+const CHARGE_MAX_TIME = 0.45;
+const CHARGE_TAP_THRESH = 0.12;
+const TRAMP_BONUS = 8;
+const TRAMP_VEL = 28;       // base auto-bounce velocity from a trampoline (clears ~9 units)
+const MEGA_TRAMP_VEL = 38;
+
+const FAULT_FLUFFY = 1;
+const FAULT_LAVA = 3;
+const FAULT_FELL = 2;
+const SPARKLE_BONUS = 2;
+
+const COURSE_UNLOCK = [0, 1, 3, 6, 8, 10]; // total stars to unlock course[i]
+
+const COSMETICS = [
+  { id: 'rainbow_mane',  slot: 'mane',      name: 'Rainbow Mane',  icon: '🌈', starCost: 5  },
+  { id: 'sparkle_trail', slot: 'trail',     name: 'Sparkle Trail', icon: '✨', starCost: 10 },
+  { id: 'heart_bow',     slot: 'accessory', name: 'Heart Bow',     icon: '🎀', starCost: 15 },
+  { id: 'golden_hooves', slot: 'hooves',    name: 'Golden Hooves', icon: '🥇', starCost: 17 },
+  { id: 'unicorn_horn',  slot: 'horn',      name: 'Unicorn Horn',  icon: '🦄', starCost: 18 },
+];
+
+// =====================================================================
+// SAVE
+// =====================================================================
+function loadSave() {
+  try {
+    const raw = localStorage.getItem('cloudPonyShowjumpingSave');
+    if (raw) {
+      const s = JSON.parse(raw);
+      if (s.v === 1) return s;
+    }
+  } catch (e) {}
+  return {
+    v: 1,
+    starsPerCourse: {},
+    totalStars: 0,
+    unlocked: {},
+    equipped: { mane: null, trail: null, accessory: null, hooves: null, horn: null },
+  };
+}
+function persistSave() {
+  try { localStorage.setItem('cloudPonyShowjumpingSave', JSON.stringify(save)); } catch (e) {}
+}
+const save = loadSave();
+function recomputeTotalStars() {
+  let t = 0;
+  for (const k in save.starsPerCourse) t += save.starsPerCourse[k];
+  save.totalStars = t;
+}
+recomputeTotalStars();
+// Recompute unlocked cosmetics in case stars changed
+function recomputeUnlocks() {
+  for (const c of COSMETICS) {
+    if (save.totalStars >= c.starCost) save.unlocked[c.id] = true;
+  }
+}
+recomputeUnlocks();
+
+// =====================================================================
+// COURSES
+// =====================================================================
+const COURSES = [
+  {
+    // Tight tramp+obstacle pairs: trampoline at X launches pony to clear an obstacle at X+~4.
+    // Bounce trajectory (v=28, g=55, trot=8.5): airtime 1.02s, range 8.66 units, peak height 7.13m.
+    id: 'apple_orchard', name: 'Apple Orchard Sky', palette: 'peach',
+    trotSpeed: 8.5, length: 150, targetTime: 20, targetFaults: 0,
+    obstacles: [
+      { x: 8,   type: 'tramp', lane: LANE_LEFT },
+      { x: 12,  type: 'fluffy_low', lane: LANE_LEFT },
+      { x: 20,  type: 'tramp', lane: LANE_LEFT },
+      { x: 24,  type: 'fluffy_low', lane: LANE_LEFT },
+      { x: 32,  type: 'tramp', lane: LANE_LEFT },
+      { x: 36,  type: 'sparkle_gate', lane: LANE_LEFT },
+      { x: 44,  type: 'tramp', lane: LANE_LEFT },
+      { x: 48,  type: 'fluffy_tall', lane: LANE_LEFT },
+      { x: 56,  type: 'tramp', lane: LANE_LEFT },
+      { x: 60,  type: 'fluffy_low', lane: LANE_LEFT },
+      { x: 68,  type: 'tramp', lane: LANE_LEFT },
+      { x: 72,  type: 'sparkle_gate', lane: LANE_LEFT },
+      { x: 80,  type: 'tramp', lane: LANE_LEFT },
+      { x: 84,  type: 'fluffy_low', lane: LANE_LEFT },
+      { x: 92,  type: 'tramp', lane: LANE_LEFT },
+      { x: 96,  type: 'lava', lane: LANE_LEFT },          // pony clears lava via trampoline launch
+      { x: 96,  type: 'fluffy_low', lane: LANE_RIGHT },   // visual ambient in other lane
+      { x: 106, type: 'tramp', lane: LANE_LEFT },
+      { x: 110, type: 'fluffy_low', lane: LANE_LEFT },
+      { x: 118, type: 'tramp', lane: LANE_LEFT },
+      { x: 122, type: 'fluffy_low', lane: LANE_LEFT },
+      { x: 132, type: 'finish', lane: 0 },
+    ],
+  },
+  {
+    id: 'bubble_pond', name: 'Bubble Pond', palette: 'cyan',
+    trotSpeed: 9.5, length: 220, targetTime: 28, targetFaults: 1,
+    obstacles: [
+      { x: 12, type: 'tramp', lane: LANE_LEFT },
+      { x: 20, type: 'wobbly', lane: LANE_LEFT },
+      { x: 30, type: 'tramp', lane: LANE_RIGHT },
+      { x: 38, type: 'wobbly', lane: LANE_RIGHT },
+      { x: 48, type: 'tramp', lane: LANE_LEFT },
+      { x: 56, type: 'tramp', lane: LANE_LEFT },
+      { x: 64, type: 'fluffy_tall', lane: LANE_LEFT },
+      { x: 76, type: 'tramp', lane: LANE_RIGHT },
+      { x: 84, type: 'lava', lane: LANE_RIGHT },
+      { x: 84, type: 'fluffy_low', lane: LANE_LEFT },
+      { x: 96, type: 'tramp', lane: LANE_LEFT },
+      { x: 104, type: 'wobbly', lane: LANE_LEFT },
+      { x: 116, type: 'tramp', lane: LANE_RIGHT },
+      { x: 124, type: 'wobbly', lane: LANE_RIGHT },
+      { x: 136, type: 'sparkle_gate', lane: LANE_RIGHT },
+      { x: 148, type: 'tramp', lane: LANE_LEFT },
+      { x: 158, type: 'fluffy_low', lane: LANE_LEFT },
+      { x: 158, type: 'lava', lane: LANE_RIGHT },
+      { x: 170, type: 'tramp', lane: LANE_LEFT },
+      { x: 180, type: 'sparkle_gate', lane: LANE_LEFT },
+      { x: 190, type: 'tramp', lane: LANE_LEFT },
+      { x: 200, type: 'finish', lane: 0 },
+    ],
+  },
+  {
+    id: 'sunset_trail', name: 'Sunset Trail', palette: 'sunset',
+    trotSpeed: 10.5, length: 260, targetTime: 33, targetFaults: 2,
+    obstacles: [
+      { x: 12, type: 'tramp', lane: LANE_LEFT },
+      { x: 20, type: 'sparkle_gate', lane: LANE_LEFT },
+      { x: 28, type: 'tramp', lane: LANE_LEFT },
+      { x: 36, type: 'sparkle_gate', lane: LANE_LEFT },
+      { x: 44, type: 'tramp', lane: LANE_LEFT },
+      { x: 52, type: 'sparkle_gate', lane: LANE_LEFT },
+      { x: 62, type: 'fluffy_tall', lane: LANE_LEFT },
+      { x: 72, type: 'tramp', lane: LANE_LEFT },
+      { x: 82, type: 'lava', lane: LANE_LEFT },
+      { x: 82, type: 'tramp', lane: LANE_RIGHT },
+      { x: 94, type: 'fluffy_tall', lane: LANE_RIGHT },
+      { x: 106, type: 'tramp', lane: LANE_RIGHT },
+      { x: 116, type: 'wobbly', lane: LANE_RIGHT },
+      { x: 128, type: 'tramp', lane: LANE_LEFT },
+      { x: 138, type: 'sparkle_gate', lane: LANE_LEFT },
+      { x: 148, type: 'tramp', lane: LANE_LEFT },
+      { x: 158, type: 'sparkle_gate', lane: LANE_LEFT },
+      { x: 170, type: 'tramp', lane: LANE_RIGHT },
+      { x: 180, type: 'lava', lane: LANE_LEFT },
+      { x: 180, type: 'fluffy_low', lane: LANE_RIGHT },
+      { x: 192, type: 'tramp', lane: LANE_RIGHT },
+      { x: 204, type: 'fluffy_tall', lane: LANE_RIGHT },
+      { x: 216, type: 'tramp', lane: LANE_LEFT },
+      { x: 226, type: 'sparkle_gate', lane: LANE_LEFT },
+      { x: 240, type: 'finish', lane: 0 },
+    ],
+  },
+  {
+    id: 'stormy_skies', name: 'Stormy Skies', palette: 'storm',
+    trotSpeed: 11.5, length: 280, targetTime: 36, targetFaults: 3,
+    obstacles: [
+      { x: 12, type: 'tramp', lane: LANE_LEFT },
+      { x: 22, type: 'swinging', lane: LANE_LEFT },
+      { x: 34, type: 'tramp', lane: LANE_RIGHT },
+      { x: 44, type: 'stacked', lane: LANE_RIGHT },
+      { x: 58, type: 'tramp', lane: LANE_RIGHT },
+      { x: 70, type: 'swinging', lane: LANE_RIGHT },
+      { x: 84, type: 'tramp', lane: LANE_LEFT },
+      { x: 94, type: 'lava', lane: LANE_LEFT },
+      { x: 94, type: 'fluffy_tall', lane: LANE_RIGHT },
+      { x: 108, type: 'tramp', lane: LANE_LEFT },
+      { x: 118, type: 'stacked', lane: LANE_LEFT },
+      { x: 132, type: 'tramp', lane: LANE_RIGHT },
+      { x: 142, type: 'swinging', lane: LANE_RIGHT },
+      { x: 154, type: 'tramp', lane: LANE_LEFT },
+      { x: 164, type: 'sparkle_gate', lane: LANE_LEFT },
+      { x: 176, type: 'tramp', lane: LANE_LEFT },
+      { x: 188, type: 'lava', lane: LANE_LEFT },
+      { x: 188, type: 'lava', lane: LANE_RIGHT },
+      // forced lane swap through narrow gap of stacked on one side, fluffy on other
+      { x: 204, type: 'tramp', lane: LANE_RIGHT },
+      { x: 216, type: 'stacked', lane: LANE_RIGHT },
+      { x: 216, type: 'fluffy_low', lane: LANE_LEFT },
+      { x: 230, type: 'tramp', lane: LANE_LEFT },
+      { x: 242, type: 'swinging', lane: LANE_LEFT },
+      { x: 256, type: 'tramp', lane: LANE_LEFT },
+      { x: 268, type: 'finish', lane: 0 },
+    ],
+  },
+  {
+    id: 'rainbow_bridge', name: 'Rainbow Bridge', palette: 'rainbow',
+    trotSpeed: 12.5, length: 320, targetTime: 38, targetFaults: 3,
+    obstacles: [
+      { x: 12, type: 'mega_tramp', lane: LANE_LEFT },
+      { x: 30, type: 'sparkle_gate', lane: LANE_LEFT },
+      { x: 42, type: 'sparkle_gate', lane: LANE_LEFT },
+      { x: 54, type: 'sparkle_gate', lane: LANE_LEFT },
+      { x: 68, type: 'mega_tramp', lane: LANE_LEFT },
+      { x: 86, type: 'sparkle_gate', lane: LANE_RIGHT },
+      { x: 98, type: 'sparkle_gate', lane: LANE_RIGHT },
+      { x: 112, type: 'mega_tramp', lane: LANE_RIGHT },
+      { x: 130, type: 'lava', lane: LANE_LEFT },
+      { x: 130, type: 'fluffy_low', lane: LANE_RIGHT },
+      { x: 142, type: 'tramp', lane: LANE_RIGHT },
+      { x: 152, type: 'fluffy_low', lane: LANE_RIGHT },
+      { x: 162, type: 'tramp', lane: LANE_RIGHT },
+      { x: 172, type: 'fluffy_low', lane: LANE_RIGHT },
+      { x: 182, type: 'tramp', lane: LANE_LEFT },
+      { x: 192, type: 'sparkle_gate', lane: LANE_LEFT },
+      { x: 202, type: 'mega_tramp', lane: LANE_LEFT },
+      { x: 222, type: 'wobbly', lane: LANE_RIGHT },
+      { x: 234, type: 'tramp', lane: LANE_LEFT },
+      { x: 246, type: 'fluffy_tall', lane: LANE_LEFT },
+      { x: 258, type: 'tramp', lane: LANE_LEFT },
+      { x: 268, type: 'sparkle_gate', lane: LANE_LEFT },
+      { x: 278, type: 'mega_tramp', lane: LANE_LEFT },
+      { x: 300, type: 'finish', lane: 0 },
+    ],
+  },
+  {
+    id: 'starry_finale', name: 'Starry Finale', palette: 'cosmos',
+    trotSpeed: 13.5, length: 350, targetTime: 42, targetFaults: 4,
+    obstacles: [
+      { x: 14, type: 'tramp', lane: LANE_LEFT },
+      { x: 24, type: 'sparkle_gate', lane: LANE_LEFT },
+      { x: 34, type: 'tramp', lane: LANE_RIGHT },
+      { x: 44, type: 'stacked', lane: LANE_RIGHT },
+      { x: 56, type: 'tramp', lane: LANE_LEFT },
+      { x: 66, type: 'lava', lane: LANE_LEFT },
+      { x: 66, type: 'fluffy_low', lane: LANE_RIGHT },
+      { x: 80, type: 'tramp', lane: LANE_RIGHT },
+      { x: 90, type: 'swinging', lane: LANE_RIGHT },
+      { x: 104, type: 'tramp', lane: LANE_LEFT },
+      { x: 114, type: 'sparkle_gate', lane: LANE_LEFT },
+      { x: 126, type: 'mega_tramp', lane: LANE_LEFT },
+      { x: 146, type: 'stacked', lane: LANE_LEFT },
+      { x: 146, type: 'lava', lane: LANE_RIGHT },
+      { x: 162, type: 'tramp', lane: LANE_LEFT },
+      { x: 174, type: 'fluffy_tall', lane: LANE_LEFT },
+      { x: 186, type: 'tramp', lane: LANE_RIGHT },
+      { x: 196, type: 'wobbly', lane: LANE_RIGHT },
+      { x: 208, type: 'tramp', lane: LANE_LEFT },
+      { x: 218, type: 'sparkle_gate', lane: LANE_LEFT },
+      { x: 230, type: 'mega_tramp', lane: LANE_LEFT },
+      // Finale gauntlet — alternating lava/fluffy
+      { x: 252, type: 'lava', lane: LANE_LEFT }, { x: 252, type: 'fluffy_low', lane: LANE_RIGHT },
+      { x: 264, type: 'fluffy_low', lane: LANE_LEFT }, { x: 264, type: 'lava', lane: LANE_RIGHT },
+      { x: 276, type: 'lava', lane: LANE_LEFT }, { x: 276, type: 'fluffy_low', lane: LANE_RIGHT },
+      { x: 288, type: 'tramp', lane: LANE_LEFT },
+      { x: 298, type: 'sparkle_gate', lane: LANE_LEFT },
+      { x: 310, type: 'tramp', lane: LANE_LEFT },
+      { x: 330, type: 'finish', lane: 0 },
+    ],
+  },
+];
+
+// =====================================================================
+
+// Only personal bests count toward the next course. Save as soon as the pony finishes.
+function awardStars(course, stars) {
+  if (stars <= (save.starsPerCourse[course.id] || 0)) return [];
+  const previousTotal = save.totalStars;
+  save.starsPerCourse[course.id] = stars;
+  recomputeTotalStars();
+  const unlocks = [];
+  for (const cosmetic of COSMETICS) {
+    if (!save.unlocked[cosmetic.id] && save.totalStars >= cosmetic.starCost) {
+      save.unlocked[cosmetic.id] = true;
+      unlocks.push(cosmetic.icon + ' ' + cosmetic.name + ' is ready in the Stable!');
+    }
+  }
+  COURSE_UNLOCK.forEach((needed, index) => {
+    if (previousTotal < needed && save.totalStars >= needed)
+      unlocks.push('🌟 ' + COURSES[index].name + ' is now open!');
+  });
+  persistSave();
+  return unlocks;
+}
+
+function hideAllScreens() {
+  document.getElementById('title-screen').style.display = 'none';
+  document.getElementById('course-select').classList.remove('visible');
+  document.getElementById('stable-screen').classList.remove('visible');
+  document.getElementById('scorecard-screen').classList.remove('visible');
+}
+
+let beginSelectedCourse;
+let courseOpener;
+function openCourses(opener) {
+  courseOpener = opener;
+  window.Kiddo3D?.cancelPending();
+  hideAllScreens();
+  populateCourseSelect();
+  document.getElementById('course-select').classList.add('visible');
+  document.querySelector('#course-grid button:enabled')?.focus({ preventScroll: true });
+}
+document.dispatchEvent(new CustomEvent('pony-picker-ready', { detail: openCourses }));
+document.getElementById('course-back').addEventListener('click', () => {
+  window.KiddoMetrics?.startup?.("exit");
+  window.Kiddo3D?.cancelPending();
+  hideAllScreens();
+  document.getElementById('title-screen').style.display = 'flex';
+  courseOpener.focus({ preventScroll: true });
+});
+
+function populateCourseSelect() {
+  const grid = document.getElementById('course-grid');
+  grid.innerHTML = '';
+  for (let i = 0; i < COURSES.length; i++) {
+    const course = COURSES[i];
+    const needed = COURSE_UNLOCK[i];
+    const unlocked = save.totalStars >= needed;
+    const stars = save.starsPerCourse[course.id] || 0;
+    const card = document.createElement('button');
+    card.type = 'button';
+    card.disabled = !unlocked;
+    card.className = 'course-card' + (unlocked ? '' : ' locked');
+    const colors = {
+      peach: '#ffafd0', cyan: '#82c5ff', sunset: '#ff7a55',
+      storm: '#adb1bf', rainbow: 'linear-gradient(90deg,#ff5470,#ffd84d,#70d878,#5ab8f5,#9c66e0)',
+      cosmos: '#1a1450'
+    };
+    card.innerHTML = `
+      <div class="swatch" style="background:${colors[course.palette]}"></div>
+      <div class="name">${unlocked ? course.name : '🔒 LOCKED'}</div>
+      <div class="stars">${'★'.repeat(stars)}${'☆'.repeat(3 - stars)}</div>
+      <div class="req">${unlocked ? `${stars}/3 stars` : `Needs ${needed} stars (you have ${save.totalStars})`}</div>
+    `;
+    if (unlocked) {
+      card.addEventListener('click', () => {
+        beginSelectedCourse(i);
+      });
+    }
+    grid.appendChild(card);
+  }
+}
+
+// =====================================================================
+window.Kiddo3D?.load(async THREE => {
+const sharedGeometry = window.Kiddo3D.createGeometryCache();
+await window.Kiddo3D.yieldForInput();
+// THREE.JS BOOT
+// =====================================================================
+const scene = new THREE.Scene();
+scene.fog = new THREE.Fog(0xffd9ee, 30, 90);
+
+const camera = new THREE.PerspectiveCamera(55, window.innerWidth / window.innerHeight, 0.1, 200);
+camera.position.set(-7, 4, 2.5);
+camera.lookAt(2, 0.5, 0);
+
+const touchGraphics = matchMedia('(pointer: coarse)').matches;
+const renderer = new THREE.WebGLRenderer({ antialias: !touchGraphics, alpha: true });
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, touchGraphics ? 1.5 : 2));
+renderer.setSize(window.innerWidth, window.innerHeight);
+renderer.setClearColor(0x000000, 0);
+renderer.shadowMap.enabled = !touchGraphics;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+document.body.appendChild(renderer.domElement);
+
+scene.add(new THREE.AmbientLight(0xffffff, 0.75));
+const sun = new THREE.DirectionalLight(0xfffaf2, 1.0);
+sun.position.set(20, 60, 25);
+sun.castShadow = true;
+sun.shadow.mapSize.set(1024, 1024);
+sun.shadow.camera.left = -20; sun.shadow.camera.right = 20;
+sun.shadow.camera.top = 25; sun.shadow.camera.bottom = -25;
+sun.shadow.camera.near = 1; sun.shadow.camera.far = 120;
+scene.add(sun);
+scene.add(new THREE.HemisphereLight(0xffe6f4, 0xbfd5ff, 0.55));
+
+// =====================================================================
+// SHARED MATERIALS + GEOMETRIES
+// =====================================================================
+// The touch renderer keeps the painted colors and lighting with a simpler diffuse shader.
+function surface(options) {
+  if (!touchGraphics) return new THREE.MeshStandardMaterial(options);
+  const { roughness, metalness, ...paint } = options;
+  return new THREE.MeshLambertMaterial(paint);
+}
+const PUFF_GEOM = new THREE.SphereGeometry(0.6, 10, 8);
+const FACE_DOT = new THREE.SphereGeometry(0.085, 8, 6);
+const SPARKLE_GEOM = new THREE.SphereGeometry(0.06, 6, 5);
+const PARTICLE_GEOM = new THREE.SphereGeometry(0.1, 6, 4);
+
+function makeStarShape(outer, inner) {
+  const s = new THREE.Shape();
+  const points = 5;
+  for (let i = 0; i < points * 2; i++) {
+    const r = i % 2 === 0 ? outer : inner;
+    const a = (i / (points * 2)) * Math.PI * 2 - Math.PI / 2;
+    const x = Math.cos(a) * r, y = Math.sin(a) * r;
+    if (i === 0) s.moveTo(x, y); else s.lineTo(x, y);
+  }
+  s.closePath();
+  return s;
+}
+const STAR_GEOM = new THREE.ExtrudeGeometry(makeStarShape(0.4, 0.17), { depth: 0.12, bevelEnabled: false });
+
+const HEART_SHAPE = (function () {
+  const s = new THREE.Shape();
+  s.moveTo(0, 0.12);
+  s.bezierCurveTo(0, 0.12, -0.14, 0.28, -0.2, 0.1);
+  s.bezierCurveTo(-0.28, -0.08, -0.04, -0.2, 0, -0.22);
+  s.bezierCurveTo(0.04, -0.2, 0.28, -0.08, 0.2, 0.1);
+  s.bezierCurveTo(0.14, 0.28, 0, 0.12, 0, 0.12);
+  return s;
+})();
+const HEART_GEOM = new THREE.ExtrudeGeometry(HEART_SHAPE, { depth: 0.08, bevelEnabled: false });
+
+for (const shape of [PUFF_GEOM, FACE_DOT, SPARKLE_GEOM, STAR_GEOM, HEART_GEOM]) shape.userData.shared = true;
+
+const M = {
+  fluffy: surface({ color: 0xffffff, roughness: 0.95 }),
+  lavaBody: surface({ color: 0xc92a3e, roughness: 0.85, emissive: 0xff2030, emissiveIntensity: 0.55 }),
+  lavaHot: surface({ color: 0xff5061, roughness: 0.7, emissive: 0xff4050, emissiveIntensity: 0.75 }),
+  wobblyBody: surface({ color: 0xd2b8ff, roughness: 0.9 }),
+  trampPad: surface({ color: 0xff4fa8, roughness: 0.45, emissive: 0xb02868, emissiveIntensity: 0.2 }),
+  trampRim: surface({ color: 0xf4f4f4, roughness: 0.2, metalness: 0.85 }),
+  trampLeg: surface({ color: 0xbbbbbb, roughness: 0.4, metalness: 0.75 }),
+  megaPad: surface({ color: 0xffd84d, roughness: 0.45, emissive: 0xff9520, emissiveIntensity: 0.5 }),
+  sparkleGold: surface({ color: 0xfff5b0, emissive: 0xffd84d, emissiveIntensity: 0.95, roughness: 0.3, metalness: 0.6 }),
+  gatePink: surface({ color: 0xff89b0, emissive: 0xff5482, emissiveIntensity: 0.6, roughness: 0.4 }),
+  rosette: surface({ color: 0xff5482, roughness: 0.5, emissive: 0xff89b0, emissiveIntensity: 0.4 }),
+  finishGold: surface({ color: 0xfff5b0, emissive: 0xffd84d, emissiveIntensity: 0.8, roughness: 0.3, metalness: 0.55 }),
+  faceInk: new THREE.MeshBasicMaterial({ color: 0x231a40 }),
+  faceWhite: new THREE.MeshBasicMaterial({ color: 0xffffff }),
+  angryBrow: surface({ color: 0x2a0010, roughness: 0.5 }),
+  hoofGold: surface({ color: 0xffd84d, roughness: 0.2, metalness: 0.8, emissive: 0xffaa00, emissiveIntensity: 0.3 }),
+  hoofNormal: surface({ color: 0xddb35a, roughness: 0.3, metalness: 0.7 }),
+};
+
+// =====================================================================
+// FACE BUILDERS (stateless) + setFace
+// =====================================================================
+function sleepyFace(faceGroup, faceZ) {
+  for (const x of [-0.22, 0.22]) {
+    const eye = new THREE.Mesh(sharedGeometry(THREE.BoxGeometry, 0.18, 0.04, 0.04), M.faceInk);
+    eye.position.set(x, 0.08, faceZ);
+    eye.rotation.z = x < 0 ? -0.15 : 0.15;
+    faceGroup.add(eye);
+  }
+  const smile = new THREE.Mesh(sharedGeometry(THREE.TorusGeometry, 0.13, 0.022, 6, 14, Math.PI), M.faceInk);
+  smile.position.set(0, -0.12, faceZ);
+  smile.rotation.z = Math.PI;
+  faceGroup.add(smile);
+}
+function happyFace(faceGroup, faceZ, big = false) {
+  const sz = big ? 0.13 : 0.085;
+  for (const x of [-0.22, 0.22]) {
+    const eye = new THREE.Mesh(sharedGeometry(THREE.SphereGeometry, sz, 10, 8), M.faceInk);
+    eye.position.set(x, 0.12, faceZ);
+    eye.scale.z = 0.4;
+    faceGroup.add(eye);
+    const sp = new THREE.Mesh(SPARKLE_GEOM, M.faceWhite);
+    sp.position.set(x + 0.03, 0.16, faceZ + 0.04);
+    faceGroup.add(sp);
+  }
+  const smile = new THREE.Mesh(sharedGeometry(THREE.TorusGeometry, 0.2, 0.025, 6, 16, Math.PI), M.faceInk);
+  smile.position.set(0, -0.1, faceZ);
+  smile.rotation.z = Math.PI;
+  faceGroup.add(smile);
+}
+function angryFace(faceGroup, faceZ) {
+  for (const x of [-0.2, 0.2]) {
+    const eye = new THREE.Mesh(FACE_DOT, M.faceInk);
+    eye.position.set(x, 0.06, faceZ);
+    faceGroup.add(eye);
+    const brow = new THREE.Mesh(sharedGeometry(THREE.BoxGeometry, 0.22, 0.05, 0.05), M.angryBrow);
+    brow.position.set(x, 0.22, faceZ);
+    brow.rotation.z = x < 0 ? -0.4 : 0.4;
+    faceGroup.add(brow);
+  }
+  const mouth = new THREE.Mesh(sharedGeometry(THREE.TorusGeometry, 0.18, 0.025, 6, 16, Math.PI), M.faceInk);
+  mouth.position.set(0, -0.18, faceZ);
+  faceGroup.add(mouth);
+}
+function winkFace(faceGroup, faceZ) {
+  const open = new THREE.Mesh(FACE_DOT, M.faceInk);
+  open.position.set(-0.22, 0.1, faceZ);
+  open.scale.z = 0.4;
+  faceGroup.add(open);
+  const wink = new THREE.Mesh(sharedGeometry(THREE.BoxGeometry, 0.18, 0.04, 0.04), M.faceInk);
+  wink.position.set(0.22, 0.1, faceZ);
+  wink.rotation.z = 0.2;
+  faceGroup.add(wink);
+  const smile = new THREE.Mesh(sharedGeometry(THREE.TorusGeometry, 0.16, 0.025, 6, 14, Math.PI), M.faceInk);
+  smile.position.set(0, -0.12, faceZ);
+  smile.rotation.z = Math.PI;
+  faceGroup.add(smile);
+}
+function heartFace(faceGroup, faceZ) {
+  for (const x of [-0.22, 0.22]) {
+    const eye = new THREE.Mesh(HEART_GEOM, M.rosette);
+    eye.scale.set(0.45, 0.45, 0.5);
+    eye.position.set(x, 0.1, faceZ);
+    faceGroup.add(eye);
+  }
+  const smile = new THREE.Mesh(sharedGeometry(THREE.TorusGeometry, 0.16, 0.025, 6, 14, Math.PI), M.faceInk);
+  smile.position.set(0, -0.12, faceZ);
+  smile.rotation.z = Math.PI;
+  faceGroup.add(smile);
+}
+function dizzyFace(faceGroup, faceZ) {
+  for (const x of [-0.22, 0.22]) {
+    for (let i = 0; i < 3; i++) {
+      const ring = new THREE.Mesh(new THREE.TorusGeometry(0.04 + i * 0.035, 0.012, 6, 16), M.faceInk);
+      ring.position.set(x, 0.1, faceZ);
+      ring.rotation.x = Math.PI / 2;
+      faceGroup.add(ring);
+    }
+  }
+  const mouth = new THREE.Mesh(sharedGeometry(THREE.BoxGeometry, 0.18, 0.04, 0.04), M.faceInk);
+  mouth.position.set(0, -0.12, faceZ);
+  faceGroup.add(mouth);
+}
+function shockedFace(faceGroup, faceZ) {
+  for (const x of [-0.22, 0.22]) {
+    const eye = new THREE.Mesh(sharedGeometry(THREE.SphereGeometry, 0.13, 10, 8), M.faceInk);
+    eye.position.set(x, 0.12, faceZ);
+    eye.scale.z = 0.4;
+    faceGroup.add(eye);
+  }
+  const mouth = new THREE.Mesh(sharedGeometry(THREE.SphereGeometry, 0.08, 8, 6), M.faceInk);
+  mouth.position.set(0, -0.14, faceZ);
+  mouth.scale.z = 0.3;
+  faceGroup.add(mouth);
+}
+
+const FACE_EXPRESSIONS = {
+  fluffy:   { idle: sleepyFace, shocked: shockedFace, giggle: winkFace },
+  lava:     { idle: angryFace,  shocked: angryFace,   giggle: angryFace },
+  wobbly:   { idle: dizzyFace,  shocked: shockedFace, giggle: winkFace },
+  swinging: { idle: dizzyFace,  shocked: shockedFace, giggle: winkFace },
+  stacked:  { idle: angryFace,  shocked: shockedFace, giggle: angryFace },
+};
+
+function setFace(cloud, expression) {
+  const fg = cloud.userData.faceGroup;
+  if (!fg) return;
+  while (fg.children.length) {
+    const c = fg.children[0];
+    if (c.geometry && !c.userData.shared && !c.geometry.userData.shared) c.geometry.dispose();
+    fg.remove(c);
+  }
+  const map = FACE_EXPRESSIONS[cloud.userData.faceType];
+  if (!map) return;
+  const builder = map[expression] || map.idle;
+  builder(fg, 0);
+  cloud.userData.currentExpression = expression;
+  cloud.userData.faceTimer = expression === 'idle' ? 0 : 0.6;
+}
+
+// =====================================================================
+// CLOUD FACTORY (cloud types: fluffy_low, fluffy_tall, lava, tramp, mega_tramp, wobbly, swinging, stacked, sparkle_gate, finish)
+// =====================================================================
+function addPuffCluster(group, mat, w, h, count) {
+  // Big, fluffy cloud — multiple overlapping spheres with generous radius variation
+  const main = Math.max(4, count + 2);
+  const bottomN = Math.max(3, Math.floor(count * 0.9));
+  const puffs = new THREE.InstancedMesh(PUFF_GEOM, mat, main + bottomN + 2);
+  const puff = new THREE.Object3D();
+  let index = 0;
+  puffs.castShadow = true;
+  puffs.userData.shared = true;
+  group.add(puffs);
+  for (let i = 0; i < main; i++) {
+    const t = (i + 0.5) / main;
+    const x = -w/2 + t * w + (Math.random() - 0.5) * 0.3;
+    const r = (0.75 + Math.random() * 0.4) * (h * 1.0);
+    puff.scale.setScalar(r / 0.6);
+    puff.position.set(x, (Math.random() - 0.2) * h * 0.3, (Math.random() - 0.5) * 0.4);
+    puff.updateMatrix();
+    puffs.setMatrixAt(index++, puff.matrix);
+  }
+  // Bottom puffs to fluff out the underside
+  for (let i = 0; i < bottomN; i++) {
+    const t = (i + 0.5) / bottomN;
+    const x = -w/2 + t * w + (Math.random() - 0.5) * 0.2;
+    const r = (0.55 + Math.random() * 0.25) * h;
+    puff.scale.setScalar(r / 0.6);
+    puff.position.set(x, -h * 0.5, (Math.random() - 0.5) * 0.3);
+    puff.updateMatrix();
+    puffs.setMatrixAt(index++, puff.matrix);
+  }
+  // A couple of side puffs to round it off
+  for (const xs of [-1, 1]) {
+    const r = 0.6 * h;
+    puff.scale.setScalar(r / 0.6);
+    puff.position.set(xs * w * 0.55, -h * 0.1, 0);
+    puff.updateMatrix();
+    puffs.setMatrixAt(index++, puff.matrix);
+  }
+}
+
+function buildCloud(type, opts = {}) {
+  const g = new THREE.Group();
+  const width = opts.width || 1.8;
+  const height = opts.height || 1.0;
+  g.userData = {
+    type,
+    width,
+    height,
+    alive: true,
+    cleared: false,
+    bumped: false,
+    faceType: null,
+    faceGroup: null,
+    currentExpression: 'idle',
+    faceTimer: 0,
+  };
+
+  if (type === 'tramp' || type === 'mega_tramp') {
+    const isMega = type === 'mega_tramp';
+    // FLOATING trampoline — pad sits on a fluffy cloud support (no legs!)
+    // Pad is at gentle floating height so the pony can walk into it naturally.
+    const padY = 0.5;
+    const pad = new THREE.Mesh(
+      sharedGeometry(THREE.CylinderGeometry, width * 0.55, width * 0.55, 0.18, 24),
+      isMega ? M.megaPad : M.trampPad
+    );
+    pad.position.y = padY;
+    pad.castShadow = true; pad.receiveShadow = true;
+    g.add(pad);
+    const rim = new THREE.Mesh(sharedGeometry(THREE.TorusGeometry, width * 0.55, 0.09, 8, 24), M.trampRim);
+    rim.position.y = padY;
+    rim.rotation.x = Math.PI / 2;
+    g.add(rim);
+    // Cloud puff cluster underneath the trampoline (the "float")
+    const supportPuff = (radius, x, y, z) => {
+      const puff = new THREE.Mesh(PUFF_GEOM, M.fluffy);
+      puff.scale.setScalar(radius / 0.6);
+      puff.position.set(x, y, z);
+      puff.castShadow = true;
+      puff.userData.shared = true;
+      g.add(puff);
+    };
+    supportPuff(width * 0.55, 0, padY - 0.35, 0);
+    supportPuff(width * 0.4, -width * 0.4, padY - 0.55, 0);
+    supportPuff(width * 0.4, width * 0.4, padY - 0.55, 0.04);
+    supportPuff(width * 0.35, -width * 0.15, padY - 0.7, -width * 0.25);
+    supportPuff(width * 0.35, width * 0.15, padY - 0.7, width * 0.15);
+    // smiley face on pad
+    for (const ex of [-width * 0.2, width * 0.2]) {
+      const eye = new THREE.Mesh(sharedGeometry(THREE.CircleGeometry, 0.08, 12), M.faceInk);
+      eye.position.set(ex, padY + 0.1, 0.12);
+      eye.rotation.x = -Math.PI / 2;
+      g.add(eye);
+    }
+    const smile = new THREE.Mesh(sharedGeometry(THREE.TorusGeometry, 0.28, 0.04, 6, 16, Math.PI), M.faceInk);
+    smile.position.set(0, padY + 0.1, -0.06);
+    smile.rotation.x = -Math.PI / 2;
+    smile.rotation.z = Math.PI;
+    g.add(smile);
+    g.userData.topY = padY + 0.1;
+    g.userData.floatHeight = padY;
+    g.userData.bobBase = padY;
+  } else if (type === 'fluffy_low' || type === 'fluffy_tall') {
+    const h = type === 'fluffy_tall' ? 1.8 : 1.0;
+    addPuffCluster(g, M.fluffy, width, h, 4);
+    const fg = new THREE.Group();
+    fg.position.set(0, 0.1, 0.55);
+    g.add(fg);
+    g.userData.faceGroup = fg;
+    g.userData.faceType = 'fluffy';
+    sleepyFace(fg, 0);
+    g.userData.height = h;
+    g.userData.topY = h * 0.85; // updated to match bigger fluffier puffs
+  } else if (type === 'lava') {
+    addPuffCluster(g, M.lavaBody, width, 1.0, 4);
+    for (let i = 0; i < 3; i++) {
+      const t = (i + 0.5) / 3;
+      const x = -width/2 + t * width;
+      const puff = new THREE.Mesh(PUFF_GEOM, M.lavaHot);
+      puff.scale.setScalar(0.5);
+      puff.position.set(x, 0.25, 0.15);
+      g.add(puff);
+    }
+    const fg = new THREE.Group();
+    fg.position.set(0, 0.1, 0.55);
+    g.add(fg);
+    g.userData.faceGroup = fg;
+    g.userData.faceType = 'lava';
+    angryFace(fg, 0);
+    g.userData.bubbleTimer = 0;
+    g.userData.topY = 0.85;
+  } else if (type === 'wobbly') {
+    addPuffCluster(g, M.wobblyBody, width, 1.0, 4);
+    const fg = new THREE.Group();
+    fg.position.set(0, 0.1, 0.55);
+    g.add(fg);
+    g.userData.faceGroup = fg;
+    g.userData.faceType = 'wobbly';
+    dizzyFace(fg, 0);
+    g.userData.topY = 0.85;
+    g.userData.wobbleAmp = 1.4;
+  } else if (type === 'swinging') {
+    addPuffCluster(g, M.wobblyBody, width, 1.0, 4);
+    const fg = new THREE.Group();
+    fg.position.set(0, 0.1, 0.55);
+    g.add(fg);
+    g.userData.faceGroup = fg;
+    g.userData.faceType = 'swinging';
+    dizzyFace(fg, 0);
+    g.userData.topY = 0.85;
+    g.userData.swingAmp = 2.0;
+  } else if (type === 'stacked') {
+    // Fluffy below + lava on top
+    addPuffCluster(g, M.fluffy, width, 1.0, 3);
+    const top = new THREE.Group();
+    addPuffCluster(top, M.lavaBody, width * 0.8, 0.6, 3);
+    top.position.y = 0.9;
+    g.add(top);
+    const fg = new THREE.Group();
+    fg.position.set(0, 0.95, 0.4);
+    g.add(fg);
+    g.userData.faceGroup = fg;
+    g.userData.faceType = 'stacked';
+    angryFace(fg, 0);
+    g.userData.height = 2.0;
+    g.userData.topY = 1.5;
+  } else if (type === 'sparkle_gate') {
+    // hoop you fly through
+    const archHeight = opts.archHeight || 3.0;
+    const arc = new THREE.Mesh(
+      sharedGeometry(THREE.TorusGeometry, archHeight * 0.5, 0.18, 10, 24, Math.PI),
+      M.gatePink
+    );
+    arc.position.y = archHeight * 0.5;
+    arc.castShadow = true;
+    g.add(arc);
+    // sparkles on either side
+    for (const xSign of [-1, 1]) {
+      const star = new THREE.Mesh(STAR_GEOM, M.sparkleGold);
+      star.position.set(xSign * archHeight * 0.5, archHeight * 0.5, 0);
+      star.scale.setScalar(0.7);
+      g.add(star);
+      g.userData['star_' + (xSign > 0 ? 'r' : 'l')] = star;
+    }
+    g.userData.archHeight = archHeight;
+    g.userData.archRadius = archHeight * 0.5;
+    g.userData.collected = false;
+  } else if (type === 'finish') {
+    // big yellow ribbon arch
+    const archHeight = 3.5;
+    const arc = new THREE.Mesh(
+      sharedGeometry(THREE.TorusGeometry, archHeight * 0.5, 0.22, 10, 26, Math.PI),
+      M.finishGold
+    );
+    arc.position.y = archHeight * 0.5;
+    arc.castShadow = true;
+    g.add(arc);
+    // ribbon flutters
+    for (let i = 0; i < 5; i++) {
+      const ribbon = new THREE.Mesh(
+        sharedGeometry(THREE.BoxGeometry, 0.15, 1.2, 0.04),
+        surface({
+          color: [0xff5470, 0xff9a55, 0xffe066, 0x70d878, 0x5ab8f5][i],
+          roughness: 0.7
+        })
+      );
+      ribbon.position.set(-1.5 + i * 0.75, 3.6, 0);
+      g.add(ribbon);
+      g.userData['ribbon_' + i] = ribbon;
+    }
+    g.userData.archHeight = archHeight;
+  }
+  return g;
+}
+
+// =====================================================================
+await window.Kiddo3D.yieldForInput();
+// PONY CHARACTER (with cosmetic slots)
+// =====================================================================
+const player = new THREE.Group();
+const playerVisuals = new THREE.Group();
+playerVisuals.position.y = PLAYER_FEET_OFFSET;
+player.add(playerVisuals);
+
+// Watercolor-soft materials: matte (roughness 1) with gentle inner glow via emissive
+const ponyBody = surface({ color: 0xffc5d8, roughness: 1.0, emissive: 0xffc5d8, emissiveIntensity: 0.12 });
+const ponyBelly = surface({ color: 0xfff0f5, roughness: 1.0, emissive: 0xfff0f5, emissiveIntensity: 0.08 });
+const ponyHead = surface({ color: 0xfff5fa, roughness: 1.0, emissive: 0xfff5fa, emissiveIntensity: 0.08 });
+const ponySnout = surface({ color: 0xffd5e3, roughness: 1.0, emissive: 0xffd5e3, emissiveIntensity: 0.1 });
+const ponyInnerEar = surface({ color: 0xff90b8, roughness: 0.8 });
+const ponyEyeW = surface({ color: 0xffffff, roughness: 0.15 });
+const ponyPupil = surface({ color: 0x342050, roughness: 0.3 });
+const ponySparkleMat = new THREE.MeshBasicMaterial({ color: 0xffffff });
+const ponyCheek = surface({ color: 0xffa9c4, roughness: 0.6, transparent: true, opacity: 0.75 });
+const ponyNoseDot = surface({ color: 0xb04060, roughness: 0.4 });
+const ponySmileMat = surface({ color: 0x8a3060, roughness: 0.4 });
+const ponyHeart = surface({ color: 0xff5fb0, roughness: 0.45, emissive: 0xff90c0, emissiveIntensity: 0.4 });
+
+const rainbowMats = [0xff5470, 0xff9a55, 0xffe066, 0x70d878, 0x5ab8f5, 0x9c66e0].map(c =>
+  surface({ color: c, roughness: 0.55, emissive: c, emissiveIntensity: 0.2 })
+);
+
+// ============ Watercolor pony — rounded shapes for kids'-book softness ============
+// Local frame: +Z = forward (facing direction after rotation), +Y = up, -X = camera side.
+
+// Body: oval stretched sphere
+const torso = new THREE.Mesh(new THREE.SphereGeometry(0.5, 18, 14), ponyBody);
+torso.scale.set(0.62, 0.7, 1.15);
+torso.position.y = 0.55;
+torso.castShadow = true;
+playerVisuals.add(torso);
+
+// Belly (paler underside)
+const belly = new THREE.Mesh(new THREE.SphereGeometry(0.42, 16, 12), ponyBelly);
+belly.scale.set(0.55, 0.45, 1.0);
+belly.position.set(0, 0.32, 0);
+playerVisuals.add(belly);
+
+// Heart marking on the visible (camera-facing) side
+const ponyHeartMesh = new THREE.Mesh(HEART_GEOM, ponyHeart);
+ponyHeartMesh.scale.set(0.55, 0.55, 0.4);
+ponyHeartMesh.position.set(-0.32, 0.5, 0);
+ponyHeartMesh.rotation.y = -Math.PI / 2;
+playerVisuals.add(ponyHeartMesh);
+
+// Head — round sphere on a short neck offset forward
+const headGroup = new THREE.Group();
+headGroup.position.set(0, 1.0, 0.55);
+playerVisuals.add(headGroup);
+
+const headBox = new THREE.Mesh(new THREE.SphereGeometry(0.32, 18, 14), ponyHead);
+headBox.scale.set(0.95, 1.05, 1.0);
+headBox.castShadow = true;
+headGroup.add(headBox);
+
+// Snout — smaller sphere protruding forward
+const ponySnoutMesh = new THREE.Mesh(new THREE.SphereGeometry(0.22, 14, 12), ponySnout);
+ponySnoutMesh.scale.set(0.92, 0.85, 1.05);
+ponySnoutMesh.position.set(0, -0.12, 0.28);
+ponySnoutMesh.castShadow = true;
+headGroup.add(ponySnoutMesh);
+
+// One nostril (visible in profile)
+const nostril = new THREE.Mesh(new THREE.SphereGeometry(0.025, 8, 8), ponyNoseDot);
+nostril.position.set(-0.08, -0.08, 0.41);
+headGroup.add(nostril);
+
+// Tiny smile on the cheek
+const ponySmileMesh = new THREE.Mesh(
+  new THREE.TorusGeometry(0.07, 0.018, 6, 14, Math.PI),
+  ponySmileMat
+);
+ponySmileMesh.position.set(-0.05, -0.21, 0.36);
+ponySmileMesh.rotation.y = -Math.PI / 2;
+ponySmileMesh.rotation.x = -0.15;
+ponySmileMesh.rotation.z = Math.PI;
+headGroup.add(ponySmileMesh);
+
+// Blush spot (single visible cheek)
+const cheek = new THREE.Mesh(new THREE.CircleGeometry(0.085, 16), ponyCheek);
+cheek.position.set(-0.22, -0.05, 0.15);
+cheek.rotation.y = -Math.PI / 2;
+headGroup.add(cheek);
+
+// Big single eye in profile
+const ponyEyeMeshes = [];
+const eyeWhite = new THREE.Mesh(new THREE.SphereGeometry(0.12, 14, 12), ponyEyeW);
+eyeWhite.position.set(-0.24, 0.07, 0.14);
+eyeWhite.scale.set(0.35, 1, 0.85);
+headGroup.add(eyeWhite);
+const eyePupil = new THREE.Mesh(new THREE.SphereGeometry(0.075, 12, 10), ponyPupil);
+eyePupil.position.set(-0.27, 0.06, 0.16);
+eyePupil.scale.set(0.35, 1, 0.85);
+headGroup.add(eyePupil);
+const eyeSparkle1 = new THREE.Mesh(SPARKLE_GEOM, ponySparkleMat);
+eyeSparkle1.position.set(-0.295, 0.11, 0.19);
+headGroup.add(eyeSparkle1);
+const eyeSparkle2 = new THREE.Mesh(new THREE.SphereGeometry(0.018, 6, 5), ponySparkleMat);
+eyeSparkle2.position.set(-0.295, 0.02, 0.2);
+headGroup.add(eyeSparkle2);
+ponyEyeMeshes.push({ white: eyeWhite, pupil: eyePupil });
+
+// Two soft cone ears on top of the head
+for (const earSide of [-1, 1]) {
+  const eg = new THREE.Group();
+  eg.position.set(earSide * 0.16, 0.28, -0.02);
+  eg.rotation.z = -earSide * 0.18;
+  const ear = new THREE.Mesh(new THREE.ConeGeometry(0.09, 0.22, 14), ponySnout);
+  eg.add(ear);
+  const inner = new THREE.Mesh(new THREE.ConeGeometry(0.05, 0.16, 14), ponyInnerEar);
+  inner.position.z = 0.04;
+  eg.add(inner);
+  headGroup.add(eg);
+}
+
+const maneSphere = new THREE.SphereGeometry(1, 12, 10);
+// Default mane — chain of fluffy pink spheres flowing back
+const defaultMane = new THREE.Group();
+const ponyManePinkMat = surface({
+  color: 0xff7aa8, roughness: 1.0, emissive: 0xff7aa8, emissiveIntensity: 0.1
+});
+// Forehead tuft (on head)
+for (let i = 0; i < 3; i++) {
+  const s = 0.14 - i * 0.018;
+  const sp = new THREE.Mesh(maneSphere, ponyManePinkMat);
+  sp.scale.setScalar(s);
+  sp.position.set(0, 0.28 - i * 0.02, -0.06 + i * 0.04);
+  sp.castShadow = true;
+  defaultMane.add(sp);
+}
+headGroup.add(defaultMane);
+// Down the back/neck
+for (let i = 0; i < 6; i++) {
+  const s = 0.2 - i * 0.018;
+  const sp = new THREE.Mesh(maneSphere, ponyManePinkMat);
+  sp.scale.setScalar(s);
+  sp.position.set(0, 0.95 - i * 0.06, 0.45 - i * 0.18);
+  sp.castShadow = true;
+  defaultMane.add(sp);
+}
+playerVisuals.add(defaultMane);
+
+// Rainbow mane (cosmetic) — same arrangement, rainbow colors
+const rainbowMane = new THREE.Group();
+rainbowMane.visible = false;
+for (let i = 0; i < 3; i++) {
+  const s = 0.14 - i * 0.018;
+  const sp = new THREE.Mesh(maneSphere, rainbowMats[i % rainbowMats.length]);
+  sp.scale.setScalar(s);
+  sp.position.set(0, 0.28 - i * 0.02, -0.06 + i * 0.04);
+  sp.castShadow = true;
+  rainbowMane.add(sp);
+}
+headGroup.add(rainbowMane);
+const rainbowBack = new THREE.Group();
+rainbowBack.visible = false;
+for (let i = 0; i < 6; i++) {
+  const s = 0.2 - i * 0.018;
+  const sp = new THREE.Mesh(maneSphere, rainbowMats[i % rainbowMats.length]);
+  sp.scale.setScalar(s);
+  sp.position.set(0, 0.95 - i * 0.06, 0.45 - i * 0.18);
+  sp.castShadow = true;
+  rainbowBack.add(sp);
+}
+playerVisuals.add(rainbowBack);
+
+// Heart bow (cosmetic) on top of head
+const heartBow = new THREE.Mesh(HEART_GEOM, ponyHeart);
+heartBow.scale.set(0.65, 0.65, 0.4);
+heartBow.position.set(0, 0.45, 0.05);
+heartBow.rotation.y = -Math.PI / 2;
+heartBow.visible = false;
+headGroup.add(heartBow);
+
+// Unicorn horn — soft cone
+const unicornHorn = new THREE.Mesh(
+  new THREE.ConeGeometry(0.07, 0.4, 14),
+  surface({ color: 0xfff5b0, emissive: 0xffd84d, emissiveIntensity: 0.7, roughness: 0.45, metalness: 0.2 })
+);
+unicornHorn.position.set(0, 0.42, 0.08);
+unicornHorn.visible = false;
+unicornHorn.castShadow = true;
+headGroup.add(unicornHorn);
+
+// Legs — capsules with round hoof spheres at the bottom
+const hoofMeshes = [];
+function makeLeg(xSide, zSide) {
+  const lg = new THREE.Group();
+  lg.position.set(xSide * 0.22, -0.275, zSide * 0.32);
+  const leg = new THREE.Mesh(new THREE.CapsuleGeometry(0.1, 0.4, 4, 10), ponyBody);
+  leg.position.y = 0;
+  leg.castShadow = true;
+  lg.add(leg);
+  const hoof = new THREE.Mesh(new THREE.SphereGeometry(0.12, 12, 10), M.hoofNormal);
+  hoof.scale.set(1.1, 0.6, 1.1);
+  hoof.position.y = -0.45;
+  hoof.castShadow = true;
+  lg.add(hoof);
+  hoofMeshes.push(hoof);
+  return lg;
+}
+// Front legs near +Z (head side), back legs near -Z (tail side)
+const legFL = makeLeg(-1, +1);
+const legFR = makeLeg(+1, +1);
+const legBL = makeLeg(-1, -1);
+const legBR = makeLeg(+1, -1);
+playerVisuals.add(legFL, legFR, legBL, legBR);
+
+// Default tail — chain of pink spheres sweeping back
+const ponyTailMat = surface({
+  color: 0xff7aa8, roughness: 1.0, emissive: 0xff7aa8, emissiveIntensity: 0.1
+});
+const defaultTail = new THREE.Group();
+defaultTail.position.set(0, 0.55, -0.58);
+defaultTail.rotation.x = -0.35;
+for (let i = 0; i < 5; i++) {
+  const s = 0.14 - i * 0.012;
+  const sp = new THREE.Mesh(maneSphere, ponyTailMat);
+  sp.scale.setScalar(s);
+  sp.position.set(0, -i * 0.12, -i * 0.08);
+  sp.castShadow = true;
+  defaultTail.add(sp);
+}
+playerVisuals.add(defaultTail);
+
+// Rainbow tail (cosmetic)
+const rainbowTail = new THREE.Group();
+rainbowTail.visible = false;
+rainbowTail.position.set(0, 0.55, -0.58);
+rainbowTail.rotation.x = -0.35;
+for (let i = 0; i < 6; i++) {
+  const s = 0.14 - i * 0.012;
+  const sp = new THREE.Mesh(maneSphere, rainbowMats[i % rainbowMats.length]);
+  sp.scale.setScalar(s);
+  sp.position.set(0, -i * 0.1, -i * 0.08);
+  sp.castShadow = true;
+  rainbowTail.add(sp);
+}
+playerVisuals.add(rainbowTail);
+
+// Pony auto-trots in +X direction; rotate playerVisuals so head faces +X
+playerVisuals.rotation.y = Math.PI / 2; // face +X (the trotting direction)
+
+scene.add(player);
+
+// Apply cosmetics from save
+function applyCosmetics() {
+  const eq = save.equipped;
+  // Mane: swap default to rainbow when rainbow_mane equipped
+  defaultMane.visible = (eq.mane !== 'rainbow_mane');
+  rainbowMane.visible = (eq.mane === 'rainbow_mane');
+  rainbowBack.visible = (eq.mane === 'rainbow_mane');
+  defaultTail.visible = (eq.mane !== 'rainbow_mane');
+  rainbowTail.visible = (eq.mane === 'rainbow_mane');
+  // Heart bow
+  heartBow.visible = (eq.accessory === 'heart_bow');
+  // Unicorn horn
+  unicornHorn.visible = (eq.horn === 'unicorn_horn');
+  // Hooves
+  for (const h of hoofMeshes) h.material = (eq.hooves === 'golden_hooves') ? M.hoofGold : M.hoofNormal;
+}
+applyCosmetics();
+
+// =====================================================================
+// PARTICLES
+// =====================================================================
+class Particles {
+  constructor() { this.list = []; this.pool = []; }
+  spawn(x, y, z, opts) {
+    if (this.list.length > 280) return;
+    let p;
+    if (this.pool.length) {
+      p = this.pool.pop();
+      scene.add(p.mesh);
+    } else {
+      const mat = new THREE.MeshBasicMaterial({ transparent: true });
+      p = { mesh: new THREE.Mesh(PARTICLE_GEOM, mat) };
+      scene.add(p.mesh);
+    }
+    p.mesh.material.color.set(opts.color || 0xffffff);
+    p.mesh.material.opacity = 1;
+    p.mesh.scale.setScalar(opts.size || 1);
+    p.mesh.position.set(x, y, z);
+    p.vx = opts.vx || 0; p.vy = opts.vy || 0; p.vz = opts.vz || 0;
+    p.life = opts.life || 0.6;
+    p.maxLife = p.life;
+    p.gravity = opts.gravity !== undefined ? opts.gravity : -15;
+    p.startSize = opts.size || 1;
+    this.list.push(p);
+  }
+  burst(x, y, z, count, opts) {
+    for (let i = 0; i < count; i++) {
+      const a = Math.random() * Math.PI * 2;
+      const s = (opts.speedMin || 2) + Math.random() * ((opts.speedMax || 6) - (opts.speedMin || 2));
+      this.spawn(x, y, z, { ...opts,
+        vx: Math.cos(a) * s,
+        vy: (Math.random() - 0.2) * s + (opts.upBias || 3),
+        vz: Math.sin(a) * s * 0.4
+      });
+    }
+  }
+  update(dt) {
+    for (let i = this.list.length - 1; i >= 0; i--) {
+      const p = this.list[i];
+      p.life -= dt;
+      if (p.life <= 0) {
+        scene.remove(p.mesh);
+        this.list.splice(i, 1);
+        this.pool.push(p);
+        continue;
+      }
+      p.vy += p.gravity * dt;
+      p.mesh.position.x += p.vx * dt;
+      p.mesh.position.y += p.vy * dt;
+      p.mesh.position.z += p.vz * dt;
+      const t = p.life / p.maxLife;
+      p.mesh.material.opacity = t;
+      p.mesh.scale.setScalar(p.startSize * Math.max(t, 0.2));
+    }
+  }
+}
+const particles = new Particles();
+
+// =====================================================================
+// AUDIO
+// =====================================================================
+let audioCtx = null;
+function ensureAudio() { if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)(); }
+function tone(freq, dur = 0.1, type = 'sine', vol = 0.08, delay = 0) {
+  if (!audioCtx) return;
+  const now = audioCtx.currentTime + delay;
+  const o = audioCtx.createOscillator();
+  const g = audioCtx.createGain();
+  o.type = type;
+  o.frequency.setValueAtTime(freq, now);
+  g.gain.setValueAtTime(vol, now);
+  g.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+  o.connect(g).connect(audioCtx.destination);
+  o.start(now); o.stop(now + dur);
+}
+function tonePitch(f1, f2, dur = 0.15, type = 'sine', vol = 0.08, delay = 0) {
+  if (!audioCtx) return;
+  const now = audioCtx.currentTime + delay;
+  const o = audioCtx.createOscillator();
+  const g = audioCtx.createGain();
+  o.type = type;
+  o.frequency.setValueAtTime(f1, now);
+  o.frequency.exponentialRampToValueAtTime(f2, now + dur);
+  g.gain.setValueAtTime(vol, now);
+  g.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+  o.connect(g).connect(audioCtx.destination);
+  o.start(now); o.stop(now + dur);
+}
+const sfx = {
+  jumpSmall:   () => tonePitch(380, 600, 0.12, 'sine', 0.06),
+  jumpCharged: () => { tonePitch(420, 880, 0.16, 'sine', 0.09); tone(1150, 0.07, 'triangle', 0.05, 0.07); },
+  tramp:       (level=1) => tonePitch(500 + level*80, 1100 + level*120, 0.18, 'sine', 0.1),
+  megaTramp:   () => { [440,659,880,1175].forEach((f,i) => tone(f, 0.12, 'sine', 0.09, i * 0.04)); },
+  sparkle:     () => { tone(988, 0.05, 'sine', 0.1); tone(1318, 0.1, 'sine', 0.1, 0.04); tone(1760, 0.08, 'sine', 0.07, 0.08); },
+  laneSwitch:  () => tonePitch(660, 880, 0.08, 'triangle', 0.05),
+  fault:       () => tonePitch(220, 100, 0.3, 'sawtooth', 0.1),
+  giggle:      () => { tone(880, 0.06, 'sine', 0.06); tone(1100, 0.05, 'sine', 0.06, 0.05); tone(1320, 0.06, 'sine', 0.06, 0.1); },
+  finish:      () => { [523,659,784,1047,1319].forEach((f,i) => tone(f, 0.18, 'sine', 0.1, i * 0.08)); },
+  starUnlock:  () => { [523,659,784,1047].forEach((f,i) => tone(f, 0.16, 'sine', 0.08, i * 0.06)); },
+  ouch:        () => { tonePitch(180, 80, 0.35, 'sawtooth', 0.12); },
+};
+
+// =====================================================================
+await window.Kiddo3D.yieldForInput();
+// CLOUD BG + GROUND
+// =====================================================================
+// Sunset-tinted background clouds — bigger and fluffier with color variety
+const bgCloudMats = [
+  surface({ color: 0xffffff, roughness: 1 }),       // white
+  surface({ color: 0xffd8e8, roughness: 1 }),       // pink
+  surface({ color: 0xffe2c0, roughness: 1 }),       // peach
+  surface({ color: 0xe8d4ff, roughness: 1 }),       // lavender
+  surface({ color: 0xfff0c8, roughness: 1 }),       // golden
+];
+const bgClouds = [];
+const cloudBall = new THREE.SphereGeometry(1, 10, 8);
+function makeBgCloud(x, y, z, scale) {
+  const mat = bgCloudMats[Math.floor(Math.random() * bgCloudMats.length)];
+  const ballCount = 6 + Math.floor(Math.random() * 4);
+  const g = new THREE.InstancedMesh(cloudBall, mat, ballCount);
+  const puff = new THREE.Object3D();
+  for (let i = 0; i < ballCount; i++) {
+    puff.scale.setScalar((1.0 + Math.random() * 0.8) * scale);
+    puff.position.set((Math.random() - 0.5) * scale * 4, (Math.random() - 0.5) * scale * 1.2, (Math.random() - 0.5) * scale * 2);
+    puff.updateMatrix();
+    g.setMatrixAt(i, puff.matrix);
+  }
+  g.position.set(x, y, z);
+  scene.add(g);
+  return g;
+}
+for (let i = 0; i < 18; i++) {
+  bgClouds.push({
+    mesh: makeBgCloud(-50 + i * 14 + Math.random() * 6, 6 + Math.random() * 18, -22 - Math.random() * 22, 2.0 + Math.random() * 2.4),
+    drift: 0.2 + Math.random() * 0.35,
+  });
+}
+// Extra HUGE pillowy clouds further back for sunset depth
+for (let i = 0; i < 6; i++) {
+  bgClouds.push({
+    mesh: makeBgCloud(-40 + i * 25 + Math.random() * 10, 12 + Math.random() * 16, -55 - Math.random() * 20, 4 + Math.random() * 2),
+    drift: 0.08 + Math.random() * 0.15,
+  });
+}
+
+// Fluffy cloud carpet — overlapping puffs the pony trots on (kept sparse for perf)
+const cloudCarpetMat = surface({ color: 0xffffff, roughness: 1 });
+const carpetTint = new THREE.Color();
+const CARPET_LOW_POLY = new THREE.SphereGeometry(0.6, 7, 5);
+const cloudCarpet = new THREE.InstancedMesh(CARPET_LOW_POLY, cloudCarpetMat, 80);
+const carpetPuff = new THREE.Object3D();
+let puffIndex = 0;
+// Sparse carpet — only edges with big bulgy puffs
+for (let i = 0; i < 40; i++) {
+  for (const zSide of [-4.5, 4.5]) {
+    const r = 1.3 + Math.random() * 0.6;
+    carpetTint.setHex(Math.random() < 0.3 ? 0xfff0f5 : 0xffffff);
+    carpetPuff.scale.setScalar(r / 0.6);
+    carpetPuff.position.set(i * 9 + (Math.random() - 0.5) * 2, -0.55 + Math.random() * 0.2, zSide + (Math.random() - 0.5) * 0.8);
+    carpetPuff.updateMatrix();
+    cloudCarpet.setColorAt(puffIndex, carpetTint);
+    cloudCarpet.setMatrixAt(puffIndex++, carpetPuff.matrix);
+  }
+}
+scene.add(cloudCarpet);
+// Subtle flat ground underneath the carpet so there are no visual gaps
+const groundMat = surface({ color: 0xffffff, roughness: 1, transparent: true, opacity: 0.6 });
+const groundPlane = new THREE.Mesh(new THREE.PlaneGeometry(2000, 14), groundMat);
+groundPlane.rotation.x = -Math.PI / 2;
+groundPlane.position.y = -0.4;
+groundPlane.receiveShadow = true;
+scene.add(groundPlane);
+const contactShadow = new THREE.Mesh(new THREE.CircleGeometry(1, 20),
+  new THREE.MeshBasicMaterial({color: 0x876b92, opacity: 0.24, transparent: true, depthWrite: false}));
+contactShadow.rotation.x = -Math.PI / 2;
+if (touchGraphics) scene.add(contactShadow);
+
+// Spectator clouds (added per course)
+const spectatorMeshes = [];
+function makeSpectator(x, y, z) {
+  const g = new THREE.Group();
+  for (let i = 0; i < 3; i++) {
+    const ball = new THREE.Mesh(new THREE.SphereGeometry(0.45 + Math.random() * 0.2, 8, 6), bgCloudMats[0]);
+    ball.position.set((Math.random() - 0.5) * 1.2, (Math.random() - 0.3) * 0.4, (Math.random() - 0.5) * 0.4);
+    g.add(ball);
+  }
+  // tiny face
+  for (const ex of [-0.18, 0.18]) {
+    const eye = new THREE.Mesh(FACE_DOT, M.faceInk);
+    eye.position.set(ex, 0.1, 0.45);
+    g.add(eye);
+  }
+  const mouth = new THREE.Mesh(new THREE.SphereGeometry(0.05, 6, 6), M.faceInk);
+  mouth.position.set(0, -0.05, 0.46);
+  g.add(mouth);
+  g.userData.mouth = mouth;
+  g.userData.gaspTimer = Math.random() * 3;
+  g.position.set(x, y, z);
+  scene.add(g);
+  spectatorMeshes.push(g);
+  return g;
+}
+
+// =====================================================================
+// COURSE BUILD / TEARDOWN
+// =====================================================================
+let activeCourse = null;
+const activeObstacles = []; // list of cloud groups
+const finishMesh = { group: null };
+
+function clearCourse() {
+  for (const o of activeObstacles) {
+    scene.remove(o);
+    o.traverse(m => {
+      if (m.isInstancedMesh) m.dispose();
+      if (m.geometry && !m.userData.shared && !m.geometry.userData.shared) m.geometry.dispose();
+    });
+  }
+  activeObstacles.length = 0;
+  for (const s of spectatorMeshes) scene.remove(s);
+  spectatorMeshes.length = 0;
+  if (finishMesh.group) { scene.remove(finishMesh.group); finishMesh.group = null; }
+}
+
+function buildCourse(idx) {
+  clearCourse();
+  const course = COURSES[idx];
+  activeCourse = course;
+  document.body.className = 'palette-' + course.palette;
+  scene.fog.color.setHex({
+    peach: 0xffd9ee, cyan: 0xb6e8ff, sunset: 0xff9b75,
+    storm: 0x6f7588, rainbow: 0xff89b0, cosmos: 0x1a1450
+  }[course.palette]);
+
+  for (const ob of course.obstacles) {
+    const widthByType = {
+      tramp: 1.6, mega_tramp: 2.0,
+      fluffy_low: 1.4, fluffy_tall: 1.6,
+      lava: 1.5, wobbly: 1.4, swinging: 1.4,
+      stacked: 1.6, sparkle_gate: 0, finish: 0,
+    };
+    const cloud = buildCloud(ob.type, { width: widthByType[ob.type] || 1.5 });
+    cloud.position.set(ob.x, 0, ob.lane);
+    cloud.userData.spawnZ = ob.lane;
+    cloud.userData.spawnX = ob.x;
+    cloud.userData.lane = ob.lane;
+    if (ob.type === 'finish') {
+      finishMesh.group = cloud;
+    }
+    scene.add(cloud);
+    activeObstacles.push(cloud);
+  }
+
+  // Spectators (procedural per course, both sides every ~25 units)
+  for (let x = 30; x < course.length; x += 25) {
+    if (Math.random() < 0.65) makeSpectator(x + Math.random() * 6, 1.5 + Math.random() * 1.5, -5 - Math.random() * 3);
+    if (Math.random() < 0.65) makeSpectator(x + Math.random() * 6, 1.5 + Math.random() * 1.5, 5 + Math.random() * 3);
+  }
+}
+
+// =====================================================================
+// INPUT
+// =====================================================================
+const keyDown = { jump: false, lane: false };
+const keyHeld = { jump: false };
+let jumpHoldTime = 0;   // dt-accumulated hold: deterministic, steppable, and a
+                        // frame hitch can no longer overcharge a jump
+let jumpCharging = false;
+
+function onJumpPress() {
+  jumpHoldTime = 0;
+  jumpCharging = true;
+  keyHeld.jump = true;
+  document.getElementById('charge-bar-wrap').classList.add('visible');
+}
+function onJumpRelease() {
+  if (!jumpCharging) return;
+  const heldFor = jumpHoldTime;
+  jumpCharging = false;
+  keyHeld.jump = false;
+  document.getElementById('charge-bar-wrap').classList.remove('visible');
+  document.getElementById('charge-bar').style.width = '0%';
+  tryJump(heldFor);
+}
+function onLanePress() {
+  if (!gameRunning) return;
+  targetLane = (targetLane === LANE_LEFT) ? LANE_RIGHT : LANE_LEFT;
+  sfx.laneSwitch();
+}
+
+document.addEventListener('keydown', e => {
+  if (!gameRunning) return;
+  if (e.code === 'Space' || e.code === 'ArrowUp' || e.code === 'KeyW') {
+    if (!keyDown.jump) { keyDown.jump = true; onJumpPress(); }
+    e.preventDefault();
+  } else if (e.code === 'ShiftLeft' || e.code === 'ShiftRight' || e.code === 'ArrowDown' ||
+             e.code === 'ArrowLeft' || e.code === 'ArrowRight' || e.code === 'KeyA' || e.code === 'KeyD') {
+    onLanePress();
+    e.preventDefault();
+  }
+});
+document.addEventListener('keyup', e => {
+  if (e.code === 'Space' || e.code === 'ArrowUp' || e.code === 'KeyW') {
+    keyDown.jump = false;
+    onJumpRelease();
+  }
+});
+
+function bindTouchBtn(elId, presses, releases) {
+  const el = document.getElementById(elId);
+  const down = ev => {
+    if (!gameRunning || (ev.type === 'mousedown' && ev.button !== 0)) return;
+    ev.preventDefault();
+    el.classList.add('active');
+    presses();
+  };
+  const up = ev => {
+    if (!el.classList.contains('active')) return;
+    ev.preventDefault();
+    el.classList.remove('active');
+    releases();
+  };
+  el.addEventListener('touchstart', down, { passive: false });
+  el.addEventListener('touchend', up, { passive: false });
+  el.addEventListener('touchcancel', up, { passive: false });
+  el.addEventListener('mousedown', down);
+  el.addEventListener('mouseup', up);
+  el.addEventListener('mouseleave', up);
+}
+bindTouchBtn('btn-jump', onJumpPress, onJumpRelease);
+document.getElementById('btn-jump').addEventListener('click', event => {
+  // Keyboard and assistive activation do not send a mouse or touch press.
+  if (event.detail === 0 && gameRunning && !jumpCharging) {
+    onJumpPress();
+    onJumpRelease();
+  }
+});
+
+// =====================================================================
+// GAME STATE
+// =====================================================================
+const SPAWN = new THREE.Vector3(0, 1.5, LANE_LEFT);
+player.position.copy(SPAWN);
+
+const velocity = new THREE.Vector3();
+let grounded = false;
+let onTrampoline = false;
+let lastTrampoline = null;
+let targetLane = LANE_LEFT;
+let currentLane = LANE_LEFT;
+let laneSlide = 0; // 0..1 progress between lanes
+let laneFrom = LANE_LEFT;
+let canJump = true; // air-jump consumed; trampoline restores
+
+let faults = 0;
+let sparkleScore = 0;
+let comboCount = 0;
+let combo = 1;
+let courseTime = 0;
+let courseStartTime = 0;
+let gameRunning = false;
+let firstCourseFrame = false;
+let onTitleScreen = true;
+let bouncedTrampThisAir = false;
+let stagger = 0;
+let trampChainLevel = 0;
+
+const clock = new THREE.Clock();
+
+// =====================================================================
+// JUMP LOGIC
+// =====================================================================
+function tryJump(holdTime) {
+  if (!gameRunning) return;
+  // Allow jump only if grounded OR onTrampoline (refresh)
+  if (!grounded && !onTrampoline) {
+    // Allow tap-to-jump if currently grounded by collision in the same frame (handled by canJump flag)
+    if (!canJump) return;
+  }
+  let v;
+  if (holdTime < CHARGE_TAP_THRESH) {
+    v = JUMP_VEL_MIN;
+  } else {
+    const t = Math.min(holdTime, CHARGE_MAX_TIME) / CHARGE_MAX_TIME;
+    v = JUMP_VEL_MIN + t * (JUMP_VEL_MAX - JUMP_VEL_MIN);
+  }
+  if (onTrampoline) v += TRAMP_BONUS + trampChainLevel * 2;
+  window.KiddoMetrics?.ponyCourse?.("jump");
+  window.KiddoMetrics?.startup?.("action");
+  velocity.y = v;
+  grounded = false;
+  onTrampoline = false;
+  canJump = false;
+  if (holdTime < CHARGE_TAP_THRESH) sfx.jumpSmall(); else sfx.jumpCharged();
+  // small dust puff
+  particles.burst(player.position.x, player.position.y + 0.1, player.position.z, 6, {
+    color: 0xffffff, size: 0.5, speedMin: 1.5, speedMax: 3, life: 0.3, upBias: -1, gravity: -8
+  });
+}
+
+// =====================================================================
+// COLLISION + LAND
+// =====================================================================
+function rectCollideX(playerX, cloudX, w) {
+  return Math.abs(playerX - cloudX) < w * 0.5 + 0.3;
+}
+function rectCollideZ(playerZ, cloudZ) {
+  return Math.abs(playerZ - cloudZ) < 1.2;
+}
+
+function tryLand(cloud, prevY, feet) {
+  // For trampoline / fluffy / wobbly / swinging / stacked / mega: standard land-from-above check
+  const ud = cloud.userData;
+  const topY = (ud.topY || 0.4);
+  if (prevY >= topY - 0.05 && feet <= topY + 0.05) {
+    player.position.y = topY;
+    velocity.y = 0;
+    grounded = true;
+    canJump = true;
+    onLandOnType(cloud);
+    return true;
+  }
+  return false;
+}
+
+function bodyTouch(cloud, feet) {
+  // For when player crosses through cloud's "body" without landing on top — counts as fault
+  const ud = cloud.userData;
+  const h = ud.height || 1.0;
+  return feet < (ud.topY || 0.4) && feet > -0.4 - h * 0.5;
+}
+
+function onLandOnType(cloud) {
+  const t = cloud.userData.type;
+  if (t === 'tramp' || t === 'mega_tramp') {
+    // Auto-bounce
+    onTrampoline = true;
+    lastTrampoline = cloud;
+    bouncedTrampThisAir = false;
+    if (t === 'mega_tramp') {
+      velocity.y = MEGA_TRAMP_VEL;
+      sfx.megaTramp();
+      cameraZoom = 1.4;
+      // burst
+      particles.burst(cloud.position.x, cloud.position.y + 0.3, cloud.position.z, 16, {
+        color: 0xffd84d, size: 0.8, speedMin: 2, speedMax: 5, life: 0.6, upBias: 6
+      });
+      trampChainLevel = Math.min(trampChainLevel + 2, 5);
+      addCombo();
+      cloud.userData.bumpAnim = 0.3;
+    } else {
+      // auto bounce — strong enough to clear an obstacle a few units ahead
+      velocity.y = TRAMP_VEL + trampChainLevel;
+      sfx.tramp(Math.min(trampChainLevel, 4));
+      trampChainLevel = Math.min(trampChainLevel + 1, 6);
+      addCombo();
+      cloud.userData.bumpAnim = 0.25;
+    }
+    grounded = false;
+    // Reset trampoline chain expiration timer
+    setTimeout(() => { /* chain timer cosmetic only */ }, 0);
+  } else if (t === 'fluffy_low' || t === 'fluffy_tall' || t === 'wobbly' || t === 'swinging') {
+    // Land on cloud surface = combo (small bounce off it)
+    addCombo();
+    setFace(cloud, 'shocked');
+    cloud.userData.faceTimer = 0.5;
+    // soft bounce instead of full stop
+    velocity.y = 10;
+  } else if (t === 'stacked') {
+    // Top has lava — landing on top = lava hit
+    triggerLava(cloud);
+  }
+}
+
+function triggerLava(cloud) {
+  faults += FAULT_LAVA;
+  combo = 1; comboCount = 0; trampChainLevel = 0;
+  stagger = 0.45;
+  velocity.y = 8;
+  flashScreen(0.55);
+  cameraShake = 0.6;
+  sfx.ouch();
+  particles.burst(cloud.position.x, cloud.position.y + 0.5, cloud.position.z, 14, {
+    color: 0xff3030, size: 0.9, speedMin: 2, speedMax: 6, life: 0.5, upBias: 4
+  });
+}
+
+function triggerFluffyBump(cloud) {
+  faults += FAULT_FLUFFY;
+  setFace(cloud, 'giggle');
+  cloud.userData.faceTimer = 0.6;
+  sfx.giggle();
+  particles.burst(cloud.position.x, cloud.position.y + 0.3, cloud.position.z, 5, {
+    color: 0xfff5dd, size: 0.5, speedMin: 1, speedMax: 3, life: 0.4, upBias: 2
+  });
+  cloud.userData.bumped = true; // don't penalize twice
+}
+
+function addCombo() {
+  comboCount++;
+  if (comboCount >= 20) combo = 10;
+  else if (comboCount >= 10) combo = 5;
+  else if (comboCount >= 5) combo = 2;
+  else combo = 1;
+}
+
+function flashScreen(strength) {
+  const f = document.getElementById('flash');
+  f.style.opacity = String(strength);
+  setTimeout(() => { f.style.opacity = '0'; }, 80);
+}
+
+// =====================================================================
+// CAMERA
+// =====================================================================
+let cameraTargetX = -7;
+let cameraZoom = 1.0; // multiplier on distance
+let cameraShake = 0;
+let cameraFinishArc = 0; // 0..1 for finish-line cinematic
+function updateCamera(dt) {
+  // smoothly approach zoom 1.0
+  cameraZoom += (1.0 - cameraZoom) * 0.05;
+  // Slight extra zoom when high vy
+  const dynZoom = (velocity.y > 18) ? 1.0 + Math.min(0.3, (velocity.y - 18) * 0.025) : 1.0;
+  const zoom = cameraZoom * dynZoom;
+  let sx = 0, sy = 0;
+  if (cameraShake > 0.01) {
+    sx = (Math.random() - 0.5) * cameraShake;
+    sy = (Math.random() - 0.5) * cameraShake;
+    cameraShake *= 0.85;
+  }
+  if (cameraFinishArc > 0) {
+    // arc the camera around the pony
+    const a = cameraFinishArc * Math.PI; // 0 → π
+    cameraFinishArc += dt * 0.45;
+    if (cameraFinishArc > 1) cameraFinishArc = 0;
+    const r = 8;
+    camera.position.set(
+      player.position.x + Math.cos(a) * r,
+      player.position.y + 4,
+      player.position.z + Math.sin(a) * r + 1.5
+    );
+    camera.lookAt(player.position.x, player.position.y + 1, player.position.z);
+    return;
+  }
+  // Profile (side) view — camera tracks pony's x and stays parallel to her path
+  cameraTargetX += (player.position.x - cameraTargetX) * 0.15;
+  camera.position.set(cameraTargetX + sx, player.position.y + 2.5 + sy, 13 * zoom);
+  camera.lookAt(cameraTargetX, player.position.y + 0.9, 0);
+}
+
+// =====================================================================
+// UI / HUD
+// =====================================================================
+function updateHud() {
+  const score = sparkleScore - faults;
+  document.getElementById('hud-time').textContent = courseTime.toFixed(1) + 's';
+  document.getElementById('hud-faults').textContent = faults;
+  document.getElementById('hud-score').textContent = score;
+  const comboEl = document.getElementById('combo-pill');
+  document.getElementById('hud-combo').textContent = '×' + combo;
+  comboEl.className = 'hud-pill ' + (combo >= 5 ? 'combo-mega' : combo >= 2 ? 'combo-boost' : '');
+  if (jumpCharging) {
+    const pct = Math.min(jumpHoldTime, CHARGE_MAX_TIME) / CHARGE_MAX_TIME * 100;
+    document.getElementById('charge-bar').style.width = pct + '%';
+  }
+}
+
+// =====================================================================
+// COURSE COMPLETE / SCORECARD
+// =====================================================================
+function finishCourse() {
+  if (!gameRunning) return;
+  let stars = 1;
+  if (faults <= activeCourse.targetFaults) stars = 2;
+  if (stars === 2 && courseTime <= activeCourse.targetTime) stars = 3;
+  const unlocks = awardStars(activeCourse, stars);
+  window.KiddoMetrics?.ponyCourse?.("finish", stars);
+  window.KiddoMetrics?.startup?.("finish");
+  window.KiddoMetrics?.end("finished");
+  gameRunning = false;
+  sfx.finish();
+  cameraFinishArc = 0.001;
+  // confetti
+  for (let i = 0; i < 60; i++) {
+    setTimeout(() => {
+      const cols = [0xff5470, 0xffd84d, 0x70d878, 0x5ab8f5, 0x9c66e0, 0xff89b0];
+      particles.spawn(
+        player.position.x + (Math.random() - 0.5) * 6,
+        player.position.y + 6 + Math.random() * 2,
+        player.position.z + (Math.random() - 0.5) * 4,
+        { color: cols[Math.floor(Math.random() * cols.length)], size: 0.9,
+          vx: (Math.random() - 0.5) * 4, vy: -1 - Math.random(), vz: (Math.random() - 0.5) * 2,
+          life: 2.5, gravity: -7 }
+      );
+    }, i * 50);
+  }
+  setTimeout(() => showScorecard(stars, unlocks), 1500);
+}
+
+function showScorecard(stars, unlocks) {
+  document.getElementById('race-hud').classList.remove('visible');
+  document.getElementById('touch-controls').classList.remove('visible');
+  const course = activeCourse;
+  const score = sparkleScore - faults;
+  document.getElementById('sc-title').textContent = course.name.toUpperCase();
+  const starEls = document.querySelectorAll('#sc-stars .star');
+  for (let i = 0; i < 3; i++) {
+    starEls[i].classList.remove('lit');
+  }
+  // Animate stars lighting up sequentially
+  for (let i = 0; i < stars; i++) {
+    setTimeout(() => {
+      starEls[i].classList.add('lit');
+      sfx.starUnlock();
+    }, 300 + i * 400);
+  }
+  document.getElementById('sc-stats').innerHTML =
+    `Time: <b>${courseTime.toFixed(1)}s</b> (target ${course.targetTime}s)<br>` +
+    `Faults: <b>${faults}</b> (target ≤${course.targetFaults})<br>` +
+    `Sparkles: <b>${sparkleScore}</b> · Score: <b>${score}</b>`;
+
+  const messages = [...unlocks];
+  const index = COURSES.indexOf(course);
+  const next = COURSES[index + 1];
+  const needed = next ? Math.max(0, COURSE_UNLOCK[index + 1] - save.totalStars) : 0;
+  const nextOpen = Boolean(next) && needed === 0;
+  document.getElementById('sc-next').style.display = nextOpen ? '' : 'none';
+  if (next) {
+    window.KiddoMetrics?.event('pony-path-v1.c' + (index + 1) + (nextOpen ? '.next-open' : '.next-locked'));
+    if (!nextOpen) messages.push('Earn ' + needed + ' more ' + (needed === 1 ? 'star' : 'stars') + ' to open ' + next.name + '.');
+  }
+  document.getElementById('sc-unlock').textContent = messages.join(' ');
+  document.getElementById('scorecard-screen').classList.add('visible');
+}
+
+// =====================================================================
+// COURSE START
+// =====================================================================
+function startCourse(idx) {
+  window.KiddoMetrics?.start("default");
+  buildCourse(idx);
+  window.KiddoMetrics?.ponyCourse?.("enter", idx + 1);
+  player.position.set(2, 0, LANE_LEFT);
+  velocity.set(0, 0, 0);
+  targetLane = LANE_LEFT;
+  currentLane = LANE_LEFT;
+  faults = 0;
+  sparkleScore = 0;
+  comboCount = 0;
+  combo = 1;
+  trampChainLevel = 0;
+  courseTime = 0;
+  stagger = 0;
+  cameraTargetX = -7;
+  cameraZoom = 1;
+  cameraShake = 0;
+  cameraFinishArc = 0;
+  onTrampoline = false;
+  grounded = true;
+  canJump = true;
+  firstCourseFrame = true;
+  gameRunning = true;
+  lastTrampoline = null;
+  // Reset firedThisVisit/bumped on all obstacles
+  for (const o of activeObstacles) {
+    o.userData.firedThisVisit = false;
+    o.userData.bumped = false;
+    o.userData.cleared = false;
+  }
+  onTitleScreen = false;
+  hideAllScreens();
+  document.getElementById('race-hud').classList.add('visible');
+  document.getElementById('touch-controls').classList.add('visible');
+  courseStartTime = clock.getElapsedTime();
+}
+
+function showTitle() { window.KiddoMetrics?.leave();
+  hideAllScreens();
+  onTitleScreen = true;
+  gameRunning = false;
+  document.getElementById('title-screen').style.display = 'flex';
+  document.getElementById('race-hud').classList.remove('visible');
+  document.getElementById('touch-controls').classList.remove('visible');
+  clearCourse();
+  // Place pony in paddock pose at center
+  player.position.set(0, 1.5, 0);
+  playerVisuals.rotation.y = Math.PI / 2; // profile facing right on title screen
+  // Cycle palette slowly for ambient title vibe
+  startTitlePaletteCycle();
+}
+
+let titlePaletteIdx = 0;
+let titlePaletteTimer = 0;
+const titlePalettes = ['peach', 'cyan', 'sunset', 'storm', 'rainbow', 'cosmos'];
+function startTitlePaletteCycle() {
+  titlePaletteIdx = 0; titlePaletteTimer = 0;
+  document.body.className = 'palette-' + titlePalettes[0];
+}
+
+// =====================================================================
+// STABLE POPULATION
+// =====================================================================
+function populateStable() {
+  document.getElementById('stable-stars').textContent = `${save.totalStars} / ${COURSES.length * 3} stars collected`;
+  const row = document.getElementById('cosmetic-row');
+  row.innerHTML = '';
+  for (const c of COSMETICS) {
+    const unlocked = save.unlocked[c.id];
+    const equipped = save.equipped[c.slot] === c.id;
+    const card = document.createElement('div');
+    card.className = 'cosmetic-card' + (!unlocked ? ' locked' : '') + (equipped ? ' equipped' : '');
+    card.innerHTML = `
+      <div class="icon">${c.icon}</div>
+      <div class="name">${c.name}</div>
+      ${!unlocked ? `<div class="req">${c.starCost} ★ to unlock</div>` : ''}
+      ${equipped ? `<div class="status">EQUIPPED</div>` : (unlocked ? `<div class="status">tap to equip</div>` : '')}
+    `;
+    if (unlocked) {
+      card.addEventListener('click', () => {
+        if (equipped) save.equipped[c.slot] = null;
+        else save.equipped[c.slot] = c.id;
+        persistSave();
+        applyCosmetics();
+        populateStable();
+      });
+    }
+    row.appendChild(card);
+  }
+}
+
+// =====================================================================
+// BUTTON HANDLERS
+// =====================================================================
+document.getElementById('btn-stable').addEventListener('click', () => {
+  hideAllScreens();
+  populateStable();
+  document.getElementById('stable-screen').classList.add('visible');
+});
+document.getElementById('stable-back').addEventListener('click', showTitle);
+document.getElementById('sc-menu').addEventListener('click', showTitle);
+document.getElementById('sc-retry').addEventListener('click', () => {
+  const idx = COURSES.findIndex(c => c.id === activeCourse.id);
+  startCourse(idx);
+});
+document.getElementById('sc-next').addEventListener('click', () => {
+  const idx = COURSES.findIndex(c => c.id === activeCourse.id);
+  if (idx + 1 < COURSES.length && save.totalStars >= COURSE_UNLOCK[idx + 1]) {
+    window.KiddoMetrics?.event('pony-path-v1.c' + (idx + 1) + '.next-used');
+    startCourse(idx + 1);
+  }
+});
+
+// =====================================================================
+// MAIN UPDATE LOOP
+// =====================================================================
+function update(dt) {
+  if (jumpCharging) jumpHoldTime += dt;
+  // Title palette cycle (always running on title screen)
+  if (onTitleScreen) {
+    titlePaletteTimer += dt;
+    if (titlePaletteTimer > 5) {
+      titlePaletteTimer = 0;
+      titlePaletteIdx = (titlePaletteIdx + 1) % titlePalettes.length;
+      document.body.className = 'palette-' + titlePalettes[titlePaletteIdx];
+    }
+    // Pony bobbing in paddock
+    const t = clock.getElapsedTime();
+    playerVisuals.position.y = PLAYER_FEET_OFFSET + Math.sin(t * 1.5) * 0.04;
+    playerVisuals.rotation.y = Math.PI / 2 + Math.sin(t * 0.6) * 0.05;
+    // Spectator gossip animation handled below
+    for (const s of spectatorMeshes) {
+      s.userData.gaspTimer -= dt;
+      if (s.userData.gaspTimer < 0) {
+        s.userData.gaspTimer = 2 + Math.random() * 3;
+      }
+      s.position.y += Math.sin(t * 1.2 + s.position.x) * 0.003;
+    }
+    // background clouds
+    for (const c of bgClouds) {
+      c.mesh.position.x += c.drift * dt;
+      if (c.mesh.position.x > 40) c.mesh.position.x = -40;
+    }
+    particles.update(dt);
+    if (!document.getElementById('course-select').classList.contains('visible')) renderer.render(scene, camera);
+    return;
+  }
+
+  if (!gameRunning) {
+    // Course finished, but still animating particles + camera arc
+    particles.update(dt);
+    updateCamera(dt);
+    renderer.render(scene, camera);
+    return;
+  }
+
+  const t = clock.getElapsedTime();
+  // dt-accumulated (not wall clock): a backgrounded/throttled tab no longer
+  // inflates the time while the pony is frozen, and headless runs are exact.
+  courseTime += dt;
+
+  // Auto-trot
+  const trotSpeed = activeCourse.trotSpeed;
+  const speed = stagger > 0 ? trotSpeed * 0.4 : trotSpeed;
+  player.position.x += speed * dt;
+  if (stagger > 0) stagger -= dt;
+
+  // Lane slide
+  if (currentLane !== targetLane) {
+    if (laneSlide === 0) { laneFrom = currentLane; }
+    laneSlide += dt / LANE_SWITCH_TIME;
+    if (laneSlide >= 1) {
+      laneSlide = 0;
+      currentLane = targetLane;
+      player.position.z = currentLane;
+    } else {
+      player.position.z = laneFrom + (targetLane - laneFrom) * laneSlide;
+    }
+  }
+
+  // Gravity
+  velocity.y += GRAVITY * dt;
+  if (velocity.y < -40) velocity.y = -40;
+  const prevY = player.position.y;
+  player.position.y += velocity.y * dt;
+
+  // Ground collision (default floor at y=0) — pony walks along the ground when not jumping
+  const GROUND_Y = 0;
+  if (player.position.y <= GROUND_Y && velocity.y <= 0) {
+    player.position.y = GROUND_Y;
+    velocity.y = 0;
+    if (!grounded) {
+      // Just landed
+      particles.burst(player.position.x, 0.05, player.position.z, 5, {
+        color: 0xffffff, size: 0.4, speedMin: 1, speedMax: 2.5, life: 0.3, upBias: 1, gravity: -8
+      });
+    }
+    grounded = true;
+    canJump = true;
+    onTrampoline = false;
+  } else if (player.position.y > GROUND_Y + 0.1) {
+    grounded = false;
+  }
+
+  // Obstacle collision — showjumping style: pony jumps OVER obstacles.
+  // If pony is grounded (low y) and inside obstacle x/z range, it's a fault.
+  // If pony is in the air above the obstacle's top, it clears.
+  for (const c of activeObstacles) {
+    if (!c.userData.alive && c.userData.type !== 'finish' && c.userData.type !== 'sparkle_gate') continue;
+    const cx = c.position.x;
+    const cz = c.position.z;
+    if (Math.abs(player.position.x - cx) > 4) continue;
+
+    if (c.userData.type === 'finish') {
+      if (player.position.x >= cx - 0.5) { finishCourse(); break; }
+      continue;
+    }
+
+    if (c.userData.type === 'sparkle_gate') {
+      if (!c.userData.collected && Math.abs(player.position.x - cx) < 0.7 && rectCollideZ(player.position.z, cz)) {
+        if (player.position.y > 0.7 && player.position.y < c.userData.archHeight) {
+          c.userData.collected = true; window.KiddoMetrics?.progress?.();
+          sparkleScore += SPARKLE_BONUS;
+          sfx.sparkle();
+          addCombo();
+          particles.burst(cx, c.userData.archHeight * 0.5, cz, 14, {
+            color: 0xfff5b0, size: 0.6, speedMin: 2, speedMax: 4, life: 0.6, upBias: 3
+          });
+          if (c.userData.star_l) c.userData.star_l.visible = false;
+          if (c.userData.star_r) c.userData.star_r.visible = false;
+        }
+      }
+      continue;
+    }
+
+    // Lane proximity check (only collide if in same lane)
+    if (!rectCollideZ(player.position.z, cz)) {
+      c.userData.firedThisVisit = false; // pony left this obstacle's lane
+      c.userData.bumped = false;
+      continue;
+    }
+    if (!rectCollideX(player.position.x, cx, c.userData.width)) {
+      c.userData.firedThisVisit = false;
+      c.userData.bumped = false;
+      continue;
+    }
+
+    // Pony is now overlapping this obstacle in x/z space
+    if (c.userData.type === 'tramp' || c.userData.type === 'mega_tramp') {
+      // Trampoline: auto-launch when pony enters range at low height (on or near ground)
+      if (player.position.y <= (c.userData.topY || 0.1) + 0.2 && !c.userData.firedThisVisit) {
+        c.userData.firedThisVisit = true;
+        onLandOnType(c);
+      }
+    } else if (c.userData.type === 'lava' || c.userData.type === 'stacked') {
+      // Lava: hit while at or below cloud top = fault
+      const cloudTop = c.userData.topY || 0.6;
+      if (player.position.y < cloudTop + 0.2 && !c.userData.bumped) {
+        triggerLava(c);
+        c.userData.bumped = true;
+      }
+    } else if (c.userData.type === 'fluffy_low' || c.userData.type === 'fluffy_tall' ||
+               c.userData.type === 'wobbly' || c.userData.type === 'swinging') {
+      // Fluffy bump: hit while at or below cloud top = fault
+      const cloudTop = c.userData.topY || 0.5;
+      if (player.position.y < cloudTop + 0.1 && !c.userData.bumped) {
+        triggerFluffyBump(c);
+      }
+    }
+  }
+
+  // Reset firedThisVisit / bumped flags when pony is well past each obstacle
+  for (const c of activeObstacles) {
+    if (player.position.x > c.position.x + c.userData.width + 1) {
+      // already past, don't reset (we want bumped to persist)
+    }
+  }
+
+  // True "fell off" safety (e.g., if ground somehow fails) — shouldn't trigger with new ground
+  if (player.position.y < -10) {
+    player.position.y = GROUND_Y;
+    velocity.set(0, 0, 0);
+  }
+
+  // Wobbly + swinging cloud motion
+  for (const c of activeObstacles) {
+    if (c.userData.type === 'wobbly') {
+      c.position.z = c.userData.spawnZ + Math.sin(t * 1.5 + c.userData.spawnX) * c.userData.wobbleAmp * 0.4;
+    } else if (c.userData.type === 'swinging') {
+      c.position.z = c.userData.spawnZ + Math.sin(t * 1.2 + c.userData.spawnX) * c.userData.swingAmp * 0.6;
+    } else if (c.userData.type === 'lava' || c.userData.type === 'stacked') {
+      c.userData.bubbleTimer = (c.userData.bubbleTimer || 0) - dt;
+      if (c.userData.bubbleTimer <= 0 && Math.abs(c.position.x - player.position.x) < 12) {
+        c.userData.bubbleTimer = 0.15 + Math.random() * 0.2;
+        particles.spawn(
+          c.position.x + (Math.random() - 0.5) * c.userData.width * 0.6,
+          c.position.y + 0.3 + Math.random() * 0.3, c.position.z,
+          { color: Math.random() > 0.5 ? 0xff7a3e : 0xffd24a, size: 0.55 + Math.random() * 0.2,
+            vy: 1.5 + Math.random() * 1.5, vx: (Math.random() - 0.5) * 0.5, life: 0.5, gravity: -4 }
+        );
+      }
+    }
+    // Star spin on sparkle gate
+    if (c.userData.type === 'sparkle_gate' && !c.userData.collected) {
+      if (c.userData.star_l) { c.userData.star_l.rotation.z = t * 2; c.userData.star_l.rotation.y = t; }
+      if (c.userData.star_r) { c.userData.star_r.rotation.z = -t * 2; c.userData.star_r.rotation.y = -t; }
+    }
+    // Face timer decay back to idle
+    if (c.userData.faceTimer > 0) {
+      c.userData.faceTimer -= dt;
+      if (c.userData.faceTimer <= 0 && c.userData.currentExpression !== 'idle' && c.userData.faceType) {
+        setFace(c, 'idle');
+      }
+    }
+    // Bump animation (squish on tramp)
+    if (c.userData.bumpAnim > 0) {
+      c.userData.bumpAnim -= dt;
+      const k = Math.max(0, c.userData.bumpAnim / 0.3);
+      c.scale.y = 1 - k * 0.3;
+    } else if (c.scale.y !== 1) {
+      c.scale.y += (1 - c.scale.y) * 0.3;
+    }
+    // Cleared shock when pony passes cloud
+    if (!c.userData.cleared && c.position.x < player.position.x - 1 &&
+        ['fluffy_low', 'fluffy_tall', 'wobbly', 'swinging'].includes(c.userData.type)) {
+      c.userData.cleared = true;
+      if (!c.userData.bumped && c.userData.faceType) {
+        setFace(c, 'shocked');
+        c.userData.faceTimer = 0.4;
+      }
+    }
+    // Finish ribbon flutter
+    if (c.userData.type === 'finish') {
+      for (let i = 0; i < 5; i++) {
+        const r = c.userData['ribbon_' + i];
+        if (r) {
+          r.rotation.z = Math.sin(t * 4 + i) * 0.3;
+        }
+      }
+    }
+  }
+
+  // Spectator gasp animation when pony nearby
+  for (const s of spectatorMeshes) {
+    s.userData.gaspTimer -= dt;
+    if (s.userData.gaspTimer < 0) {
+      s.userData.gaspTimer = 2 + Math.random() * 3;
+      if (Math.abs(s.position.x - player.position.x) < 12 && s.userData.mouth) {
+        // briefly enlarge mouth (gasp)
+        s.userData.mouth.scale.set(1.8, 1.8, 1.8);
+        setTimeout(() => s.userData.mouth.scale.set(1, 1, 1), 350);
+      }
+    }
+    s.position.y += Math.sin(t * 1.2 + s.position.x * 0.1) * 0.002;
+  }
+
+  // Sparkle trail cosmetic
+  if (save.equipped.trail === 'sparkle_trail' && velocity.y > 10) {
+    if (Math.random() < 0.6) {
+      const cols = [0xfff5b0, 0xffd84d, 0xff89b0, 0xb88eff];
+      particles.spawn(
+        player.position.x - 0.3, player.position.y + 0.5, player.position.z,
+        { color: cols[Math.floor(Math.random() * 4)], size: 0.4, vy: -0.5, vx: -2, vz: 0,
+          life: 0.5, gravity: -3 }
+      );
+    }
+  }
+
+  // Pony face/body during run
+  // Squash/stretch
+  if (velocity.y > 18) {
+    playerVisuals.scale.y = 1 + (velocity.y - 18) * 0.02;
+    playerVisuals.scale.x = playerVisuals.scale.z = 1 - (velocity.y - 18) * 0.012;
+  } else {
+    playerVisuals.scale.y += (1 - playerVisuals.scale.y) * 0.15;
+    playerVisuals.scale.x += (1 - playerVisuals.scale.x) * 0.15;
+    playerVisuals.scale.z += (1 - playerVisuals.scale.z) * 0.15;
+  }
+  // Trotting leg animation
+  const trotPhase = t * 9;
+  legFL.rotation.x = Math.sin(trotPhase) * 0.6;
+  legBR.rotation.x = Math.sin(trotPhase) * 0.6;
+  legFR.rotation.x = Math.sin(trotPhase + Math.PI) * 0.6;
+  legBL.rotation.x = Math.sin(trotPhase + Math.PI) * 0.6;
+  // Body bob
+  playerVisuals.position.y = PLAYER_FEET_OFFSET + Math.abs(Math.sin(trotPhase * 0.5)) * 0.04;
+
+  // BG clouds
+  for (const c of bgClouds) {
+    c.mesh.position.x += c.drift * dt;
+    if (c.mesh.position.x > player.position.x + 35) c.mesh.position.x = player.position.x - 35;
+    if (c.mesh.position.x < player.position.x - 40) c.mesh.position.x = player.position.x + 35;
+  }
+
+  // Trampoline chain decay (timer)
+  if (grounded) trampChainLevel = Math.max(0, trampChainLevel - dt * 4);
+
+  particles.update(dt);
+  updateCamera(dt);
+  updateHud();
+  // Cull complete obstacle groups outside the side-on camera, including their children.
+  const visibleRange = Math.max(34, 30 * camera.aspect);
+  for (const obstacle of activeObstacles) obstacle.visible = Math.abs(obstacle.position.x - camera.position.x) < visibleRange;
+  for (const spectator of spectatorMeshes) spectator.visible = Math.abs(spectator.position.x - camera.position.x) < visibleRange;
+  if (touchGraphics) {
+    const size = Math.max(0.5, 1 - player.position.y * 0.055);
+    contactShadow.scale.set(0.85 * size, 0.35 * size, 1);
+    contactShadow.position.set(player.position.x, -0.37, player.position.z);
+  }
+  renderer.render(scene, camera);
+  if (firstCourseFrame) {
+    firstCourseFrame = false;
+    window.KiddoMetrics?.startup?.("frame");
+  }
+}
+
+// =====================================================================
+// RESIZE + INIT
+// =====================================================================
+window.addEventListener('resize', () => {
+  camera.aspect = window.innerWidth / window.innerHeight;
+  if (window.innerHeight > window.innerWidth) {
+    camera.fov = 65; // wider on portrait
+  } else {
+    camera.fov = 55;
+  }
+  camera.updateProjectionMatrix();
+  renderer.setSize(window.innerWidth, window.innerHeight);
+});
+window.dispatchEvent(new Event('resize'));
+
+function animate() {
+  const dt = Math.min(clock.getDelta(), 0.05);
+  update(dt);
+  requestAnimationFrame(animate);
+}
+// Keep an already-open picker on screen when the 3D scene becomes ready.
+player.position.set(0, 1.5, 0);
+playerVisuals.rotation.y = Math.PI / 2;
+beginSelectedCourse = index => { ensureAudio(); startCourse(index); };
+clock.start();
+requestAnimationFrame(animate);
+
+// Debug hook for automated testing
+window._cp = {
+  get state() {
+    return {
+      x: player.position.x, y: player.position.y, z: player.position.z,
+      vy: velocity.y, grounded, onTrampoline, currentLane, targetLane,
+      faults, sparkleScore, comboCount, courseTime,
+      gameRunning, onTitleScreen,
+      activeCourseId: activeCourse?.id,
+      obstacleCount: activeObstacles.length,
+    };
+  },
+  get obstacles() {
+    return activeObstacles.map(o => ({
+      type: o.userData.type, x: o.position.x, z: o.position.z,
+      width: o.userData.width, topY: o.userData.topY,
+      alive: o.userData.alive, cleared: o.userData.cleared, bumped: o.userData.bumped
+    }));
+  },
+  jumpPress() { onJumpPress(); },
+  jumpRelease() { onJumpRelease(); },
+  laneSwitch() { onLanePress(); },
+  startCourse: (i) => startCourse(i),
+  // Headless one-frame step: edge-detects jump/lane from the input object and
+  // drives the same update() the real loop uses.
+  _prevJump: false, _prevLane: false,
+  step(input, dt) {
+    input = input || {};
+    if (input.jump && !this._prevJump) onJumpPress();
+    if (!input.jump && this._prevJump) onJumpRelease();
+    if (input.lane && !this._prevLane) onLanePress();
+    this._prevJump = !!input.jump; this._prevLane = !!input.lane;
+    update(dt || 1 / 60);
+  },
+  get renderer() { return renderer; },
+  get save() { try { return JSON.parse(localStorage.getItem('cloudPonyShowjumpingSave') || 'null'); } catch (e) { return null; } },
+};
+});
+</script>
+
+<script>try{GH.ready()}catch(e){}</script>
+</body>
+</html>

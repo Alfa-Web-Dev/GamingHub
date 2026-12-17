@@ -1,0 +1,341 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<script src="../_shared/gh.js"></script><script src="../_shared/kidshim.js"></script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Continent Hop</title>
+
+<style>
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #0e7490;
+    font-family: "Trebuchet MS","Segoe UI",system-ui,sans-serif; color: #fff; user-select: none; -webkit-user-select: none; touch-action: none; }
+  #wrap { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; }
+  canvas { display: block; }
+
+  #hud { position: fixed; top: 14px; left: 14px; right: 14px; z-index: 10; display: none; justify-content: space-between; pointer-events: none; }
+  #hud.on { display: flex; }
+  .card { background: rgba(14,116,144,0.86); border-radius: 16px; padding: 10px 18px; font-weight: 800; line-height: 1.2; box-shadow: 0 4px 14px rgba(0,0,0,0.3); }
+  .card .label { font-size: 11px; letter-spacing: 1.5px; opacity: 0.8; }
+  .card .val { font-size: 26px; } #score-card .val { color: #fcd34d; } #lvl-card .val { color: #5eead4; }
+  #lvl-card .lvl { font-size: 11px; opacity: 0.8; }
+
+  #prompt { position: fixed; top: 64px; left: 0; right: 0; z-index: 10; display: none; justify-content: center; pointer-events: none; }
+  #prompt.on { display: flex; }
+  #prompt .tag { background: rgba(14,116,144,0.92); border: 2px solid #5eead4; border-radius: 18px; padding: 8px 26px; font-size: 22px; font-weight: 900; color: #fff; }
+
+  #snd-btn { position: fixed; top: 14px; left: 50%; transform: translateX(-50%); z-index: 21; display: none; height: 40px; width: 40px; border-radius: 12px; border: 2px solid rgba(255,255,255,0.3); background: rgba(14,116,144,0.8); color: #fff; font-size: 18px; cursor: pointer; }
+  #snd-btn.on { display: block; }
+  #home-btn { position: fixed; bottom: 14px; left: 50%; transform: translateX(-50%); z-index: 20; display: none; height: 38px; padding: 0 18px; border-radius: 12px; line-height: 34px; border: 2px solid rgba(255,255,255,0.3); background: rgba(14,116,144,0.8); color: #fff; font-size: 15px; font-weight: 800; cursor: pointer; }
+  #home-btn.on { display: block; }
+
+  .overlay { position: fixed; inset: 0; z-index: 30; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 24px; background: linear-gradient(160deg, rgba(14,116,144,0.96), rgba(5,50,62,0.97)); }
+  .overlay.hidden { display: none; }
+  .eyebrow { letter-spacing: 4px; font-weight: 800; color: #5eead4; font-size: 14px; }
+  h1 { font-size: clamp(36px,7.6vw,68px); margin: 6px 0; font-weight: 900; background: linear-gradient(90deg,#5eead4,#a7f3d0,#fcd34d); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .blurb { max-width: 540px; font-size: 18px; line-height: 1.5; opacity: 0.92; }
+  .steps { display: flex; gap: 14px; margin: 18px 0 4px; flex-wrap: wrap; justify-content: center; }
+  .step { background: rgba(14,116,144,0.6); border-radius: 18px; padding: 12px 18px; display: flex; align-items: center; gap: 10px; font-size: 17px; font-weight: 800; }
+  .step .ic { font-size: 30px; }
+  .diffs { display: flex; gap: 12px; margin: 14px 0 4px; flex-wrap: wrap; justify-content: center; }
+  .diff { background: rgba(14,116,144,0.55); border: 2px solid rgba(255,255,255,0.18); border-radius: 16px; padding: 12px 22px; color: inherit; font: inherit; font-weight: 800; cursor: pointer; }
+  .diff .sub { font-size: 11px; opacity: 0.7; font-weight: 600; }
+  .diff.sel { border-color: #5eead4; box-shadow: 0 0 16px rgba(94,234,212,0.6); }
+  button.big { margin-top: 16px; padding: 15px 44px; border: none; border-radius: 999px; background: linear-gradient(180deg,#0ea5e9,#0369a1); color: #fff; font-size: 23px; font-weight: 900; letter-spacing: 1px; cursor: pointer; box-shadow: 0 6px 0 #075985; }
+  button.big:active { transform: translateY(4px); box-shadow: 0 2px 0 #075985; }
+  button.big.alt { background: linear-gradient(180deg,#a7f3d0,#34d399); box-shadow: 0 6px 0 #059669; margin-top: 12px; color:#06352a; }
+  #win-big { font-size: 56px; font-weight: 900; color: #fcd34d; margin: 4px 0; } #win-msg { font-size: 20px; font-weight: 800; }
+
+  #toast { position: fixed; left: 0; right: 0; top: 50%; transform: translateY(-50%); z-index: 25; display: flex; justify-content: center; opacity: 0; transition: opacity 0.3s; pointer-events: none; }
+  #toast.show { opacity: 1; } #toast .pill { background: linear-gradient(180deg,#cffafe,#5eead4); color: #06403c; font-weight: 900; font-size: 24px; padding: 12px 26px; border-radius: 999px; display: flex; align-items: center; gap: 10px; box-shadow: 0 8px 22px rgba(0,0,0,0.4); }
+  #toast .pill .ic { font-size: 32px; }
+  #hud.on ~ .kg-back { top: auto; bottom: 14px; }
+  #snd-btn.on { top: auto; bottom: 14px; left: auto; right: 14px; transform: none; }
+  @media (max-width: 600px) and (orientation: portrait) {
+    #prompt.on { top: 64%; }
+  }
+  @media (max-height: 480px) and (orientation: landscape) {
+    #prompt.on { top: 8px; }
+    #prompt .tag { padding: 4px 12px; font-size: 17px; }
+  }
+</style>
+
+
+<noscript><style>
+  #title[data-compact-game-menu]:not(.hidden) { display: block; overflow-y: auto; touch-action: pan-y; }
+  #title .diffs, #start-btn { display: none; }
+  #title .game-script-help { display: block; }
+  #title .blurb, #title .play-next, #title details { margin-inline: auto; }
+</style></noscript>
+<style>
+  /* Keep Start in place when navigation arrives after the first paint. */
+  .start-row { display: contents; }
+  .start-row > #start-btn { flex-shrink: 0; min-height: 44px; }
+  #title.overlay { justify-content: safe center; overflow-y: auto; touch-action: pan-y; }
+  #title > * { flex-shrink: 0; }
+  @media (max-height: 760px) {
+    #title { padding: 10px 12px; }
+    #title h1 { font-size: 30px; margin: 4px 0; }
+    #title .blurb { font-size: 16px; line-height: 1.3; margin: 4px 0; }
+    #title .steps { order: 1; gap: 6px; margin: 12px 0 4px; }
+    #title .step { padding: 5px 8px; font-size: 15px; }
+    #title .diffs { margin: 6px 0; gap: 6px; }
+    #title .diff { min-height: 44px; padding: 6px 10px; }
+  }
+  @media (max-height: 450px) {
+    #title .eyebrow { display: none; }
+    #title h1 { font-size: 26px; }
+    #title #start-btn { padding-block: 8px; margin-top: 6px; }
+  }
+</style>
+
+</head>
+<body>
+<div id="wrap"><canvas id="c"></canvas></div>
+
+<div id="hud">
+  <div class="card" id="score-card"><div class="label">★ CORRECT</div><div class="val"><span id="hud-score">0</span>/<span id="hud-goal">10</span></div></div>
+  <div class="card" id="lvl-card"><div class="label">LIVES</div><div class="val" id="hud-lives">3</div><div class="lvl" id="hud-lvl">level 1</div></div>
+</div>
+<div id="prompt"><div class="tag" id="prompt-tag">find Africa</div></div>
+<button id="snd-btn">🔊</button>
+<button id="home-btn">🏠 MENU</button>
+<div id="toast"><div class="pill"><span class="ic">🌍</span><span id="toast-text">Find it!</span></div></div>
+
+<div class="overlay" id="title" data-compact-game-menu>
+  <div class="eyebrow">EXPLORE THE WORLD</div>
+  <h1>CONTINENT HOP</h1>
+  <div class="diffs" role="group" aria-label="Difficulty">
+    <button type="button" class="diff sel" data-mode="gentle" aria-pressed="true">GENTLE<br><span class="sub">practice with 5 continents</span></button>
+    <button type="button" class="diff" data-mode="brave" aria-pressed="false">BRAVE<br><span class="sub">practice with all 7</span></button>
+  </div>
+  <p class="blurb">Hop around the globe! Read (or hear) a continent, then tap it on the world map. Learn all seven, from Africa and Asia to little Australia.</p>
+  <div class="steps">
+    <div class="step"><span class="ic">🗺️</span><span>see the map</span></div>
+    <div class="step"><span class="ic">📣</span><span>hear a continent</span></div>
+    <div class="step"><span class="ic">👆</span><span>tap it</span></div>
+  </div>
+  <p class="game-script-help" hidden>Turn on JavaScript and reload to play the map game. You can also find the educational games guide under More games.</p>
+  <div class="start-row">
+    <button class="big" id="start-btn">▶ START</button>
+  </div>
+
+  <!-- Related games:start -->
+  
+  <!-- Related games:end -->
+</div>
+
+<div class="overlay hidden" id="win">
+  <div class="eyebrow" id="win-title">WORLD EXPLORER!</div>
+  <div id="win-big">🌍</div>
+  <div id="win-msg"></div>
+  <div id="win-best" style="font-size:18px;font-weight:800;margin:6px 0 2px;opacity:0.9;"></div>
+  <button class="big" id="again-btn">PLAY AGAIN</button>
+  <button class="big alt" id="win-home-btn">🏠 MENU</button>
+</div>
+
+<script>
+// =====================================================================
+// Continent Hop (single file, no deps): teaches the seven continents. A
+// simplified world map is drawn; a continent is named and spoken; tap that
+// continent. A tap is correct if it falls inside the named continent's
+// polygon (point-in-polygon). Adaptive `level` adds the smaller continents.
+// Speech for pre-readers. window._ch.
+// =====================================================================
+(function () {
+  const canvas = document.getElementById('c'); const ctx = canvas.getContext('2d');
+  const PW = 480, PH = 760;
+
+  // simplified continent polygons on the map area, with a label anchor + tier.
+  const CONTINENTS = {
+    'North America': { tier:0, color:'#fb923c', poly:[[58,168],[150,160],[168,200],[150,235],[112,262],[72,250],[52,205]], label:[108,205] },
+    'South America': { tier:0, color:'#fbbf24', poly:[[138,278],[186,272],[200,316],[182,372],[150,392],[132,330]], label:[166,330] },
+    'Africa':        { tier:0, color:'#f87171', poly:[[228,228],[298,222],[312,272],[286,330],[252,348],[222,288]], label:[266,278] },
+    'Asia':          { tier:0, color:'#a78bfa', poly:[[300,162],[432,156],[446,212],[412,250],[346,250],[306,212]], label:[376,200] },
+    'Australia':     { tier:0, color:'#34d399', poly:[[372,318],[438,312],[450,352],[420,376],[378,366]], label:[410,344] },
+    'Europe':        { tier:1, color:'#60a5fa', poly:[[238,168],[300,160],[300,200],[262,210],[236,196]], label:[268,186] },
+    'Antarctica':    { tier:1, color:'#e0e7ff', poly:[[70,418],[430,418],[440,452],[60,452]], label:[250,438] },
+  };
+  const LADDER = [
+    { tiers:[0], hint:true },  // 0
+    { tiers:[0], hint:false }, // 1
+    { tiers:[0], hint:false }, // 2
+    { tiers:[0,1], hint:false }, // 3
+    { tiers:[0,1], hint:false }, // 4
+    { tiers:[0,1], hint:false }, // 5
+  ];
+  const MODES = {
+    gentle: { startLevel: 0, minLevel: 0, maxLevel: 2, goal: 10, lives: Infinity },
+    brave:  { startLevel: 3, minLevel: 3, maxLevel: 5, goal: 10, lives: 3 },
+  };
+  const UP_STREAK = 3;
+
+  let _seed = 7; function srand(){ _seed=(_seed*1664525+1013904223)>>>0; return _seed/4294967296; } function seed(s){ _seed=(s>>>0)||1; }
+  const pick = arr => arr[(srand()*arr.length)|0];
+
+  let chosenMode='gentle';
+  let started=false, won=false, over=false;
+  let level=0, streak=0;
+  let target='', locked=false, lastWrongPt=null, showHint=true;
+  let score=0, goal=10, lives=Infinity, maxLives=Infinity, misses=0;
+  let confetti=[], wrongFlash=0, pulse=0;
+
+  let soundOn = true;
+  function speak(text){ if(!soundOn) return; try { const u = new SpeechSynthesisUtterance(String(text)); u.rate = 0.95; u.pitch = 1.03; window.speechSynthesis.cancel(); window.speechSynthesis.speak(u); } catch(e){} }
+  let actx = null;
+  function blip(f, d, delay, type){ if(!soundOn) return; try { if(!actx) actx = new (window.AudioContext||window.webkitAudioContext)(); const t0 = actx.currentTime + (delay||0); const o = actx.createOscillator(), g = actx.createGain(); o.type=type||'sine'; o.frequency.value=f; g.gain.setValueAtTime(0.0001,t0); g.gain.exponentialRampToValueAtTime(0.12,t0+0.01); g.gain.exponentialRampToValueAtTime(0.0001,t0+d); o.connect(g); g.connect(actx.destination); o.start(t0); o.stop(t0+d+0.02); } catch(e){} }
+
+  function band(){ return MODES[chosenMode]; }
+  function levelUp(){ const bd=band(); if(level<bd.maxLevel){ level=Math.min(bd.maxLevel,level+1); showToast('⭐ Level up!'); blip(720,0.06); blip(1060,0.08,0.06); } document.getElementById('hud-lvl').textContent='level ' + (level+1); }
+  function levelDown(){ const bd=band(); level=Math.max(bd.minLevel,level-1); document.getElementById('hud-lvl').textContent='level ' + (level+1); }
+
+  function pointInPoly(x, y, poly){ let inside=false; for(let i=0,j=poly.length-1;i<poly.length;j=i++){ const xi=poly[i][0], yi=poly[i][1], xj=poly[j][0], yj=poly[j][1];
+    if(((yi>y)!==(yj>y)) && (x < (xj-xi)*(y-yi)/(yj-yi)+xi)) inside=!inside; } return inside; }
+  function pool(){ const k=LADDER[level]; return Object.keys(CONTINENTS).filter(c=>k.tiers.includes(CONTINENTS[c].tier)); }
+  let lastTarget='';
+  function newRound(){
+    locked=false; lastWrongPt=null; showHint=LADDER[level].hint; const p=pool();
+    do { target=pick(p); } while(target===lastTarget && p.length>1); lastTarget=target; pulse=0;
+    document.getElementById('prompt-tag').textContent='find ' + target;
+    updateHud();
+    speak('Find ' + target);
+    window.KiddoMetrics?.promptOpened?.(target, undefined, showHint);
+  }
+
+  function tapAt(x,y){
+    if(locked||over||!started) return;
+    if(pointInPoly(x,y, CONTINENTS[target].poly)){
+      window.KiddoMetrics?.promptAnswer?.(true);
+      locked=true; score++; window.KiddoMetrics?.event("learning-point");  streak++; const lp=CONTINENTS[target].label;
+      for(let q=0;q<22;q++) confetti.push({ x:lp[0], y:lp[1], vx:srand()*6-3, vy:-srand()*6-1, c:pick(['#5eead4','#fcd34d','#a7f3d0','#fda4af']), t:0 });
+      blip(620,0.07); blip(940,0.09,0.07); speak(target + '!'); showToast('🎉 ' + target + '!');
+      if(streak>=UP_STREAK){ streak=0; levelUp(); }
+      updateHud();
+      if(score>=goal){ pendingWin=true; pT=0; } else { pendingNext=true; pT=0; }
+    } else {
+      misses++; window.KiddoMetrics?.setback?.(); streak=0; wrongFlash=0.001; lastWrongPt=[x,y]; blip(190,0.14,0,'sawtooth');
+      if(maxLives!==Infinity){ lives--; window.KiddoMetrics?.event("life-lost");  updateHud(); if(lives<=0){ finishLose(); return; } }
+      levelDown();
+    }
+  }
+  let pendingNext=false, pendingWin=false, pT=0;
+
+  function startRun(){ const bd=band(); level=bd.startLevel; streak=0; score=0; misses=0; goal=bd.goal; lives=bd.lives; maxLives=bd.lives; won=false; over=false; confetti=[]; pendingNext=false; pendingWin=false; lastTarget='';
+    document.getElementById('hud-lvl').textContent='level ' + (level+1); newRound(); }
+
+  function update(dt){
+    if(!started||over) return;
+    if(wrongFlash>0){ wrongFlash+=dt; if(wrongFlash>0.4){ wrongFlash=0; lastWrongPt=null; } }
+    pulse+=dt;
+    for(let i=confetti.length-1;i>=0;i--){ const p=confetti[i]; p.t+=dt; p.vy+=18*dt; p.x+=p.vx; p.y+=p.vy; if(p.t>1.3) confetti.splice(i,1); }
+    if(pendingNext||pendingWin){ pT+=dt; if(pT>0.75){ if(pendingWin){ pendingWin=false; finishWin(); } else { pendingNext=false; newRound(); } } }
+  }
+
+  function finishWin(){ window.KiddoMetrics?.end("win");  won=true; over=true; started=false; hideHud();
+    document.getElementById('win-title').textContent='GLOBE TROTTER!';
+    document.getElementById('win-big').textContent='🌍';
+    const result = score + ' correct map answers!';
+    document.getElementById('win-msg').textContent=result + ' Misses: ' + misses;
+    saveBest(); document.getElementById('win').classList.remove('hidden'); blip(760,0.1); blip(990,0.12,0.08); speak(result); }
+  function finishLose(){ window.KiddoMetrics?.end("loss");  won=false; over=true; started=false; hideHud();
+    document.getElementById('win-title').textContent='OUT OF LIVES';
+    document.getElementById('win-big').textContent='😅';
+    document.getElementById('win-msg').textContent='Correct map answers: ' + score + '. Try again!';
+    document.getElementById('win-best').textContent='';
+    document.getElementById('win').classList.remove('hidden'); blip(200,0.3,0,'sawtooth'); speak('Out of lives. Try again!'); }
+  function saveBest(){ try { const key='ch_best_'+chosenMode; const prev=localStorage.getItem(key); const prevN=prev===null?null:parseInt(prev,10); const el=document.getElementById('win-best');
+    if (prevN===null||misses<prevN){ localStorage.setItem(key,String(misses)); el.innerHTML=prevN===null?'':'⭐ NEW BEST! ⭐'; el.style.color='#fcd34d'; }
+    else { el.innerHTML='Best: '+prevN+' misses'; el.style.color=''; } } catch(e){} }
+  function hideHud(){ ['hud','prompt','home-btn','snd-btn'].forEach(id=>document.getElementById(id).classList.remove('on')); }
+
+  function updateHud(){ document.getElementById('hud-score').textContent=score; document.getElementById('hud-goal').textContent=goal;
+    document.getElementById('hud-lives').textContent = maxLives===Infinity ? '∞' : lives; }
+  function showToast(txt){ const b=document.getElementById('toast'); document.getElementById('toast-text').textContent=txt; b.classList.add('show'); setTimeout(()=>b.classList.remove('show'),900); }
+
+  // ---- layout + drawing ---------------------------------------------
+  let VW=0, VH=0, dpr=1, scale=1, offX=0, offY=0;
+  function layout(){ dpr=Math.min(window.devicePixelRatio||1,2); VW=window.innerWidth; VH=window.innerHeight;
+    canvas.style.width=VW+'px'; canvas.style.height=VH+'px'; canvas.width=Math.floor(VW*dpr); canvas.height=Math.floor(VH*dpr); ctx.setTransform(dpr,0,0,dpr,0,0);
+    scale=Math.min(VW/PW, VH/PH); offX=(VW-PW*scale)/2; offY=(VH-PH*scale)/2; }
+  window.addEventListener('resize', layout);
+
+  function draw(dt){
+    ctx.setTransform(dpr,0,0,dpr,0,0); ctx.clearRect(0,0,VW,VH);
+    const g0=ctx.createLinearGradient(0,0,0,VH); g0.addColorStop(0,'#0891b2'); g0.addColorStop(1,'#0e7490'); ctx.fillStyle=g0; ctx.fillRect(0,0,VW,VH);
+    ctx.setTransform(dpr*scale,0,0,dpr*scale,offX*dpr,offY*dpr);
+    if(!started) return;
+    // ocean map panel
+    ctx.fillStyle='#0c4a6e'; ctx.beginPath(); ctx.moveTo(30,150); ctx.lineTo(450,150); ctx.lineTo(450,460); ctx.lineTo(30,460); ctx.closePath(); ctx.fill();
+    ctx.strokeStyle='rgba(255,255,255,0.2)'; ctx.lineWidth=2; ctx.stroke();
+    // continents
+    const poolSet = new Set(pool());
+    for(const name in CONTINENTS){ const c=CONTINENTS[name]; const inPlay = poolSet.has(name);
+      ctx.beginPath(); ctx.moveTo(c.poly[0][0],c.poly[0][1]); for(let i=1;i<c.poly.length;i++) ctx.lineTo(c.poly[i][0],c.poly[i][1]); ctx.closePath();
+      ctx.fillStyle = inPlay ? c.color : 'rgba(120,140,150,0.45)'; ctx.fill(); ctx.strokeStyle='rgba(255,255,255,0.4)'; ctx.lineWidth=2; ctx.stroke();
+      if(locked && name===target){ ctx.strokeStyle='#34d399'; ctx.lineWidth=5; ctx.stroke();
+        ctx.fillStyle='#06403c'; ctx.font='900 16px "Trebuchet MS",sans-serif'; ctx.textAlign='center'; ctx.textBaseline='middle'; ctx.fillText(name, c.label[0], c.label[1]); }
+      // gentle hint: faint first letter on each in-play continent
+      else if(showHint && inPlay){ ctx.fillStyle='rgba(0,0,0,0.32)'; ctx.font='900 20px "Trebuchet MS",sans-serif'; ctx.textAlign='center'; ctx.textBaseline='middle'; ctx.fillText(name[0], c.label[0], c.label[1]); }
+    }
+    if(lastWrongPt && wrongFlash>0){ ctx.strokeStyle='#f87171'; ctx.lineWidth=5; const x=lastWrongPt[0],y=lastWrongPt[1]; ctx.beginPath(); ctx.moveTo(x-12,y-12); ctx.lineTo(x+12,y+12); ctx.moveTo(x+12,y-12); ctx.lineTo(x-12,y+12); ctx.stroke(); }
+    for(const p of confetti){ ctx.globalAlpha=Math.max(0,1-p.t/1.3); ctx.fillStyle=p.c; ctx.fillRect(p.x,p.y,7,7); } ctx.globalAlpha=1;
+  }
+
+  // ---- input --------------------------------------------------------
+  function toLogical(cx,cy){ return { x:(cx-offX)/scale, y:(cy-offY)/scale }; }
+  function onTap(cx,cy){ if(!started||won||over) return; const p=toLogical(cx,cy); tapAt(p.x,p.y); }
+  canvas.addEventListener('mousedown', e=>onTap(e.clientX,e.clientY));
+  canvas.addEventListener('touchstart', e=>{ e.preventDefault(); const t=e.touches[0]; onTap(t.clientX,t.clientY); }, {passive:false});
+
+  // ---- flow ---------------------------------------------------------
+  function startGame(){ window.KiddoMetrics?.start(chosenMode);  try{ if(!actx) actx=new (window.AudioContext||window.webkitAudioContext)(); }catch(e){}
+    started=true; layout(); startRun();
+    document.getElementById('title').classList.add('hidden'); document.getElementById('win').classList.add('hidden');
+    ['hud','prompt','home-btn','snd-btn'].forEach(id=>document.getElementById(id).classList.add('on')); }
+  function goHome(){ window.KiddoMetrics?.leave();  started=false; won=false; over=false; hideHud(); document.getElementById('win').classList.add('hidden'); document.getElementById('title').classList.remove('hidden'); }
+
+  const difficultyButtons = document.querySelectorAll('.diff');
+  for (const button of difficultyButtons) {
+    button.addEventListener('click', () => {
+      chosenMode = button.dataset.mode;
+      for (const option of difficultyButtons) {
+        const selected = option === button;
+        option.classList.toggle('sel', selected);
+        option.setAttribute('aria-pressed', String(selected));
+      }
+    });
+  }
+  document.getElementById('start-btn').addEventListener('click', startGame);
+  document.getElementById('again-btn').addEventListener('click', startGame);
+  document.getElementById('home-btn').addEventListener('click', goHome);
+  document.getElementById('win-home-btn').addEventListener('click', goHome);
+  document.getElementById('snd-btn').addEventListener('click', () => { soundOn=!soundOn; document.getElementById('snd-btn').textContent=soundOn?'🔊':'🔇'; if(!soundOn){ try{ window.speechSynthesis.cancel(); }catch(e){} } });
+
+  let lastT=0; function tick(now){ const dt=lastT?Math.min((now-lastT)/1000,0.05):0; lastT=now; update(dt); if(VW) draw(dt); requestAnimationFrame(tick); }
+  layout(); requestAnimationFrame(tick);
+
+  // ---- debug hooks --------------------------------------------------
+  window._ch = {
+    get state(){ return { started, won, over, mode: chosenMode, level, minLevel: band().minLevel, maxLevel: band().maxLevel,
+      target, locked, score, goal, lives, maxLives, misses, pool: pool() }; },
+    CONTINENTS, LADDER, MODES, seed, setMode(m){ chosenMode=m; },
+    forceStart(m, sd){ if(m) chosenMode=m; if(sd!=null) seed(sd); startGame(); },
+    targetContinent(){ return target; },
+    correctPoint(){ return CONTINENTS[target].label.slice(); },
+    wrongPoint(){ return [40,170]; }, // a point in the ocean (no continent)
+    pointInPoly,
+    tapAt,
+    settle(){ for(let s=0;s<60;s++){ update(1/60); if(!pendingNext&&!pendingWin) break; } },
+    step(dt){ update(dt||1/60); },
+    goHome, setSound(v){ soundOn=!!v; },
+    render(){ if(VW) draw(0); },
+    sample(){ const sw=32,sh=22; const t=document.createElement('canvas'); t.width=sw; t.height=sh; const tc=t.getContext('2d'); tc.drawImage(canvas,0,0,sw,sh); const d=tc.getImageData(0,0,sw,sh).data; let s=0; for(let i=0;i<d.length;i+=4) s+=0.2126*d[i]+0.7152*d[i+1]+0.0722*d[i+2]; return s/(sw*sh)/255; },
+    winVisible(){ return !document.getElementById('win').classList.contains('hidden'); },
+    lost(){ return over && !won; },
+  };
+})();
+</script>
+
+<script>try{GH.ready()}catch(e){}</script>
+</body>
+</html>
