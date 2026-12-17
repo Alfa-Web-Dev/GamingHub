@@ -75,3 +75,4 @@ Neon Runner, Sky Rings, Tower Stack, Highway Rush, Voxel Valley and Last Outpost
 - 4 games (Castle Cup, Cloud Pony, Star Hedge Maze, Sky Obby) use **three.js r160** (MIT, © three.js authors) — `vendor/three-0.160/` (license kept next to it).
 - Nunito font (SIL Open Font License 1.1) in `games/_shared/fonts/`.
 - Kids Zone has no ad slots by design (child-directed content; see README note on COPPA/AdSense child-directed settings).
+- Kids Zone front page (`kids/`, built by `tools/build_kids_hub.py`) is the owner's original Kiddo Games home page: illustrated/animated game cards, search and category filters (original work).

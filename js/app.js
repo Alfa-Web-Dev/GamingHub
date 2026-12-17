@@ -140,7 +140,7 @@
     const editors = main.filter(is3d).concat(main.filter((g) => !is3d(g))).slice(0, 8);
     let h = sec("Explore Categories") + `<div class="cats">` + DB.categories.map((c, i) =>
       `<a class="cat" href="#/category/${esc(c.id)}"><i style="${grad(i)}">${esc(c.icon)}</i><span>${esc(c.name)}</span></a>`).join("") + `</div>`;
-    if (kidsList.length) h += sec("🧸 Kids Zone", "#/category/kids", `${kidsList.length} fun games for little players`) + `<div class="hs">${dayShuffle(kidsList).slice(0, 10).map(poster).join("")}</div>`;
+    if (kidsList.length) h += sec("🧸 Kids Zone", "#/kids", `${kidsList.length} fun games for little players`) + `<div class="hs">${dayShuffle(kidsList).slice(0, 10).map(poster).join("")}</div>`;
     h += sec("Editor’s Choice", "", "Top games suggested for you") + `<div class="hs">${editors.map(poster).join("")}</div>`;
     if (rec.length) h += sec("Continue Playing", "#/recent") + `<div class="hs">${rec.map(mini).join("")}</div>`;
     h += adSlot("home");
@@ -157,7 +157,21 @@
       return `<a class="catrow" href="#/category/${esc(c.id)}"><i style="${grad(i)}">${esc(c.icon)}</i><span><b>${esc(c.name)}</b><small>${n} game${n === 1 ? "" : "s"}</small></span></a>`;
     }).join("") + `</div>` + footer();
   }
+  // Kids Zone: the original illustrated front page, shown in a sandboxed frame; cards ask the app to open a game
+  let kidsY = 0;
+  function pageKids() {
+    setTab("categories"); setTitle("Kids Zone"); setHead("KIDS ZONE", true);
+    view.innerHTML = `<iframe id="kidsFrame" title="Kids Zone" sandbox="allow-scripts" style="display:block;border:0;width:calc(100% + 28px);margin:0 -14px;height:calc(100dvh - var(--top-h) - var(--safe-t) - var(--tabs-h) - var(--safe-b))"></iframe>`;
+    const f = $("#kidsFrame"); f.name = "kidsy:" + kidsY; f.src = "kids/index.html";
+  }
+  window.addEventListener("message", (ev) => {
+    const f = document.getElementById("kidsFrame");
+    if (!f || ev.source !== f.contentWindow || !ev.data || typeof ev.data !== "object") return;
+    if (ev.data.type === "kids-scroll") kidsY = +ev.data.y || 0;
+    if (ev.data.type === "gh-open" && /^kids-[a-z0-9-]+$/.test(ev.data.id || "") && byId[ev.data.id]) { kidsY = +ev.data.y || kidsY; goFull(byId[ev.data.id]); location.hash = "#/play/" + ev.data.id; }
+  });
   function pageCategory(id) {
+    if (id === "kids") { location.replace("#/kids"); return; }
     setTab("categories");
     const c = DB.categories.find((x) => x.id === id);
     if (!c) return pageNotFound();
@@ -280,6 +294,7 @@
     window.scrollTo(0, 0);
     if (!parts.length) pageHome();
     else if (parts[0] === "categories") pageCategories();
+    else if (parts[0] === "kids") pageKids();
     else if (parts[0] === "category") pageCategory(parts[1]);
     else if (parts[0] === "favorites") pageList("favorites");
     else if (parts[0] === "recent") pageList("recent");
