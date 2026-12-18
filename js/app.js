@@ -74,94 +74,121 @@
   }
 
   // ───────── UI pieces ─────────
-  const GRADS = ["#7c3aed,#c026d3", "#0891b2,#2563eb", "#ea580c,#dc2626", "#059669,#65a30d", "#db2777,#f97316", "#4f46e5,#06b6d4", "#ca8a04,#ea580c", "#0d9488,#2563eb"];
-  const grad = (i) => `--g:linear-gradient(135deg,${GRADS[i % GRADS.length].split(",").join(",")})`;
-  const catIdx = (id) => Math.max(0, DB.categories.findIndex((c) => c.id === id));
+  const GRADS = ["#ffd1dc,#ffb3c6", "#cfe8ff,#a8d0ff", "#ffe0b3,#ffc180", "#c9f2d6,#9fe6b8", "#e3d4ff,#c9b0ff", "#fff3a8,#ffe066", "#bff5ee,#8be9dc", "#ffd6c9,#ffb199"];
+  const grad = (i) => `--g:linear-gradient(135deg,${GRADS[i % GRADS.length]})`;
   const is3d = (g) => (g.tags || []).includes("3d");
-  function thumb(g) {
-    if (g.thumb && g.thumb.img) return `<div class="thumb"><img loading="lazy" alt="" src="${esc(g.thumb.img)}"></div>`;
+  const ICON = {
+    hot: '<svg viewBox="0 0 24 24"><path d="M12 3c1 3.5 5 5.5 5 10.5a5 5 0 0 1-10 0c0-2 1-3.2 2-4.2.2 1.4.8 2.2 1.7 2.7C10.4 8.6 10.8 5.6 12 3z"/></svg>',
+    spark: '<svg viewBox="0 0 24 24"><path d="M10 4l1.8 4.7L16.5 10.5l-4.7 1.8L10 17l-1.8-4.7L3.5 10.5l4.7-1.8z"/><path d="M18 14l.8 2.2L21 17l-2.2.8L18 20l-.8-2.2L15 17l2.2-.8z"/></svg>',
+    play: '<svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>',
+    grid: '<svg viewBox="0 0 24 24"><rect x="4" y="4" width="7" height="7" rx="2"/><rect x="13" y="4" width="7" height="7" rx="2"/><rect x="4" y="13" width="7" height="7" rx="2"/><rect x="13" y="13" width="7" height="7" rx="2"/></svg>',
+    heart: '<svg viewBox="0 0 24 24"><path d="M12 20s-7.5-4.6-7.5-10A4.3 4.3 0 0 1 12 7.4 4.3 4.3 0 0 1 19.5 10c0 5.4-7.5 10-7.5 10z"/></svg>',
+    clock: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg>'
+  };
+  function setTheme(t) { document.body.dataset.theme = t; }
+  // art: still image + (lazy) short looping preview clip so players can see the gameplay before tapping
+  function art(g) {
     const t = g.thumb || {};
-    return `<div class="thumb" style="background:linear-gradient(135deg,${esc(t.c1 || "#3b2f8f")},${esc(t.c2 || "#0e7490")})">${esc(t.emoji || "🎮")}</div>`;
+    const still = t.img ? `<img loading="lazy" decoding="async" alt="" src="${esc(t.img)}">`
+      : `<div class="emo" style="background:linear-gradient(135deg,${esc(t.c1 || "#3b2f8f")},${esc(t.c2 || "#0e7490")})">${esc(t.emoji || "🎮")}</div>`;
+    const vid = t.anim ? `<video muted loop playsinline preload="none" disablepictureinpicture data-src="${esc(t.anim)}" tabindex="-1" aria-hidden="true"></video>` : "";
+    return `<div class="art">${still}${vid}</div>`;
   }
-  // small square app-icon version of the thumbnail
-  function icon(g) {
-    if (g.thumb && g.thumb.img) return `<div class="ic"><img loading="lazy" alt="" src="${esc(g.thumb.img)}"></div>`;
-    const t = g.thumb || {};
-    return `<div class="ic" style="background:linear-gradient(135deg,${esc(t.c1 || "#3b2f8f")},${esc(t.c2 || "#0e7490")})">${esc(t.emoji || "🎮")}</div>`;
-  }
-  // honest sub-line: category (+ 3D) and the player's own best score — never invented ratings
+  const chips = (g) => (g.kids || is3d(g)) ? `<span class="chip">${g.kids ? '<i class="k">KIDS</i>' : ""}${is3d(g) ? '<i class="d">3D</i>' : ""}</span>` : "";
+  const heart = (g) => `<button class="fav" data-fav="${esc(g.id)}" aria-label="Favorite" aria-pressed="${isFav(g.id)}">${isFav(g.id) ? "❤️" : "🤍"}</button>`;
   function sub(g) {
     const best = scores()[g.id];
-    return `<div class="sub">${esc(catName(g.category))}${is3d(g) ? " · 3D" : ""}${best != null ? ` · <b>Best ${esc(best)}</b>` : ""}</div>`;
+    return `${esc(catName(g.category))}${best != null ? ` · <em>Best ${esc(best)}</em>` : ""}`;
   }
-  const heart = (g, side) => `<button class="fav" style="${side}" data-fav="${esc(g.id)}" aria-label="Favorite" aria-pressed="${isFav(g.id)}">${isFav(g.id) ? "❤️" : "🤍"}</button>`;
-  const PLAY = `<span class="play">⚡ Play</span>`;
-  // .card — used in every grid (one per game, so counts stay checkable)
-  function card(g, kind) {
-    if (kind === "big") {
-      return `<a class="card big" href="#/play/${esc(g.id)}" aria-label="Play ${esc(g.title)}">
-        ${thumb(g)}<span class="badge">⚡ INSTANT</span>${heart(g, "left:10px")}
-        <div class="row">${icon(g)}<div class="info"><div class="t">${esc(g.title)}</div>${sub(g)}</div>${PLAY}</div></a>`;
-    }
-    return `<a class="card tile" href="#/play/${esc(g.id)}" aria-label="Play ${esc(g.title)}">
-      ${thumb(g)}${heart(g, "right:8px")}
-      <div class="meta"><div class="t">${esc(g.title)}</div>${sub(g)}</div></a>`;
+  // .card = tile in a mosaic grid (one per game, so counts stay checkable)
+  function card(g, i, mosaic) {
+    const big = mosaic && i % 7 === 0, right = big && (i / 7) % 2 === 1;
+    return `<a class="card${big ? " big" : ""}${right ? " r" : ""}" href="#/play/${esc(g.id)}" aria-label="Play ${esc(g.title)}">${art(g)}${chips(g)}${heart(g)}
+      <div class="cap"><b>${esc(g.title)}</b><small>${sub(g)}</small></div>${big ? '<span class="playbtn">▶ Play</span>' : ""}</a>`;
   }
-  const grid = (list, kind) => `<div class="grid ${kind === "big" ? "list" : ""}">${list.map((g) => card(g, kind)).join("")}</div>`;
-  const poster = (g) => `<a class="poster" href="#/play/${esc(g.id)}" aria-label="Play ${esc(g.title)}">${thumb(g)}<span class="badge">⚡ INSTANT</span>
-    <div class="meta"><div class="t">${esc(g.title)}</div>${sub(g)}</div></a>`;
-  const pick = (g) => `<a class="pick" href="#/play/${esc(g.id)}" aria-label="Play ${esc(g.title)}">${thumb(g)}
-    <div class="meta"><div class="tt" style="min-width:0"><div class="t">${esc(g.title)}</div>${sub(g)}</div>${PLAY.replace('class="play"', 'class="play sm"')}</div></a>`;
-  const mini = (g) => `<a class="mini" href="#/play/${esc(g.id)}" aria-label="Play ${esc(g.title)}">${thumb(g)}<div class="t">${esc(g.title)}</div>${sub(g)}</a>`;
-  const sec = (title, link, subtitle) => `<div class="sec"><div><h2>${title}</h2>${subtitle ? `<small>${subtitle}</small>` : ""}</div>${link ? `<a href="${link}">See all</a>` : ""}</div>`;
+  const grid = (list) => `<div class="grid">${list.map((g, i) => card(g, i, true)).join("")}</div>`;
+  const rowcard = (g, sq) => `<a class="rowcard${sq ? " sq" : ""}" href="#/play/${esc(g.id)}" aria-label="Play ${esc(g.title)}">${art(g)}${chips(g)}
+    <div class="cap"><b>${esc(g.title)}</b><small>${sub(g)}</small></div></a>`;
+  const sec = (title, link, subtitle, icon) => `<div class="sec"><div><h2>${icon || ""}${title}</h2>${subtitle ? `<small>${subtitle}</small>` : ""}</div>${link ? `<a class="more" href="${link}">See all</a>` : ""}</div>`;
   const footer = () => `<footer class="site"><span>© ${new Date().getFullYear()} GamingHub</span>
     <a href="#/page/privacy">Privacy</a><a href="#/page/terms">Terms</a><a href="#/page/dmca">Copyright / DMCA</a><a href="#/page/credits">Game credits</a></footer>`;
+  const catChips = () => `<div class="chips">` + DB.categories.map((c, i) =>
+    `<a class="chipc" href="#/category/${esc(c.id)}"><i style="${grad(i)}">${esc(c.icon)}</i>${esc(c.name)}</a>`).join("") + `</div>`;
 
-  function setTab(name) {
-    document.querySelectorAll("#tabs a").forEach((a) => a.classList.toggle("on", a.dataset.tab === name));
+  // preview clips only play while on screen (saves battery + data), and never on Save-Data / reduced motion
+  let io = null;
+  const lowData = () => (navigator.connection && navigator.connection.saveData) || (window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches);
+  function wireAnim() {
+    if (io) io.disconnect();
+    if (lowData() || !("IntersectionObserver" in window)) return;
+    io = new IntersectionObserver((ents) => {
+      ents.forEach((e) => {
+        const v = e.target;
+        if (e.isIntersecting) {
+          if (!v.src) { v.src = v.dataset.src; v.addEventListener("error", () => v.remove(), { once: true }); }
+          const p = v.play(); if (p && p.then) p.then(() => v.classList.add("on")).catch(() => {});
+        } else { try { v.pause(); } catch (x) { /* ignore */ } }
+      });
+    }, { rootMargin: "120px" });
+    view.querySelectorAll("video[data-src]").forEach((v) => io.observe(v));
   }
+  document.addEventListener("visibilitychange", () => { if (document.hidden) document.querySelectorAll("video.on").forEach((v) => v.pause()); else wireAnim(); });
+
+  function setTab(name) { document.querySelectorAll("#nav .ni").forEach((a) => a.classList.toggle("on", a.dataset.tab === name)); }
   function setTitle(t) { document.title = t ? t + " — GamingHub" : "GamingHub — Free Games in Your Browser"; }
-  // header: centered title, back arrow on inner pages, logo on top-level pages
-  function setHead(title, back) {
-    $("#topTitle").textContent = title;
-    $("#topBack").hidden = !back; $("#logo").hidden = !!back;
-  }
   const dayShuffle = (arr) => { // stable for one day, so "picks" feel curated
     const seed = Math.floor(Date.now() / 864e5); const a = arr.slice();
     for (let i = a.length - 1; i > 0; i--) { const j = (seed * 31 + i * 17) % (i + 1); [a[i], a[j]] = [a[j], a[i]]; }
     return a;
   };
+  const mainGames = () => DB.games.filter((g) => !g.kids);
+  const hotList = () => { const m = mainGames(); return m.filter(is3d).concat(m.filter((g) => !is3d(g))); };
 
   // ───────── pages ─────────
   function pageHome() {
-    setTab("home"); setTitle(""); setHead("GAMES", false);
+    setTab(""); setTheme("home"); setTitle("");
     const rec = recent().map((id) => byId[id]).filter(Boolean).slice(0, 10);
-    const main = DB.games.filter((g) => !g.kids), kidsList = DB.games.filter((g) => g.kids);
-    const editors = main.filter(is3d).concat(main.filter((g) => !is3d(g))).slice(0, 8);
-    let h = sec("Explore Categories") + `<div class="cats">` + DB.categories.map((c, i) =>
-      `<a class="cat" href="#/category/${esc(c.id)}"><i style="${grad(i)}">${esc(c.icon)}</i><span>${esc(c.name)}</span></a>`).join("") + `</div>`;
-    if (kidsList.length) h += sec("🧸 Kids Zone", "#/kids", `${kidsList.length} fun games for little players`) + `<div class="hs">${dayShuffle(kidsList).slice(0, 10).map(poster).join("")}</div>`;
-    h += sec("Editor’s Choice", "", "Top games suggested for you") + `<div class="hs">${editors.map(poster).join("")}</div>`;
-    if (rec.length) h += sec("Continue Playing", "#/recent") + `<div class="hs">${rec.map(mini).join("")}</div>`;
+    const main = mainGames(), kidsList = DB.games.filter((g) => g.kids), hot = hotList();
+    let h = "";
+    if (rec.length) h += sec("Continue playing", "#/me", "", ICON.clock) + `<div class="hs">${rec.map((g) => rowcard(g)).join("")}</div>`;
+    else h += sec("Play now", "#/hot", "Tap a game — it starts instantly", ICON.play) + `<div class="hs">${dayShuffle(main).slice(0, 8).map((g) => rowcard(g)).join("")}</div>`;
+    h += catChips();
+    h += sec("Hot games", "#/hot", "What everyone is playing", ICON.hot) + grid(hot.slice(0, 8));
+    if (kidsList.length) h += `<div class="sec"></div><a class="kidsban" href="#/kids"><h3>🧸 Kids Zone</h3><p>${kidsList.length} colourful, ad-free games for little players</p><span class="go">Open Kids Zone →</span>
+      <div class="strip">${dayShuffle(kidsList).slice(0, 8).map((g) => rowcard(g, true)).join("")}</div></a>`;
+    h += sec("New games", "#/new", "Fresh in the arcade", ICON.spark) + `<div class="hs">${main.slice(0, 8).map((g) => rowcard(g)).join("")}</div>`;
     h += adSlot("home");
-    h += sec("Our Top Picks For You", "#/categories") + `<div class="hs">${dayShuffle(main).slice(0, 8).map(pick).join("")}</div>`;
-    h += sec(`All Games (${main.length})`) + grid(main);
-    h += `<div class="wrap"><div class="em">🎮✨🚀</div><h3>That’s a wrap!</h3><p>New games are added regularly. Keep playing!</p><button id="toTop">Back to Top ↑</button></div>`;
+    h += sec(`All games (${main.length})`, "", "", ICON.grid) + grid(main);
+    h += `<div class="wrap"><div class="em">🎮✨🚀</div><h3>That’s a wrap!</h3><p>New games are added regularly. Keep playing!</p><button id="toTop">Back to top ↑</button></div>`;
     view.innerHTML = h + footer();
     $("#toTop").onclick = () => window.scrollTo({ top: 0, behavior: "smooth" });
   }
+  function pageHot() {
+    setTab("hot"); setTheme("hot"); setTitle("Hot games");
+    view.innerHTML = sec("Hot games", "", "The most played right now", ICON.hot) + grid(hotList()) + adSlot("home") + footer();
+  }
+  function pageNew() {
+    setTab("new"); setTheme("new"); setTitle("New games");
+    view.innerHTML = sec("New games", "", "Newest first", ICON.spark) + grid(mainGames()) + footer();
+  }
   function pageCategories() {
-    setTab("categories"); setTitle("Categories"); setHead("CATEGORIES", false);
-    view.innerHTML = `<div class="catpage">` + DB.categories.map((c, i) => {
+    setTab("search"); setTheme("cats"); setTitle("Categories");
+    view.innerHTML = sec("Categories", "", "", ICON.grid) + `<div class="catgrid">` + DB.categories.map((c, i) => {
       const n = DB.games.filter((g) => g.category === c.id).length;
-      return `<a class="catrow" href="#/category/${esc(c.id)}"><i style="${grad(i)}">${esc(c.icon)}</i><span><b>${esc(c.name)}</b><small>${n} game${n === 1 ? "" : "s"}</small></span></a>`;
+      return `<a class="catbox" href="#/${c.id === "kids" ? "kids" : "category/" + esc(c.id)}"><i style="${grad(i)}">${esc(c.icon)}</i>${esc(c.name)}<small>${n} game${n === 1 ? "" : "s"}</small></a>`;
     }).join("") + `</div>` + footer();
+  }
+  function pageMe() {
+    setTab("me"); setTheme("me"); setTitle("My games");
+    const fv = favs().map((id) => byId[id]).filter(Boolean), rc = recent().map((id) => byId[id]).filter(Boolean).slice(0, 12);
+    view.innerHTML = sec("Favorites", "", "", ICON.heart) + (fv.length ? grid(fv) : `<div class="empty">Tap the heart on any game to save it here.</div>`) +
+      sec("Recently played", "", "", ICON.clock) + (rc.length ? grid(rc) : `<div class="empty">Games you play will show up here.</div>`) + footer();
   }
   // Kids Zone: the original illustrated front page, shown in a sandboxed frame; cards ask the app to open a game
   let kidsY = 0;
   function pageKids() {
-    setTab("categories"); setTitle("Kids Zone"); setHead("KIDS ZONE", true);
-    view.innerHTML = `<iframe id="kidsFrame" title="Kids Zone" sandbox="allow-scripts" style="display:block;border:0;width:calc(100% + 28px);margin:0 -14px;height:calc(100dvh - var(--top-h) - var(--safe-t) - var(--tabs-h) - var(--safe-b))"></iframe>`;
+    setTab("kids"); setTheme("kids"); setTitle("Kids Zone");
+    view.innerHTML = `<iframe id="kidsFrame" title="Kids Zone" sandbox="allow-scripts" style="display:block;border:0;width:calc(100% + 28px);margin:0 -14px;height:calc(100dvh - 84px - var(--safe-t))"></iframe>`;
     const f = $("#kidsFrame"); f.name = "kidsy:" + kidsY; f.src = "kids/index.html";
   }
   window.addEventListener("message", (ev) => {
@@ -172,28 +199,37 @@
   });
   function pageCategory(id) {
     if (id === "kids") { location.replace("#/kids"); return; }
-    setTab("categories");
     const c = DB.categories.find((x) => x.id === id);
     if (!c) return pageNotFound();
-    setTitle(c.name); setHead(c.name, true);
+    setTab("search"); setTheme(["a", "b", "c", "cats", "search"][Math.max(0, DB.categories.findIndex((x) => x.id === id)) % 5]); setTitle(c.name);
     const list = DB.games.filter((g) => g.category === id);
-    view.innerHTML = (list.length ? grid(list, "big") : `<div class="empty">No games here yet.</div>`) + (id === "kids" ? "" : adSlot("home")) + footer();
+    view.innerHTML = `<h1>${esc(c.icon)} ${esc(c.name)}</h1>` + catChips() + (list.length ? grid(list) : `<div class="empty">No games here yet.</div>`) + adSlot("home") + footer();
   }
-  function pageList(kind) {
-    const isFavs = kind === "favorites";
-    setTab(kind); setTitle(isFavs ? "Favorites" : "Recently played"); setHead(isFavs ? "FAVORITES" : "RECENT", false);
-    const ids = isFavs ? favs() : recent();
-    const list = ids.map((id) => byId[id]).filter(Boolean);
-    view.innerHTML = (list.length ? grid(list, "big") : `<div class="empty">${isFavs ? "Tap the heart on any game to save it here." : "Games you play will show up here."}</div>`) + footer();
+  function searchResults(q) {
+    const s = q.trim().toLowerCase();
+    if (!s) return sec("Popular games", "", "", ICON.hot) + grid(hotList().slice(0, 8));
+    const list = DB.games.filter((g) => (g.title + " " + g.desc + " " + catName(g.category) + " " + (g.tags || []).join(" ")).toLowerCase().includes(s));
+    return list.length ? sec(`${list.length} result${list.length === 1 ? "" : "s"}`) + grid(list) : `<div class="empty">No games found. Try another word.</div>`;
   }
   function pageSearch(q) {
-    setTab("home"); setTitle("Search"); setHead("Search", true);
-    const s = q.trim().toLowerCase();
-    const list = DB.games.filter((g) => (g.title + " " + g.desc + " " + catName(g.category) + " " + (g.tags || []).join(" ")).toLowerCase().includes(s));
-    view.innerHTML = `<h1>Results for “${esc(q)}”</h1>` + (list.length ? grid(list, "big") : `<div class="empty">No games found. Try another word.</div>`) + footer();
+    setTab("search"); setTheme("search"); setTitle("Search");
+    view.innerHTML = `<label class="sbox"><span class="sr">Search games</span>${'<svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg>'}
+      <input id="q" type="search" placeholder="What do you play?" autocomplete="off" enterkeyhint="search" value="${esc(q)}"></label>
+      ${sec("Categories")}<div class="catgrid">` + DB.categories.map((c, i) =>
+      `<a class="catbox" href="#/${c.id === "kids" ? "kids" : "category/" + esc(c.id)}"><i style="${grad(i)}">${esc(c.icon)}</i>${esc(c.name)}</a>`).join("") + `</div><div id="res">${searchResults(q)}</div>` + footer();
+    const inp = $("#q"); let t;
+    inp.addEventListener("input", () => {
+      clearTimeout(t);
+      t = setTimeout(() => {
+        const v = inp.value;
+        try { history.replaceState(null, "", v.trim() ? "#/search?q=" + encodeURIComponent(v.trim()) : "#/search"); } catch (e) { /* ignore */ }
+        $("#res").innerHTML = searchResults(v); wireAnim();
+      }, 150);
+    });
+    if (!q) setTimeout(() => { try { inp.focus({ preventScroll: true }); } catch (e) { /* ignore */ } }, 50);
   }
   function pageNotFound() {
-    setHead("GAMES", true);
+    setTab(""); setTheme("home");
     view.innerHTML = `<div class="empty">That page was not found. <a class="btn" href="#/">Go home</a></div>`;
   }
 
@@ -203,8 +239,7 @@
     dmca: { t: "Copyright / DMCA", src: "pages/dmca.html" }
   };
   async function pageStatic(name) {
-    setTab("");
-    setHead(name === "credits" ? "Game credits" : ((PAGES[name] || {}).t || "GAMES"), true);
+    setTab(""); setTheme("home");
     if (name === "credits") {
       setTitle("Game credits");
       view.innerHTML = `<div class="doc"><h1>Game credits</h1><p>Every game on GamingHub is either created by us or used under the license shown below.</p>` +
@@ -296,13 +331,14 @@
     else if (parts[0] === "categories") pageCategories();
     else if (parts[0] === "kids") pageKids();
     else if (parts[0] === "category") pageCategory(parts[1]);
-    else if (parts[0] === "favorites") pageList("favorites");
-    else if (parts[0] === "recent") pageList("recent");
+    else if (parts[0] === "hot") pageHot();
+    else if (parts[0] === "new") pageNew();
+    else if (parts[0] === "me" || parts[0] === "favorites" || parts[0] === "recent") pageMe();
     else if (parts[0] === "play") pagePlay(parts[1]);
     else if (parts[0] === "search") pageSearch(new URLSearchParams(qs || "").get("q") || "");
     else if (parts[0] === "page") await pageStatic(parts[1]);
     else pageNotFound();
-    fillAds();
+    fillAds(); wireAnim();
   }
 
   // tapping a game: ask for fullscreen right inside the tap (browsers only allow it from a user gesture)
@@ -318,22 +354,8 @@
     e.preventDefault(); e.stopPropagation();
     const on = toggleFav(b.dataset.fav);
     b.textContent = on ? "❤️" : "🤍"; b.setAttribute("aria-pressed", on);
-    if (/^#\/favorites/.test(location.hash)) route();
+    if (/^#\/(me|favorites)/.test(location.hash)) route();
   });
-
-  // search box
-  const q = $("#q"); let qTimer;
-  q.addEventListener("input", () => {
-    clearTimeout(qTimer);
-    qTimer = setTimeout(() => {
-      const v = q.value.trim();
-      if (v) location.hash = "#/search?q=" + encodeURIComponent(v);
-      else if (/^#\/search/.test(location.hash)) location.hash = "#/";
-    }, 200);
-  });
-
-  // header back arrow
-  $("#topBack").addEventListener("click", () => { if (history.length > 1) history.back(); else location.hash = "#/"; });
 
   // install button
   let deferred;
