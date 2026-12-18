@@ -33,10 +33,11 @@
 
   // ───────── data ─────────
   let DB = { categories: [], games: [] };
-  let byId = {};
+  let byId = {}, ART = {};
   async function load() {
-    const res = await fetch("data/games.json", { cache: "no-cache" });
+    const [res, ares] = await Promise.all([fetch("data/games.json", { cache: "no-cache" }), fetch("data/art.json").catch(() => null)]);
     DB = await res.json();
+    try { if (ares && ares.ok) ART = await ares.json(); } catch (e) { /* covers fall back to the still image */ }
     byId = Object.fromEntries(DB.games.map((g) => [g.id, g]));
   }
   const catName = (id) => (DB.categories.find((c) => c.id === id) || {}).name || id;
@@ -83,56 +84,43 @@
     play: '<svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>',
     grid: '<svg viewBox="0 0 24 24"><rect x="4" y="4" width="7" height="7" rx="2"/><rect x="13" y="4" width="7" height="7" rx="2"/><rect x="4" y="13" width="7" height="7" rx="2"/><rect x="13" y="13" width="7" height="7" rx="2"/></svg>',
     heart: '<svg viewBox="0 0 24 24"><path d="M12 20s-7.5-4.6-7.5-10A4.3 4.3 0 0 1 12 7.4 4.3 4.3 0 0 1 19.5 10c0 5.4-7.5 10-7.5 10z"/></svg>',
+    kids: '<svg viewBox="0 0 24 24"><rect x="3" y="8" width="18" height="10" rx="5"/><path d="M8 11v4M6 13h4M16 12v.01M18.5 14v.01"/></svg>',
     clock: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg>'
   };
   function setTheme(t) { document.body.dataset.theme = t; }
-  // art: still image + (lazy) short looping preview clip so players can see the gameplay before tapping
+  // art: illustrated, animated cover (inline SVG). Falls back to the still image / emoji.
   function art(g) {
+    const a = ART[g.id];
+    if (a) return `<div class="art">${a.s}</div>`;
     const t = g.thumb || {};
-    const still = t.img ? `<img loading="lazy" decoding="async" alt="" src="${esc(t.img)}">`
-      : `<div class="emo" style="background:linear-gradient(135deg,${esc(t.c1 || "#3b2f8f")},${esc(t.c2 || "#0e7490")})">${esc(t.emoji || "🎮")}</div>`;
-    const vid = t.anim ? `<video muted loop playsinline preload="none" disablepictureinpicture data-src="${esc(t.anim)}" tabindex="-1" aria-hidden="true"></video>` : "";
-    return `<div class="art">${still}${vid}</div>`;
+    return `<div class="art">${t.img ? `<img loading="lazy" decoding="async" alt="" src="${esc(t.img)}">`
+      : `<div class="emo" style="background:linear-gradient(135deg,${esc(t.c1 || "#3b2f8f")},${esc(t.c2 || "#0e7490")})">${esc(t.emoji || "🎮")}</div>`}</div>`;
   }
-  const chips = (g) => (g.kids || is3d(g)) ? `<span class="chip">${g.kids ? '<i class="k">KIDS</i>' : ""}${is3d(g) ? '<i class="d">3D</i>' : ""}</span>` : "";
+  const isWide = (g) => !!(ART[g.id] && ART[g.id].w === "wide");
   const heart = (g) => `<button class="fav" data-fav="${esc(g.id)}" aria-label="Favorite" aria-pressed="${isFav(g.id)}">${isFav(g.id) ? "❤️" : "🤍"}</button>`;
-  function sub(g) {
-    const best = scores()[g.id];
-    return `${esc(catName(g.category))}${best != null ? ` · <em>Best ${esc(best)}</em>` : ""}`;
-  }
-  // .card = tile in a mosaic grid (one per game, so counts stay checkable)
+  // .card = tile in a mosaic grid (one per game, so counts stay checkable). Sizes: 1x1, 2x2 (big), 2x1 (wide banners)
   function card(g, i, mosaic) {
-    const big = mosaic && i % 7 === 0, right = big && (i / 7) % 2 === 1;
-    return `<a class="card${big ? " big" : ""}${right ? " r" : ""}" href="#/play/${esc(g.id)}" aria-label="Play ${esc(g.title)}">${art(g)}${chips(g)}${heart(g)}
-      <div class="cap"><b>${esc(g.title)}</b><small>${sub(g)}</small></div>${big ? '<span class="playbtn">▶ Play</span>' : ""}</a>`;
+    const wide = isWide(g), big = !wide && mosaic && i % 6 === 0, right = big && (i / 6) % 2 === 1;
+    return `<a class="card${big ? " big" : ""}${wide ? " wide" : ""}${right ? " r" : ""}" href="#/play/${esc(g.id)}" aria-label="Play ${esc(g.title)}">${art(g)}${heart(g)}
+      <div class="cap"><b>${esc(g.title)}</b>${big ? `<small>${esc(catName(g.category))}</small>` : ""}</div>${big ? '<span class="playbtn">▶</span>' : ""}</a>`;
   }
-  const grid = (list) => `<div class="grid">${list.map((g, i) => card(g, i, true)).join("")}</div>`;
-  const rowcard = (g, sq) => `<a class="rowcard${sq ? " sq" : ""}" href="#/play/${esc(g.id)}" aria-label="Play ${esc(g.title)}">${art(g)}${chips(g)}
-    <div class="cap"><b>${esc(g.title)}</b><small>${sub(g)}</small></div></a>`;
+  const grid = (list, cls) => `<div class="grid ${cls || ""}">${list.map((g, i) => card(g, i, true)).join("")}</div>`;
+  const rowcard = (g) => `<a class="rowcard${isWide(g) ? " wide" : ""}" href="#/play/${esc(g.id)}" aria-label="Play ${esc(g.title)}">${art(g)}
+    <div class="cap"><b>${esc(g.title)}</b></div></a>`;
   const sec = (title, link, subtitle, icon) => `<div class="sec"><div><h2>${icon || ""}${title}</h2>${subtitle ? `<small>${subtitle}</small>` : ""}</div>${link ? `<a class="more" href="${link}">See all</a>` : ""}</div>`;
   const footer = () => `<footer class="site"><span>© ${new Date().getFullYear()} GamingHub</span>
     <a href="#/page/privacy">Privacy</a><a href="#/page/terms">Terms</a><a href="#/page/dmca">Copyright / DMCA</a><a href="#/page/credits">Game credits</a></footer>`;
   const catChips = () => `<div class="chips">` + DB.categories.map((c, i) =>
     `<a class="chipc" href="#/category/${esc(c.id)}"><i style="${grad(i)}">${esc(c.icon)}</i>${esc(c.name)}</a>`).join("") + `</div>`;
 
-  // preview clips only play while on screen (saves battery + data), and never on Save-Data / reduced motion
+  // covers only animate while on screen (battery); the browser also freezes them when the tab is hidden
   let io = null;
-  const lowData = () => (navigator.connection && navigator.connection.saveData) || (window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches);
   function wireAnim() {
     if (io) io.disconnect();
-    if (lowData() || !("IntersectionObserver" in window)) return;
-    io = new IntersectionObserver((ents) => {
-      ents.forEach((e) => {
-        const v = e.target;
-        if (e.isIntersecting) {
-          if (!v.src) { v.src = v.dataset.src; v.addEventListener("error", () => v.remove(), { once: true }); }
-          const p = v.play(); if (p && p.then) p.then(() => v.classList.add("on")).catch(() => {});
-        } else { try { v.pause(); } catch (x) { /* ignore */ } }
-      });
-    }, { rootMargin: "120px" });
-    view.querySelectorAll("video[data-src]").forEach((v) => io.observe(v));
+    if (!("IntersectionObserver" in window)) return;
+    io = new IntersectionObserver((ents) => ents.forEach((e) => e.target.classList.toggle("off", !e.isIntersecting)), { rootMargin: "80px" });
+    view.querySelectorAll(".card,.rowcard").forEach((c) => io.observe(c));
   }
-  document.addEventListener("visibilitychange", () => { if (document.hidden) document.querySelectorAll("video.on").forEach((v) => v.pause()); else wireAnim(); });
 
   function setTab(name) { document.querySelectorAll("#nav .ni").forEach((a) => a.classList.toggle("on", a.dataset.tab === name)); }
   function setTitle(t) { document.title = t ? t + " — GamingHub" : "GamingHub — Free Games in Your Browser"; }
@@ -150,13 +138,12 @@
     const rec = recent().map((id) => byId[id]).filter(Boolean).slice(0, 10);
     const main = mainGames(), kidsList = DB.games.filter((g) => g.kids), hot = hotList();
     let h = "";
-    if (rec.length) h += sec("Continue playing", "#/me", "", ICON.clock) + `<div class="hs">${rec.map((g) => rowcard(g)).join("")}</div>`;
-    else h += sec("Play now", "#/hot", "Tap a game — it starts instantly", ICON.play) + `<div class="hs">${dayShuffle(main).slice(0, 8).map((g) => rowcard(g)).join("")}</div>`;
+    if (rec.length) h += sec("Continue playing", "#/me", "", ICON.clock) + `<div class="hs">${rec.map(rowcard).join("")}</div>`;
+    else h += sec("Play now", "#/hot", "Tap a game — it starts instantly", ICON.play) + `<div class="hs">${dayShuffle(main).slice(0, 8).map(rowcard).join("")}</div>`;
     h += catChips();
     h += sec("Hot games", "#/hot", "What everyone is playing", ICON.hot) + grid(hot.slice(0, 8));
-    if (kidsList.length) h += `<div class="sec"></div><a class="kidsban" href="#/kids"><h3>🧸 Kids Zone</h3><p>${kidsList.length} colourful, ad-free games for little players</p><span class="go">Open Kids Zone →</span>
-      <div class="strip">${dayShuffle(kidsList).slice(0, 8).map((g) => rowcard(g, true)).join("")}</div></a>`;
-    h += sec("New games", "#/new", "Fresh in the arcade", ICON.spark) + `<div class="hs">${main.slice(0, 8).map((g) => rowcard(g)).join("")}</div>`;
+    if (kidsList.length) h += sec("Kids Zone", "#/kids", `${kidsList.length} ad-free games for little players`, ICON.kids) + `<div class="hs">${dayShuffle(kidsList).slice(0, 10).map(rowcard).join("")}</div>`;
+    h += sec("New games", "#/new", "Fresh in the arcade", ICON.spark) + `<div class="hs">${main.slice(0, 8).map(rowcard).join("")}</div>`;
     h += adSlot("home");
     h += sec(`All games (${main.length})`, "", "", ICON.grid) + grid(main);
     h += `<div class="wrap"><div class="em">🎮✨🚀</div><h3>That’s a wrap!</h3><p>New games are added regularly. Keep playing!</p><button id="toTop">Back to top ↑</button></div>`;
@@ -184,19 +171,11 @@
     view.innerHTML = sec("Favorites", "", "", ICON.heart) + (fv.length ? grid(fv) : `<div class="empty">Tap the heart on any game to save it here.</div>`) +
       sec("Recently played", "", "", ICON.clock) + (rc.length ? grid(rc) : `<div class="empty">Games you play will show up here.</div>`) + footer();
   }
-  // Kids Zone: the original illustrated front page, shown in a sandboxed frame; cards ask the app to open a game
-  let kidsY = 0;
   function pageKids() {
     setTab("kids"); setTheme("kids"); setTitle("Kids Zone");
-    view.innerHTML = `<iframe id="kidsFrame" title="Kids Zone" sandbox="allow-scripts" style="display:block;border:0;width:calc(100% + 28px);margin:0 -14px;height:calc(100dvh - 84px - var(--safe-t))"></iframe>`;
-    const f = $("#kidsFrame"); f.name = "kidsy:" + kidsY; f.src = "kids/index.html";
+    const list = DB.games.filter((g) => g.kids);
+    view.innerHTML = sec("Kids Zone", "", `${list.length} games · ad-free · safe to play`, ICON.kids) + grid(list, "kidsgrid") + footer();
   }
-  window.addEventListener("message", (ev) => {
-    const f = document.getElementById("kidsFrame");
-    if (!f || ev.source !== f.contentWindow || !ev.data || typeof ev.data !== "object") return;
-    if (ev.data.type === "kids-scroll") kidsY = +ev.data.y || 0;
-    if (ev.data.type === "gh-open" && /^kids-[a-z0-9-]+$/.test(ev.data.id || "") && byId[ev.data.id]) { kidsY = +ev.data.y || kidsY; goFull(byId[ev.data.id]); location.hash = "#/play/" + ev.data.id; }
-  });
   function pageCategory(id) {
     if (id === "kids") { location.replace("#/kids"); return; }
     const c = DB.categories.find((x) => x.id === id);

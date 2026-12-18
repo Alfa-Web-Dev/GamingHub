@@ -1,0 +1,74 @@
+@media (prefers-reduced-motion: reduce){*, ::before, ::after { animation: auto ease 0s 1 normal none running none !important; transition: none !important; }}
+@keyframes cloud-float { 
+  0%, 100% { transform: translateX(0px); }
+  50% { transform: translateX(14px); }
+}
+@keyframes plat-bob { 
+  0%, 100% { transform: translateY(0px); }
+  50% { transform: translateY(-6px); }
+}
+@keyframes star-pulse { 
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50% { opacity: 0.3; transform: scale(0.65); }
+}
+@keyframes pony-hover { 
+  0%, 100% { transform: translateY(0px); }
+  50% { transform: translateY(-9px); }
+}
+@keyframes kart-rock { 
+  0%, 100% { transform: translateX(0px) rotate(0deg); }
+  50% { transform: translateX(7px) rotate(-1.5deg); }
+}
+@keyframes wheel-spin { 
+  0% { transform: rotate(0deg); }
+  100% { transform: rotate(360deg); }
+}
+@keyframes gnome-peek { 
+  0%, 35%, 100% { transform: translateY(0px); }
+  55%, 85% { transform: translateY(-14px); }
+}
+@keyframes ball-bounce { 
+  0% { transform: translate(0px, 0px); }
+  25% { transform: translate(60px, -55px); }
+  50% { transform: translate(120px, 0px); }
+  75% { transform: translate(60px, -40px); }
+  100% { transform: translate(0px, 0px); }
+}
+@keyframes chime-glow { 
+  0%, 100% { filter: brightness(1); }
+  50% { filter: brightness(1.9) drop-shadow(currentcolor 0px 0px 8px); }
+}
+@keyframes serpent-slither { 
+  0%, 100% { transform: translateX(0px); }
+  50% { transform: translateX(6px); }
+}
+@keyframes gem-pulse { 
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.12); }
+}
+@keyframes fall-drop { 
+  0% { transform: translateY(-48px); opacity: 0; }
+  12% { opacity: 1; }
+  85% { opacity: 1; }
+  100% { transform: translateY(60px); opacity: 0; }
+}
+@keyframes beam-up { 
+  0% { transform: translateY(0px); opacity: 1; }
+  80% { opacity: 1; }
+  100% { transform: translateY(-72px); opacity: 0; }
+}@keyframes gh-bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-9px)}}
+@keyframes gh-sway{0%,100%{transform:rotate(-6deg)}50%{transform:rotate(6deg)}}
+@keyframes gh-spin{to{transform:rotate(360deg)}}
+@keyframes gh-drift{0%,100%{transform:translateX(-18px)}50%{transform:translateX(18px)}}
+@keyframes gh-pulse{0%,100%{transform:scale(1);opacity:.85}50%{transform:scale(1.1);opacity:1}}
+@keyframes gh-flick{0%,100%{transform:scale(1,1)}25%{transform:scale(.9,1.1)}50%{transform:scale(1.07,.93)}75%{transform:scale(.95,1.06)}}
+@keyframes gh-twinkle{0%,100%{opacity:.2}50%{opacity:1}}
+@keyframes gh-dash{to{stroke-dashoffset:-48}}
+@keyframes gh-fall{0%{transform:translateY(-80px)}100%{transform:translateY(480px)}}
+@keyframes gh-ripple{0%{transform:scale(.4);opacity:.9}100%{transform:scale(1.9);opacity:0}}
+@keyframes gh-slide{0%,100%{transform:translateX(-70px)}50%{transform:translateX(70px)}}
+@keyframes gh-flip{0%,40%{transform:scaleX(1)}50%{transform:scaleX(0)}60%,100%{transform:scaleX(1)}}
+@keyframes gh-arc{0%,100%{transform:translateY(0)}50%{transform:translateY(-120px)}}
+@keyframes gh-draw{0%{stroke-dashoffset:80}40%,100%{stroke-dashoffset:0}}
+@keyframes gh-zoomin{0%{transform:scale(.3);opacity:0}30%{opacity:1}100%{transform:scale(2.4);opacity:0}}
+@keyframes gh-roll{0%,100%{transform:translate(0,0)}50%{transform:translate(230px,0)}}

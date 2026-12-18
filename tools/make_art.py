@@ -1,0 +1,319 @@
+#!/usr/bin/env python3
+"""Draws the illustrated, animated cover art for GamingHub's own games (square, 400x400) and
+merges it with the Kids Zone banners into data/art.json.  Usage: python3 tools/make_art.py"""
+import json, re
+from pathlib import Path
+ROOT = Path(__file__).resolve().parent.parent
+
+def A(n, d, ease="ease-in-out", extra="", delay=0):
+    return f'style="animation:{n} {d}s {ease} {delay}s infinite;transform-box:fill-box;transform-origin:center{extra}"'
+
+def svg(body, defs=""):
+    return f'<svg viewBox="0 0 400 400" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><defs>{defs}</defs>{body}</svg>'
+
+def lg(i, stops, x2=0, y2=1):
+    s = "".join(f'<stop offset="{o}" stop-color="{c}"/>' for o, c in stops)
+    return f'<linearGradient id="{i}" x1="0" y1="0" x2="{x2}" y2="{y2}">{s}</linearGradient>'
+
+def stars(seed, n=18, y1=0, y2=200, c="#fff"):
+    import random; r = random.Random(seed); o = ""
+    for i in range(n):
+        o += f'<circle cx="{r.randint(8,392)}" cy="{r.randint(y1,y2)}" r="{r.choice([1.2,1.6,2.2])}" fill="{c}" {A("gh-twinkle",r.choice([2,2.6,3.2]),delay=round(r.random()*2,1))}/>'
+    return o
+
+def cloud(x, y, s=1, c="#fff", op=.95, d=9, delay=0):
+    return f'<g {A("gh-drift",d,delay=delay)} opacity="{op}"><g transform="translate({x} {y}) scale({s})" fill="{c}"><ellipse cx="0" cy="0" rx="34" ry="14"/><ellipse cx="-18" cy="-8" rx="18" ry="14"/><ellipse cx="12" cy="-12" rx="22" ry="16"/></g></g>'
+
+ART = {}
+
+# ───────────── Relic Run ─────────────
+def relic():
+    d = lg("a", [(0, "#ffe29a"), (.55, "#ff9f5a"), (1, "#e8564b")])
+    b = f'<rect width="400" height="400" fill="url(#a)"/>'
+    b += f'<circle cx="200" cy="150" r="78" fill="#fff3c4" opacity=".55" {A("gh-pulse",4)}/><circle cx="200" cy="150" r="52" fill="#fff8dc"/>'
+    b += '<path d="M0 230 L70 170 L130 215 L200 150 L270 210 L335 165 L400 225 V400 H0Z" fill="#4a2f55" opacity=".55"/>'
+    b += '<path d="M0 250 Q80 205 160 240 T400 235 V400 H0Z" fill="#2f5d3a"/>'
+    # temple
+    b += '<g><rect x="140" y="170" width="120" height="14" fill="#8a6a4a"/><rect x="128" y="184" width="144" height="16" fill="#9b7a56"/><rect x="116" y="200" width="168" height="18" fill="#ad8a62"/><rect x="104" y="218" width="192" height="20" fill="#bf9a6e"/>'
+    b += '<rect x="170" y="140" width="60" height="30" fill="#7a5a3e"/><rect x="186" y="150" width="28" height="20" fill="#2b1b2e"/></g>'
+    # path
+    b += '<path d="M170 238 L230 238 L330 400 H70Z" fill="#d9b98c"/><path d="M185 238 L215 238 L240 400 H160Z" fill="#c9a574" opacity=".6"/>'
+    for y, w in ((265, 70), (300, 108), (345, 160)): b += f'<path d="M{200-w} {y} H{200+w}" stroke="#a98458" stroke-width="3" opacity=".7"/>'
+    # trees
+    for x, y, s in ((50, 290, 1.2), (345, 300, 1.3), (95, 255, .8), (310, 262, .8)):
+        b += f'<g transform="translate({x} {y}) scale({s})"><rect x="-5" y="0" width="10" height="34" fill="#5b3a21"/><path d="M0 -50 L30 4 H-30Z" fill="#2f8a4a"/><path d="M0 -76 L24 -24 H-24Z" fill="#3aa85a"/></g>'
+    # relic
+    b += f'<g {A("gh-bob",2.6)}><circle cx="200" cy="278" r="44" fill="#ffd34d" opacity=".35" {A("gh-pulse",2)}/>'
+    b += '<path d="M200 244 L220 262 L214 296 H186 L180 262Z" fill="#ffc21a" stroke="#b9840a" stroke-width="3"/><circle cx="200" cy="268" r="8" fill="#e8564b"/><path d="M190 252 L200 246 L210 252" fill="none" stroke="#fff3b0" stroke-width="3"/></g>'
+    # runner
+    b += f'<g {A("gh-bob",.6)}><circle cx="200" cy="340" r="14" fill="#f2b987"/><path d="M186 334 Q200 318 214 334Z" fill="#7a4a24"/><rect x="188" y="352" width="24" height="30" rx="9" fill="#2d6cdf"/><path d="M192 380 L184 398 M208 380 L218 394" stroke="#233a6b" stroke-width="8" stroke-linecap="round"/><path d="M190 360 L174 346 M210 360 L228 350" stroke="#f2b987" stroke-width="6" stroke-linecap="round"/></g>'
+    for x, y in ((150, 300), (252, 320), (232, 290)): b += f'<circle cx="{x}" cy="{y}" r="7" fill="#ffd34d" stroke="#d9a000" stroke-width="2" {A("gh-bob",1.4,delay=x/300)}/>'
+    return svg(b, d)
+
+# ───────────── Metro Sprint ─────────────
+def metro():
+    d = lg("a", [(0, "#3b2a8c"), (.6, "#c2488f"), (1, "#ff9a62")])
+    b = '<rect width="400" height="400" fill="url(#a)"/>'
+    b += '<circle cx="300" cy="110" r="46" fill="#ffe3b0" opacity=".9"/>'
+    for x, w, h in ((0, 46, 150), (44, 36, 110), (80, 56, 180), (140, 40, 130), (250, 50, 160), (300, 44, 120), (344, 60, 190)):
+        b += f'<rect x="{x}" y="{250-h}" width="{w}" height="{h+60}" fill="#2a1f5e" opacity=".85"/>'
+        for yy in range(250-h+10, 240, 22):
+            for xx in range(x+7, x+w-8, 14): b += f'<rect x="{xx}" y="{yy}" width="6" height="8" fill="#ffd98a" opacity=".6"/>'
+    b += '<path d="M200 220 L360 400 H40Z" fill="#40375f"/><path d="M200 220 L290 400 H110Z" fill="#4a4170"/>'
+    b += '<path d="M200 220 L90 400 M200 220 L310 400" stroke="#cfd3ee" stroke-width="3"/><path d="M200 220 L200 400" stroke="#cfd3ee" stroke-width="3" stroke-dasharray="14 14" ' + A("gh-dash", .5, "linear").replace('style="', 'style="') + '/>'
+    for k in (-1, 0, 1): b += f'<path d="M200 220 L{200+k*80} 400" stroke="#ffd98a" stroke-width="3" stroke-dasharray="10 18" opacity=".9" {A("gh-dash",.45,"linear")}/>'
+    # train
+    b += f'<g {A("gh-pulse",1.6)}><rect x="172" y="170" width="56" height="52" rx="10" fill="#e0e6ff"/><rect x="180" y="178" width="40" height="18" rx="4" fill="#27325e"/><circle cx="184" cy="210" r="5" fill="#fff6b8"/><circle cx="216" cy="210" r="5" fill="#fff6b8"/><path d="M168 212 L130 250 M232 212 L270 250" stroke="#fff6b8" stroke-width="10" opacity=".25" stroke-linecap="round"/></g>'
+    # runner
+    b += f'<g {A("gh-bob",.55)}><rect x="176" y="318" width="48" height="52" rx="16" fill="#ff5a3c"/><circle cx="200" cy="296" r="24" fill="#f2c394"/><path d="M174 292 Q200 262 226 292Z" fill="#2d6cdf"/><path d="M220 292 H246" stroke="#2d6cdf" stroke-width="8" stroke-linecap="round"/><circle cx="191" cy="298" r="3" fill="#2a1f1a"/><circle cx="209" cy="298" r="3" fill="#2a1f1a"/><path d="M193 307 Q200 312 207 307" stroke="#2a1f1a" stroke-width="2.4" fill="none"/><path d="M188 372 L178 396 M212 372 L226 392" stroke="#243a7a" stroke-width="12" stroke-linecap="round"/></g>'
+    return svg(b, d)
+
+# ───────────── Drop Zone ─────────────
+def dropzone():
+    d = lg("a", [(0, "#4cb4ff"), (.62, "#b5e6ff"), (1, "#e9f8ff")]) + lg("s", [(0, "#2aa6c8"), (1, "#0b6e9c")])
+    b = '<rect width="400" height="400" fill="url(#a)"/>'
+    b += cloud(70, 70, 1.4) + cloud(320, 120, 1.1, d=11, delay=1) + cloud(150, 190, .9, d=8, delay=2)
+    b += f'<g {A("gh-drift",14)}><g transform="translate(300 46)"><path d="M0 8 H54 L66 0 L54 -8 H8Z" fill="#6b7a8f"/><path d="M20 8 L8 26 H34 L40 8Z" fill="#4e5b70"/><rect x="4" y="-4" width="6" height="6" fill="#bfe3ff"/></g></g>'
+    b += '<rect y="300" width="400" height="100" fill="url(#s)"/><path d="M0 330 Q40 322 80 330 T160 330 T240 330 T320 330 T400 330" stroke="#fff" stroke-opacity=".35" stroke-width="3" fill="none"/>'
+    b += '<path d="M60 320 Q110 262 190 266 Q270 258 330 312 Q310 340 200 342 Q90 344 60 320Z" fill="#f3d98c"/><path d="M92 316 Q130 280 195 284 Q256 280 296 312 Q250 330 190 330 Q130 330 92 316Z" fill="#4fae4f"/>'
+    for x, y in ((150, 300), (230, 296), (262, 308)): b += f'<g transform="translate({x} {y})"><rect x="-3" y="0" width="6" height="14" fill="#6b4423"/><circle cx="0" cy="-4" r="13" fill="#2e8f3c"/></g>'
+    b += '<rect x="196" y="298" width="22" height="16" fill="#9b6b3c"/><path d="M192 298 L207 286 L222 298Z" fill="#c0392b"/>'
+    # parachute
+    b += f'<g {A("gh-sway",3,extra=";transform-origin:200px 120px")}><g {A("gh-bob",2.4)}><path d="M110 190 Q110 70 200 70 Q290 70 290 190 Q245 165 200 190 Q155 165 110 190Z" fill="#e8483c"/><path d="M200 70 Q168 120 160 176 M200 70 Q232 120 240 176" stroke="#fff" stroke-width="12" fill="none" opacity=".9"/><path d="M110 190 L196 262 M290 190 L204 262 M160 176 L198 262 M240 176 L202 262" stroke="#4d3a2a" stroke-width="2"/>'
+    b += '<circle cx="200" cy="256" r="12" fill="#f2c394"/><path d="M188 252 Q200 238 212 252Z" fill="#3a5a2a"/><rect x="188" y="266" width="24" height="30" rx="8" fill="#3d7a3a"/><rect x="180" y="274" width="12" height="22" rx="5" fill="#2a2a2a"/><path d="M192 292 L190 316 M208 292 L212 316" stroke="#2f4a28" stroke-width="9" stroke-linecap="round"/></g></g>'
+    return svg(b, d)
+
+# ───────────── Voxel Valley ─────────────
+def cube(x, y, s, top, left, right):
+    h = s / 2
+    return f'<g transform="translate({x} {y})"><path d="M0 {-h} L{s} 0 L0 {h} L{-s} 0Z" fill="{top}"/><path d="M{-s} 0 L0 {h} V{h+s} L{-s} {s}Z" fill="{left}"/><path d="M{s} 0 L0 {h} V{h+s} L{s} {s}Z" fill="{right}"/></g>'
+def voxel():
+    d = lg("a", [(0, "#58b8ff"), (1, "#c9ecff")])
+    b = '<rect width="400" height="400" fill="url(#a)"/>'
+    b += f'<rect x="296" y="36" width="52" height="52" fill="#ffe36a" {A("gh-spin",30,"linear")}/><rect x="306" y="46" width="32" height="32" fill="#fff3a0"/>'
+    for x, y, c in ((60, 70, 1), (210, 40, 1.2), (150, 130, .8)):
+        b += f'<g {A("gh-drift",10+c*3,delay=c)}><g fill="#fff"><rect x="{x}" y="{y}" width="{70*c}" height="{18*c}"/><rect x="{x+14*c}" y="{y-14*c}" width="{40*c}" height="{16*c}"/></g></g>'
+    G, GL, GR = "#6cc24a", "#8a5a33", "#6e4526"
+    base = 74; 
+    for r in range(4):
+        for c in range(4):
+            x = 200 + (c - r) * 44; y = 230 + (c + r) * 22
+            b += cube(x, y, 44, "#79d156" if (r + c) % 2 == 0 else "#6cc24a", GL, GR)
+    # tall stack + tree
+    for k in range(3): b += cube(200, 214 - k * 44 + 66, 44, "#79d156", GL, GR) if k == 2 else ""
+    b += cube(200 + 44 * 0, 164, 44, "#79d156", GL, GR)
+    b += '<g transform="translate(244 170)"><rect x="-8" y="-46" width="16" height="60" fill="#7a4a24"/><rect x="-8" y="-46" width="8" height="60" fill="#8f5a2c"/>'
+    b += '<path d="M-34 -48 L0 -66 L34 -48 V-14 L0 4 L-34 -14Z" fill="#2e9a3c"/><path d="M-34 -48 L0 -66 L34 -48 L0 -30Z" fill="#46bd54"/><path d="M-34 -48 L0 -30 V4 L-34 -14Z" fill="#26822f"/></g>'
+    b += f'<g {A("gh-bob",2)}><path d="M120 150 L134 142 L148 150 L134 158Z" fill="#7de4ff"/><path d="M120 150 L134 158 V176 L120 168Z" fill="#35b6d9"/><path d="M148 150 L134 158 V176 L148 168Z" fill="#1f8fb0"/></g>'
+    return svg(b, d)
+
+# ───────────── Last Outpost ─────────────
+def outpost():
+    d = lg("a", [(0, "#0a0f2c"), (.7, "#241a4a"), (1, "#4a2a5a")]) + '<radialGradient id="f"><stop offset="0" stop-color="#ffb347" stop-opacity=".85"/><stop offset="1" stop-color="#ff7a1a" stop-opacity="0"/></radialGradient>'
+    b = '<rect width="400" height="400" fill="url(#a)"/>' + stars(3, 26, 0, 190)
+    b += '<circle cx="86" cy="86" r="40" fill="#f6f0c8"/><circle cx="72" cy="78" r="8" fill="#e4dba3"/><circle cx="98" cy="102" r="6" fill="#e4dba3"/><circle cx="86" cy="86" r="62" fill="#f6f0c8" opacity=".12"/>'
+    b += '<path d="M0 250 Q90 200 180 240 T400 225 V400 H0Z" fill="#14122c"/><path d="M0 290 Q120 256 240 284 T400 276 V400 H0Z" fill="#0d0b20"/>'
+    for x, y, s in ((300, 232, 1.2), (350, 246, .9), (250, 244, .8)): b += f'<g transform="translate({x} {y}) scale({s})"><rect x="-4" y="0" width="8" height="26" fill="#1b1230"/><path d="M0 -40 L24 6 H-24Z" fill="#102a2a"/></g>'
+    # zombies
+    for x, d_, y in ((300, 0, 300), (360, .5, 320), (110, .9, 310)):
+        b += f'<g {A("gh-sway",1.4,delay=d_)}><g transform="translate({x} {y})"><rect x="-13" y="-6" width="26" height="40" rx="8" fill="#47506e"/><circle cx="0" cy="-20" r="15" fill="#7fb36a"/><circle cx="-5" cy="-22" r="2.6" fill="#e8402c"/><circle cx="6" cy="-22" r="2.6" fill="#e8402c"/><path d="M-13 4 L-34 -4 M13 4 L34 -2" stroke="#7fb36a" stroke-width="8" stroke-linecap="round"/></g></g>'
+    # fire
+    b += '<circle cx="200" cy="322" r="96" fill="url(#f)"/>'
+    b += '<path d="M168 350 L232 338 M168 338 L232 350" stroke="#6b4423" stroke-width="10" stroke-linecap="round"/>'
+    b += f'<g {A("gh-flick",.7,extra=";transform-origin:200px 346px")}><path d="M200 262 Q238 300 224 336 Q200 352 176 336 Q162 300 200 262Z" fill="#ff7a1a"/><path d="M200 292 Q222 316 212 338 Q200 346 188 338 Q178 316 200 292Z" fill="#ffd34d"/></g>'
+    # barricade
+    b += '<g fill="#5b3a21"><rect x="0" y="352" width="400" height="12"/><rect x="20" y="332" width="10" height="40"/><rect x="90" y="332" width="10" height="40"/><rect x="300" y="332" width="10" height="40"/><rect x="370" y="332" width="10" height="40"/></g>'
+    return svg(b, d)
+
+# ───────────── Neon Snake ─────────────
+def snake():
+    d = lg("a", [(0, "#1a0b4a"), (1, "#0a1a3e")])
+    b = '<rect width="400" height="400" fill="url(#a)"/>'
+    for i in range(0, 401, 40): b += f'<path d="M{i} 0 V400 M0 {i} H400" stroke="#3a2a9a" stroke-width="1.5" opacity=".6"/>'
+    pts = [(60, 300), (160, 300), (160, 200), (280, 200), (280, 100), (340, 100)]
+    path = "M" + " L".join(f"{x} {y}" for x, y in pts)
+    b += f'<path d="{path}" fill="none" stroke="#00e5ff" stroke-width="30" stroke-linecap="round" stroke-linejoin="round" opacity=".25" {A("gh-pulse",1.6)}/>'
+    b += f'<path d="{path}" fill="none" stroke="#00e5ff" stroke-width="22" stroke-linecap="round" stroke-linejoin="round"/><path d="{path}" fill="none" stroke="#a6f6ff" stroke-width="8" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="2 24" {A("gh-dash",.8,"linear")}/>'
+    b += '<circle cx="340" cy="100" r="16" fill="#0a1a3e"/><circle cx="346" cy="94" r="5" fill="#fff"/><circle cx="346" cy="108" r="5" fill="#fff"/><circle cx="348" cy="94" r="2" fill="#111"/><circle cx="348" cy="108" r="2" fill="#111"/>'
+    b += f'<g {A("gh-pulse",1)}><circle cx="60" cy="100" r="30" fill="#ff2e93" opacity=".3"/><circle cx="60" cy="100" r="16" fill="#ff2e93"/><path d="M60 84 Q66 72 78 72" stroke="#3ddc84" stroke-width="5" fill="none" stroke-linecap="round"/><circle cx="55" cy="95" r="4" fill="#fff" opacity=".7"/></g>'
+    return svg(b, d)
+
+# ───────────── Brick Smash ─────────────
+def bricks():
+    d = lg("a", [(0, "#16184e"), (1, "#2a1060")])
+    b = '<rect width="400" height="400" fill="url(#a)"/>' + stars(5, 14, 200, 380)
+    cols = ["#ff4d6d", "#ff9f1c", "#ffd23f", "#3ddc84", "#22b8ff", "#8b5cf6"]
+    for r in range(6):
+        for c in range(6):
+            if (r, c) in ((1, 2), (2, 2), (3, 4), (0, 5)): continue
+            b += f'<rect x="{18+c*60}" y="{26+r*32}" width="54" height="26" rx="6" fill="{cols[r]}"/><rect x="{18+c*60}" y="{26+r*32}" width="54" height="9" rx="4" fill="#fff" opacity=".25"/>'
+    b += f'<g {A("gh-slide",3.2)}><rect x="150" y="354" width="100" height="18" rx="9" fill="#e8ecff"/><rect x="150" y="354" width="100" height="7" rx="4" fill="#fff"/></g>'
+    b += f'<g {A("gh-drift",1.6,"linear")}><g {A("gh-arc",.8,"ease-out",extra=";animation-direction:alternate")}><circle cx="200" cy="320" r="26" fill="#fff" opacity=".2"/><circle cx="200" cy="320" r="12" fill="#fff"/></g></g>'
+    return svg(b, d)
+
+# ───────────── Space Dodger ─────────────
+def space():
+    d = lg("a", [(0, "#0b1033"), (.6, "#2a1b6e"), (1, "#5a2a8a")])
+    b = '<rect width="400" height="400" fill="url(#a)"/>' + stars(8, 34, 0, 400)
+    b += '<circle cx="330" cy="90" r="46" fill="#ff8f5a"/><circle cx="318" cy="80" r="12" fill="#e8703c"/><circle cx="345" cy="104" r="8" fill="#e8703c"/><ellipse cx="330" cy="92" rx="74" ry="14" fill="none" stroke="#ffd9a8" stroke-width="5" opacity=".7" transform="rotate(-18 330 92)"/>'
+    for x, y, s, dl in ((70, 40, 1, 0), (150, -20, .7, .8), (270, 10, 1.2, 1.5), (330, 0, .6, .4)):
+        b += f'<g style="animation:gh-fall {3.4/s}s linear {dl}s infinite"><g {A("gh-spin",5,"linear")}><g transform="translate({x} {y}) scale({s})"><path d="M-22 -8 L-8 -24 L14 -20 L26 -2 L18 20 L-6 26 L-24 12Z" fill="#9aa3c7"/><path d="M-8 -24 L14 -20 L2 -4Z" fill="#c4cbe8"/><circle cx="6" cy="8" r="6" fill="#7d86ab"/></g></g></g>'
+    b += f'<g {A("gh-bob",1.4)}><path d="M200 252 L236 330 L200 316 L164 330Z" fill="#e8ecff"/><path d="M200 252 L200 316 L164 330Z" fill="#b9c2e8"/><circle cx="200" cy="288" r="9" fill="#22b8ff"/><path d="M178 322 Q200 372 222 322 Q200 336 178 322Z" fill="#ffb347" {A("gh-flick",.3,extra=";transform-origin:200px 322px")}/><path d="M164 330 L146 344 L170 322Z M236 330 L254 344 L230 322Z" fill="#ff4d6d"/></g>'
+    return svg(b, d)
+
+# ───────────── Tile Merge ─────────────
+def tiles():
+    d = lg("a", [(0, "#12b59a"), (1, "#2a6fdb")])
+    b = '<rect width="400" height="400" fill="url(#a)"/><circle cx="360" cy="40" r="90" fill="#fff" opacity=".08"/><circle cx="30" cy="380" r="110" fill="#fff" opacity=".08"/>'
+    b += '<rect x="40" y="60" width="320" height="280" rx="26" fill="#0b3b5c" opacity=".55"/>'
+    spec = {(0,0):("2","#bfe3ff","#0b3b5c"),(1,0):("4","#7cc4ff","#0b3b5c"),(2,0):("8","#ffb347","#fff"),(0,1):("16","#ff7a4d","#fff"),(1,1):("32","#ff4d6d","#fff"),(2,1):("2","#bfe3ff","#0b3b5c"),(1,2):("64","#ffd23f","#6a4300"),(2,2):("4","#7cc4ff","#0b3b5c")}
+    for r in range(3):
+        for c in range(3):
+            x = 52 + c * 100; y = 72 + r * 88
+            b += f'<rect x="{x}" y="{y}" width="92" height="80" rx="16" fill="#0b3b5c" opacity=".45"/>'
+            if (c, r) in spec:
+                t, f, tc = spec[(c, r)]
+                anim = A("gh-pulse", 1.8, delay=c * .3 + r * .2) if t in ("64",) else A("gh-bob", 3 + c, delay=r * .4)
+                b += f'<g {anim}><rect x="{x}" y="{y}" width="92" height="80" rx="16" fill="{f}"/><rect x="{x}" y="{y}" width="92" height="30" rx="14" fill="#fff" opacity=".2"/><text x="{x+46}" y="{y+53}" text-anchor="middle" font-family="Nunito,Arial Rounded MT Bold,Arial,sans-serif" font-weight="900" font-size="{38 if len(t)<3 else 32}" fill="{tc}">{t}</text></g>'
+    return svg(b, d)
+
+# ───────────── Memory Match ─────────────
+def memory():
+    d = lg("a", [(0, "#7a3cff"), (1, "#d6409f")])
+    b = '<rect width="400" height="400" fill="url(#a)"/>' + stars(11, 16, 0, 400, "#fff")
+    def back(x, y, anim=""):
+        return f'<g {anim}><rect x="{x}" y="{y}" width="96" height="124" rx="16" fill="#4a2cc4"/><rect x="{x+8}" y="{y+8}" width="80" height="108" rx="11" fill="none" stroke="#a592ff" stroke-width="3"/><text x="{x+48}" y="{y+76}" text-anchor="middle" font-family="Nunito,Arial,sans-serif" font-weight="900" font-size="48" fill="#c9bcff">?</text></g>'
+    def face(x, y, shape, col, anim=""):
+        s = {"star": '<path d="M0 -26 L8 -8 L28 -6 L13 8 L18 28 L0 17 L-18 28 L-13 8 L-28 -6 L-8 -8Z"', "heart": '<path d="M0 24 C-34 0 -22 -28 0 -12 C22 -28 34 0 0 24Z"', "circle": '<circle r="24"', "tri": '<path d="M0 -26 L28 22 H-28Z"'}[shape]
+        return f'<g {anim}><rect x="{x}" y="{y}" width="96" height="124" rx="16" fill="#fff"/><g transform="translate({x+48} {y+62})">{s} fill="{col}"/></g></g>'
+    cx = (20, 152, 284); cy = (46, 214)
+    b += back(cx[0], cy[0]) + face(cx[1], cy[0], "star", "#ffb800", A("gh-flip", 4)) + back(cx[2], cy[0])
+    b += face(cx[0], cy[1], "heart", "#ff3d71") + back(cx[1], cy[1]) + face(cx[2], cy[1], "star", "#ffb800", A("gh-flip", 4, delay=2))
+    return svg(b, d)
+
+# ───────────── Minefield ─────────────
+def mines():
+    d = lg("a", [(0, "#3a4a6b"), (1, "#1c2540")])
+    b = '<rect width="400" height="400" fill="url(#a)"/>'
+    grid = [["1","","","1","F"],["1","","1","2","1"],["2","1","1","M","1"],["F","2","","1","1"],["1","1","","",""]]
+    cols = {"1":"#5aa9ff","2":"#3ddc84","M":"#fff","F":"#fff"}
+    for r in range(5):
+        for c in range(5):
+            x = 32 + c * 68; y = 40 + r * 68; v = grid[r][c]
+            covered = (r + c) % 3 == 0 and v in ("", "1", "F", "M") or v == "F"
+            b += f'<rect x="{x}" y="{y}" width="62" height="62" rx="12" fill="{"#7b8fc2" if covered else "#cdd7ee"}"/>'
+            if covered: b += f'<rect x="{x}" y="{y}" width="62" height="24" rx="11" fill="#fff" opacity=".22"/>'
+            if v == "F": b += f'<g {A("gh-sway",1.6,extra=";transform-origin:%dpx %dpx"%(x+24,y+50))}><path d="M{x+24} {y+50} V{y+12}" stroke="#2a2a2a" stroke-width="4"/><path d="M{x+24} {y+12} L{x+50} {y+22} L{x+24} {y+32}Z" fill="#ff3d3d"/></g>'
+            elif v == "M": b += f'<g {A("gh-pulse",1.2)}><circle cx="{x+31}" cy="{y+31}" r="15" fill="#1b1b1b"/><path d="M{x+31} {y+8} V{y+54} M{x+8} {y+31} H{x+54} M{x+15} {y+15} L{x+47} {y+47} M{x+47} {y+15} L{x+15} {y+47}" stroke="#1b1b1b" stroke-width="4"/><circle cx="{x+26}" cy="{y+26}" r="4" fill="#fff"/></g>'
+            elif v and not covered: b += f'<text x="{x+31}" y="{y+43}" text-anchor="middle" font-family="Nunito,Arial,sans-serif" font-weight="900" font-size="34" fill="{cols[v]}">{v}</text>'
+    return svg(b, d)
+
+# ───────────── Tic Tac Toe ─────────────
+def ttt():
+    d = lg("a", [(0, "#13b8a6"), (1, "#7a3cff")])
+    b = '<rect width="400" height="400" fill="url(#a)"/><circle cx="40" cy="40" r="120" fill="#fff" opacity=".07"/><circle cx="380" cy="380" r="140" fill="#fff" opacity=".07"/>'
+    b += '<path d="M146 50 V350 M254 50 V350 M50 146 H350 M50 254 H350" stroke="#fff" stroke-width="12" stroke-linecap="round" opacity=".95"/>'
+    def X(cx, cy, dl): return f'<path d="M{cx-26} {cy-26} L{cx+26} {cy+26} M{cx+26} {cy-26} L{cx-26} {cy+26}" stroke="#ff4d8d" stroke-width="14" stroke-linecap="round" stroke-dasharray="80" {A("gh-draw",4,delay=dl)}/>'
+    def O(cx, cy, dl): return f'<circle cx="{cx}" cy="{cy}" r="28" fill="none" stroke="#ffe066" stroke-width="14" stroke-dasharray="180" {A("gh-draw",4,delay=dl)}/>'
+    b += X(98, 98, 0) + O(200, 98, .4) + O(302, 200, .8) + X(200, 200, 1.2) + X(302, 302, 1.6) + O(98, 302, 2)
+    b += f'<path d="M80 80 L322 322" stroke="#fff" stroke-width="10" stroke-linecap="round" opacity=".0"/>'
+    return svg(b, d)
+
+# ───────────── Reflex Tap ─────────────
+def reflex():
+    d = lg("a", [(0, "#ffd23f"), (1, "#ff8a3c")])
+    b = '<rect width="400" height="400" fill="url(#a)"/>'
+    for i in range(12): b += f'<path d="M200 200 L{200+300*__import__("math").cos(i*.5236):.0f} {200+300*__import__("math").sin(i*.5236):.0f}" stroke="#fff" stroke-width="22" opacity=".12"/>'
+    for dl in (0, .7, 1.4): b += f'<circle cx="200" cy="200" r="90" fill="none" stroke="#fff" stroke-width="8" {A("gh-ripple",2.1,"ease-out",delay=dl)}/>'
+    b += f'<g {A("gh-pulse",1)}><circle cx="200" cy="200" r="100" fill="#fff" opacity=".35"/><circle cx="200" cy="200" r="82" fill="#fff"/><path d="M222 126 L164 212 H196 L178 276 L238 186 H206Z" fill="#ff8a00" stroke="#d96b00" stroke-width="4" stroke-linejoin="round"/></g>'
+    return svg(b, d)
+
+# ───────────── Astray ─────────────
+def astray():
+    d = lg("a", [(0, "#1a5a6e"), (1, "#0a2a40")]) + '<radialGradient id="g" cx=".35" cy=".3"><stop offset="0" stop-color="#ffffff"/><stop offset=".35" stop-color="#bfe9ff"/><stop offset="1" stop-color="#3a8fd6"/></radialGradient>'
+    b = '<rect width="400" height="400" fill="url(#a)"/>'
+    walls = [(30, 40, 340, 26), (30, 40, 26, 320), (30, 334, 340, 26), (344, 40, 26, 320), (110, 106, 26, 150), (110, 106, 140, 26), (190, 190, 26, 110), (190, 274, 100, 26), (270, 150, 26, 110)]
+    for x, y, w, h in walls: b += f'<rect x="{x+6}" y="{y+8}" width="{w}" height="{h}" rx="8" fill="#06182a" opacity=".5"/><rect x="{x}" y="{y}" width="{w}" height="{h}" rx="8" fill="#e8b27a"/><rect x="{x}" y="{y}" width="{w}" height="{min(h,10)}" rx="5" fill="#fff" opacity=".28"/>'
+    b += '<circle cx="320" cy="310" r="14" fill="#3ddc84" opacity=".8"/><circle cx="320" cy="310" r="6" fill="#fff"/>'
+    b += f'<g {A("gh-drift",3.4,"ease-in-out",extra=";animation-name:gh-roll")}><circle cx="80" cy="310" r="24" fill="url(#g)"/><ellipse cx="72" cy="300" rx="7" ry="5" fill="#fff" opacity=".9"/></g>'
+    return svg(b, d)
+
+# ───────────── HexGL ─────────────
+def hexgl():
+    d = lg("a", [(0, "#060a2a"), (.55, "#1a2a8a"), (1, "#3a55d6")])
+    b = '<rect width="400" height="400" fill="url(#a)"/>' + stars(21, 20, 0, 170, "#bfe3ff")
+    b += '<path d="M0 190 L60 150 L110 185 L170 130 L240 178 L300 140 L400 190 V240 H0Z" fill="#0d1450" opacity=".8"/>'
+    b += '<path d="M200 190 L420 400 H-20Z" fill="#0b1240"/><path d="M200 190 L-20 400 M200 190 L420 400" stroke="#27e5ff" stroke-width="5"/><path d="M200 190 L130 400 M200 190 L270 400" stroke="#27e5ff" stroke-width="2" opacity=".5"/>'
+    b += f'<path d="M200 190 L200 400" stroke="#ff4dd2" stroke-width="5" stroke-dasharray="16 22" {A("gh-dash",.4,"linear")}/>'
+    for y in (230, 270, 320): b += f'<path d="M{200-(y-190)*1.05:.0f} {y} H{200+(y-190)*1.05:.0f}" stroke="#27e5ff" stroke-width="2" opacity=".35"/>'
+    b += f'<g {A("gh-bob",.9)}><path d="M200 290 L246 350 L200 338 L154 350Z" fill="#e8ecff"/><path d="M200 290 L200 338 L154 350Z" fill="#9aa8e8"/><path d="M200 306 L212 330 H188Z" fill="#27e5ff"/><path d="M168 346 Q200 394 232 346 Q200 362 168 346Z" fill="#ff4dd2" {A("gh-flick",.25,extra=";transform-origin:200px 346px")}/></g>'
+    return svg(b, d)
+
+# ───────────── Neon Runner ─────────────
+def nrunner():
+    d = lg("a", [(0, "#1b0a4a"), (.55, "#8a1fa8"), (1, "#ff4d9a")])
+    b = '<rect width="400" height="400" fill="url(#a)"/>'
+    b += '<circle cx="200" cy="170" r="84" fill="#ffd23f"/>'
+    for i, y in enumerate((150, 168, 184, 198, 210)): b += f'<rect x="100" y="{y}" width="200" height="{3+i*1.6}" fill="#9a2a9a" opacity=".85"/>'
+    b += '<rect y="214" width="400" height="186" fill="#12062e"/>'
+    for i in range(-6, 7): b += f'<path d="M200 214 L{200+i*90} 400" stroke="#ff4dd2" stroke-width="2" opacity=".8"/>'
+    for k, y in enumerate((236, 262, 296, 340)): b += f'<path d="M0 {y} H400" stroke="#27e5ff" stroke-width="2" opacity=".6" {A("gh-bob",1.2,delay=k*.1)}/>'
+    for x, y, c in ((98, 270, "#ff4dd2"), (300, 304, "#ffd23f")): b += f'<g {A("gh-pulse",1.4)}><rect x="{x-20}" y="{y-20}" width="40" height="40" rx="6" fill="{c}"/><rect x="{x-20}" y="{y-20}" width="40" height="12" rx="5" fill="#fff" opacity=".35"/></g>'
+    b += f'<g {A("gh-bob",.7)}><rect x="166" y="298" width="68" height="68" rx="10" fill="#27e5ff"/><rect x="166" y="298" width="68" height="22" rx="8" fill="#fff" opacity=".4"/><rect x="156" y="372" width="88" height="10" rx="5" fill="#27e5ff" opacity=".35"/></g>'
+    return svg(b, d)
+
+# ───────────── Sky Rings ─────────────
+def rings():
+    d = lg("a", [(0, "#2a9bff"), (1, "#b5ecff")])
+    b = '<rect width="400" height="400" fill="url(#a)"/>' + cloud(70, 80, 1.5) + cloud(330, 60, 1.2, d=12, delay=1) + cloud(300, 320, 1.6, d=10) + cloud(60, 330, 1.2, d=8, delay=2)
+    for i, (r, op) in enumerate(((120, .35), (92, .55), (64, .85))):
+        b += f'<ellipse cx="200" cy="190" rx="{r}" ry="{r*.9:.0f}" fill="none" stroke="#ffd23f" stroke-width="{18-i*3}" opacity="{op}" {A("gh-pulse",1.8,delay=i*.25)}/>'
+    b += f'<ellipse cx="200" cy="190" rx="64" ry="58" fill="#fff" opacity=".12"/>'
+    b += f'<g {A("gh-bob",1.8)}><g {A("gh-sway",3.6)}><path d="M120 316 L200 292 L280 316 L200 330Z" fill="#ff4d4d"/><path d="M200 292 L200 330 L120 316Z" fill="#c92f2f"/><path d="M170 328 L200 360 L230 328Z" fill="#e8ecff"/><path d="M186 290 Q200 262 214 290Z" fill="#7de4ff"/><rect x="194" y="330" width="12" height="22" rx="5" fill="#e8ecff"/></g></g>'
+    return svg(b, d)
+
+# ───────────── Tower Stack ─────────────
+def tower():
+    d = lg("a", [(0, "#ff9a62"), (.6, "#ff5d8f"), (1, "#7a3cff")])
+    b = '<rect width="400" height="400" fill="url(#a)"/><circle cx="300" cy="90" r="50" fill="#fff3c4" opacity=".9"/>' + stars(31, 10, 0, 120)
+    cols = ["#22b8ff", "#3ddc84", "#ffd23f", "#ff9f1c", "#ff4d6d", "#8b5cf6", "#22b8ff"]
+    offs = [0, 14, -10, 8, -16, 6]
+    y = 360
+    for i in range(6):
+        w = 190 - i * 8; x = 200 - w / 2 + offs[i]
+        b += f'<rect x="{x}" y="{y}" width="{w}" height="32" rx="6" fill="{cols[i]}"/><rect x="{x}" y="{y}" width="{w}" height="10" rx="5" fill="#fff" opacity=".3"/>'
+        y -= 34
+    b += f'<g {A("gh-slide",2.4)}><rect x="112" y="{y}" width="150" height="32" rx="6" fill="#ff4d6d"/><rect x="112" y="{y}" width="150" height="10" rx="5" fill="#fff" opacity=".35"/></g>'
+    b += '<rect y="388" width="400" height="12" fill="#2a1b5e"/>'
+    return svg(b, d)
+
+# ───────────── Highway Rush ─────────────
+def highway():
+    d = lg("a", [(0, "#ff7a5a"), (.45, "#ffc36a"), (1, "#ffe9b0")])
+    b = '<rect width="400" height="400" fill="url(#a)"/><circle cx="200" cy="168" r="60" fill="#fff6d0" opacity=".9"/>'
+    b += '<path d="M0 200 L50 168 L100 196 L160 150 L220 192 L290 160 L350 190 L400 170 V220 H0Z" fill="#7a5a8a" opacity=".75"/><rect y="204" width="400" height="196" fill="#4a8a4a"/>'
+    b += '<path d="M200 204 L470 400 H-70Z" fill="#3a3f55"/><path d="M200 204 L-70 400 M200 204 L470 400" stroke="#fff" stroke-width="5"/>'
+    for k in (-1, 0, 1): b += f'<path d="M200 204 L{200+k*118} 400" stroke="#ffd23f" stroke-width="5" stroke-dasharray="18 26" {A("gh-dash",.4,"linear")}/>'
+    b += f'<g {A("gh-bob",1.2)}><rect x="236" y="246" width="34" height="26" rx="4" fill="#3d7aff"/><rect x="240" y="250" width="26" height="9" fill="#bfe3ff"/><circle cx="242" cy="272" r="5" fill="#222"/><circle cx="264" cy="272" r="5" fill="#222"/></g>'
+    b += f'<g {A("gh-bob",1.5,delay=.4)}><rect x="140" y="232" width="48" height="38" rx="4" fill="#ffcc00"/><rect x="146" y="238" width="36" height="14" fill="#bfe3ff"/><circle cx="150" cy="272" r="6" fill="#222"/><circle cx="178" cy="272" r="6" fill="#222"/></g>'
+    b += f'<g {A("gh-bob",.6)}><path d="M150 326 L168 292 H232 L250 326Z" fill="#e8302c"/><rect x="136" y="322" width="128" height="40" rx="12" fill="#e8302c"/><rect x="152" y="296" width="96" height="22" rx="6" fill="#1d2433"/><rect x="146" y="338" width="30" height="12" rx="4" fill="#ffb3a8"/><rect x="224" y="338" width="30" height="12" rx="4" fill="#ffb3a8"/><rect x="130" y="354" width="26" height="22" rx="6" fill="#16161c"/><rect x="244" y="354" width="26" height="22" rx="6" fill="#16161c"/></g>'
+    return svg(b, d)
+
+BUILD = dict(zip(["relic-run","metro-sprint","drop-zone","voxel-valley","last-outpost","neon-snake","brick-smash","space-dodger","tile-merge","memory-match","minefield","tic-tac-toe","reflex-tap","astray","hexgl","neon-runner","sky-rings","tower-stack","highway-rush"],
+    [relic,metro,dropzone,voxel,outpost,snake,bricks,space,tiles,memory,mines,ttt,reflex,astray,hexgl,nrunner,rings,tower,highway]))
+
+def uniq(gid, s):
+    for i in set(re.findall(r'\bid="([^"]+)"', s)):
+        s = s.replace(f'id="{i}"', f'id="{gid}-{i}"').replace(f'url(#{i})', f'url(#{gid}-{i})')
+    return s
+
+def main():
+    art = {}
+    kids = json.load(open(ROOT / "data/kids-art.json"))
+    for k, v in kids.items(): art[k] = {"w": "wide", "s": v["s"]}
+    for gid, fn in BUILD.items(): art[gid] = {"w": "sq", "s": uniq(gid.replace("-", ""), fn())}
+    json.dump(art, open(ROOT / "data/art.json", "w"), ensure_ascii=False, separators=(",", ":"))
+    print(len(art), "covers", (ROOT / "data/art.json").stat().st_size // 1024, "KB")
+
+if __name__ == "__main__":
+    main()

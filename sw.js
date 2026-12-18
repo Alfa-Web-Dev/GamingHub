@@ -3,8 +3,8 @@
    - data/games.json: network-first (new games appear quickly), cached fallback
    - Game files: cached the first time they are played
    Bump VERSION whenever you change shell files so users get the update. */
-const VERSION = "gh-v15";
-const SHELL = ["./", "index.html", "css/app.css", "js/app.js", "js/ads.config.js", "manifest.webmanifest",
+const VERSION = "gh-v16";
+const SHELL = ["./", "index.html", "css/app.css", "css/art.css", "data/art.json", "js/app.js", "js/ads.config.js", "manifest.webmanifest",
   "icons/icon.svg", "icons/icon-192.png", "icons/icon-512.png", "data/games.json",
   "pages/privacy.html", "pages/terms.html", "pages/dmca.html"];
 
