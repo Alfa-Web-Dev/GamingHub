@@ -45,12 +45,12 @@ PAGE = """<!doctype html>
   <p><a href="../../">← {site}</a> › <a href="../../#/category/{cat_id}">{cat_name}</a></p>
   <div class="hero"><div class="big">{emoji}</div><div>
     <h1>{title}</h1><p>{desc}</p>
-    <a class="btn" href="../../#/play/{gid}">▶ Play {title} now</a></div></div>
+    <a class="btn" href="../../#/play/{gid}">Play Play {title} now</a></div></div>
   <div class="doc">
     <h2>About this game</h2>
     <p>{desc} It runs right in your browser: no download, no sign-up, and it works on phones, tablets and computers.</p>
     <p><b>Category:</b> {cat_name}<br><b>Created by:</b> {author}<br><b>License:</b> {license}</p>
-    <p><a class="btn" href="../../#/play/{gid}">▶ Play now</a> &nbsp; <a href="../../#/category/{cat_id}">More {cat_name} games</a></p>
+    <p><a class="btn" href="../../#/play/{gid}">Play Play now</a> &nbsp; <a href="../../#/category/{cat_id}">More {cat_name} games</a></p>
   </div>
   <footer class="site"><span>© {year} {site}</span><a href="../../#/page/privacy">Privacy</a><a href="../../#/page/terms">Terms</a><a href="../../#/page/dmca">Copyright / DMCA</a></footer>
 </main>
