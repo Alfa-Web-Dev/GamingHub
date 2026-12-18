@@ -1,31 +1,30 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<!doctype html><html lang="en" class="t-sun"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
 <title>Highway Rush</title><link rel="stylesheet" href="../_shared/base.css">
 <style>
 #hud{position:fixed;top:10px;left:0;right:0;display:flex;justify-content:space-between;align-items:flex-start;padding:0 14px;z-index:3;pointer-events:none;text-shadow:0 2px 8px rgba(0,0,0,.7);font-weight:900}
-#hud small{display:block;font-size:11px;letter-spacing:1.5px;opacity:.8}
+#hud>div{background:#fff;color:#0d2147;border-radius:18px;padding:5px 14px;text-shadow:none;box-shadow:0 3px 0 rgba(13,33,71,.2)}#hud small{display:block;font-size:10px;letter-spacing:1.5px;opacity:.6}
 #sc{font-size:30px;line-height:1}#kmh{font-size:30px;line-height:1;text-align:right}#kmh i{font-size:13px;font-style:normal;opacity:.8}
-#popup{position:fixed;top:22%;left:0;right:0;text-align:center;font-weight:900;font-size:26px;color:#fde047;z-index:3;pointer-events:none;opacity:0;transform:scale(.8);transition:opacity .2s,transform .2s}
+#popup{position:fixed;top:22%;left:0;right:0;text-align:center;font-weight:900;font-size:28px;color:#ffc23d;-webkit-text-stroke:6px #0d2147;paint-order:stroke fill;z-index:3;pointer-events:none;opacity:0;transform:scale(.8);transition:opacity .2s,transform .2s}
 #popup.on{opacity:1;transform:scale(1)}
-#wrong{position:fixed;top:15%;left:0;right:0;text-align:center;font-weight:900;font-size:15px;letter-spacing:2px;color:#fb7185;z-index:3;pointer-events:none;opacity:0;transition:opacity .2s}
+#wrong{position:fixed;top:15%;left:0;right:0;text-align:center;font-weight:900;font-size:15px;letter-spacing:2px;color:#fff;-webkit-text-stroke:5px #ff5a3c;paint-order:stroke fill;z-index:3;pointer-events:none;opacity:0;transition:opacity .2s}
 #wrong.on{opacity:1}
 #wheel{position:fixed;left:calc(12px + env(safe-area-inset-left,0px));bottom:calc(12px + env(safe-area-inset-bottom,0px));width:calc(var(--u)*1.5);height:calc(var(--u)*1.5);z-index:4;touch-action:none;border-radius:50%}
 #wheel svg{width:100%;height:100%;filter:drop-shadow(0 4px 10px rgba(0,0,0,.6));opacity:.92}
 #pedals{position:fixed;right:calc(12px + env(safe-area-inset-right,0px));bottom:calc(12px + env(safe-area-inset-bottom,0px));display:flex;gap:12px;align-items:flex-end;z-index:4}
 .ped{width:calc(var(--u)*.78);border-radius:18px;border:3px solid rgba(255,255,255,.6);color:#fff;font-weight:900;font-size:12px;letter-spacing:1px;touch-action:none;display:flex;align-items:flex-end;justify-content:center;padding-bottom:8px;
   background:repeating-linear-gradient(0deg,rgba(255,255,255,.14) 0 4px,transparent 4px 12px),rgba(0,0,0,.45)}
-#brake{height:calc(var(--u)*1.05);border-color:#fb7185}#gas{height:calc(var(--u)*1.45);border-color:#4ade80}
+#brake{height:calc(var(--u)*1.05);border-color:#fff;background-color:rgba(255,90,60,.6)}#gas{height:calc(var(--u)*1.45);border-color:#fff}#gas{background-color:rgba(47,201,142,.6)}
 .ped.on{background:repeating-linear-gradient(0deg,rgba(255,255,255,.3) 0 4px,transparent 4px 12px),rgba(255,255,255,.28)}
 #boost{position:fixed;right:calc(14px + env(safe-area-inset-right,0px));bottom:calc(30px + var(--u)*1.45 + env(safe-area-inset-bottom,0px));width:calc(var(--u)*.86);height:calc(var(--u)*.86);border-radius:50%;z-index:4;touch-action:none;color:#fff;font-weight:900;font-size:13px;letter-spacing:1px;
-  border:3px solid #c4b5fd;background:conic-gradient(#a78bfa calc(var(--p,50)*1%),rgba(0,0,0,.5) 0)}
-#boost span{display:flex;align-items:center;justify-content:center;width:78%;height:78%;margin:auto;border-radius:50%;background:rgba(40,20,90,.9)}
-#boost.on span{background:#7c3aed}
-#cam{position:fixed;top:58px;right:12px;width:46px;height:46px;border-radius:50%;border:2px solid rgba(255,255,255,.6);background:rgba(0,0,0,.4);font-size:21px;z-index:4;padding:0;touch-action:none}
+  border:3px solid #fff;background:conic-gradient(#ffc23d calc(var(--p,50)*1%),rgba(0,0,0,.5) 0)}
+#boost span{display:flex;align-items:center;justify-content:center;width:78%;height:78%;margin:auto;border-radius:50%;background:#0d2147}
+#boost.on span{background:#8a63ff}
+#cam{position:fixed;top:58px;right:12px;width:46px;height:46px;border-radius:50%;border:3px solid #fff;background:rgba(13,33,71,.4);font-size:21px;z-index:4;padding:0;touch-action:none}
 #cam small{position:absolute;bottom:-15px;left:-10px;right:-10px;font-size:10px;font-weight:800;text-shadow:0 1px 4px #000;color:#fff}
 #keys{position:fixed;top:72px;left:0;right:0;text-align:center;font-size:12px;color:#fff;opacity:.55;z-index:2;pointer-events:none}
 @media(pointer:coarse){#keys{display:none}}
 :root{--u:clamp(62px,min(19vw,23vh),116px)}
-.btn{background:linear-gradient(135deg,#ef4444,#f97316);box-shadow:0 6px 24px rgba(239,68,68,.45)}
-.overlay h2{font-size:36px;letter-spacing:1px}.overlay b{color:#fde047}
+.overlay h2{font-size:36px}.overlay b{color:var(--acc)}
 .overlay p{max-width:320px;line-height:1.5}
 </style></head><body>
 <div id="hud"><div><small>SCORE</small><span id="sc">0</span></div><div id="kmh"><span id="sp">0</span> <i>km/h</i></div></div>

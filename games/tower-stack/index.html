@@ -1,11 +1,9 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
 <title>Tower Stack</title><link rel="stylesheet" href="../_shared/base.css">
 <style>
-#sc{position:fixed;top:5vh;left:0;right:0;text-align:center;font-size:64px;font-weight:900;z-index:3;pointer-events:none;text-shadow:0 3px 12px rgba(0,0,0,.35);color:#fff}
-#msg{position:fixed;top:17vh;left:0;right:0;text-align:center;font-size:24px;font-weight:900;color:#fde047;z-index:3;pointer-events:none;opacity:0;transition:opacity .3s;text-shadow:0 2px 8px rgba(0,0,0,.5)}
-#hint{position:fixed;bottom:9vh;left:0;right:0;text-align:center;font-weight:800;color:#fff;z-index:3;pointer-events:none;text-shadow:0 2px 8px rgba(0,0,0,.5)}
-.btn{background:linear-gradient(135deg,#10b981,#3b82f6);box-shadow:0 6px 24px rgba(16,185,129,.4)}
-.overlay{background:rgba(15,23,42,.7)}.overlay h2{font-size:34px}
+#sc{position:fixed;top:5vh;left:0;right:0;text-align:center;font-size:64px;font-weight:900;z-index:3;pointer-events:none;text-shadow:0 4px 0 rgba(13,33,71,.25);color:#fff}
+#msg{position:fixed;top:17vh;left:0;right:0;text-align:center;font-size:24px;font-weight:900;color:#fff;z-index:3;pointer-events:none;opacity:0;transition:opacity .3s;text-shadow:0 3px 0 rgba(13,33,71,.3)}
+#hint{position:fixed;bottom:9vh;left:0;right:0;text-align:center;font-weight:800;color:#fff;z-index:3;pointer-events:none;text-shadow:0 2px 0 rgba(13,33,71,.3)}
 </style></head><body>
 <div id="sc">0</div><div id="msg"></div><div id="hint">Tap to drop the block</div>
 <div class="overlay on" id="ov"><h2 id="oh">TOWER STACK</h2><p id="op">Tap (or press Space) to drop the sliding block.<br>Line it up perfectly to keep the tower wide!</p><button class="btn" id="go">▶ Play</button></div>

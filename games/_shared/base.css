@@ -1,9 +1,37 @@
+/* GamingHub in-game design system — shared by every GamingHub original.
+   Font: Nunito (OFL). Palette = site palette. Page themes: add class t-mint | t-sun | t-lav | t-peach | t-sky to <html>. */
+@font-face{font-family:"Nunito";src:url(fonts/nunito-v32-latin.woff2) format("woff2");font-weight:200 1000;font-display:swap}
+:root{--ink:#0d2147;--ink2:#5b6b8c;--acc:#1f8bff;--acc-d:#1366c9;--hot:#ff5a3c;--sun:#ffc23d;--mint:#2fc98e;--vio:#8a63ff;--pink:#ff6fa5;
+  --pg:#d3c5ff;--line:rgba(13,33,71,.14);--font:"Nunito",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  --logo:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%23ff7a3c'/%3E%3Cstop offset='1' stop-color='%23ff3d81'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect x='2' y='2' width='44' height='44' rx='14' fill='url(%23g)'/%3E%3Cpath d='M19 14.5v19l16-9.5z' fill='%23fff'/%3E%3Ccircle cx='14' cy='34' r='3' fill='%23ffe066'/%3E%3C/svg%3E");--facets:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 800' preserveAspectRatio='xMidYMid slice'%3E%3Cg fill='%23fff' opacity='.28'%3E%3Cpath d='M400 20 L340 40 L300 120 L350 190 L400 170Z'/%3E%3Cpath d='M0 360 L60 330 L110 400 L70 480 L0 450Z'/%3E%3Cpath d='M0 800 V690 L80 735 L150 800Z'/%3E%3Cpath d='M400 800 V700 L310 745 L250 800Z'/%3E%3Ccircle cx='370' cy='560' r='140' opacity='.5'/%3E%3C/g%3E%3Cg fill='%23000' opacity='.06'%3E%3Cpath d='M340 40 L300 120 L250 70 L290 10Z'/%3E%3Cpath d='M60 330 L110 400 L40 400Z'/%3E%3Cpath d='M400 520 L330 560 L370 640 L400 660Z'/%3E%3Cpath d='M0 690 L80 735 L30 770Z'/%3E%3C/g%3E%3C/svg%3E")}
+html.t-mint{--pg:#b6ecd0}html.t-sun{--pg:#fddf8c}html.t-lav{--pg:#d3c5ff}html.t-peach{--pg:#ffc7bb}html.t-sky{--pg:#b4d8ff}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
-html,body{margin:0;height:100%;overflow:hidden;background:#0b0e1c;color:#eef0ff;
-  font:16px system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;touch-action:none}
-.wrap{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:10px}
-.hud{display:flex;gap:18px;font-weight:800;font-size:18px}
-.hud span b{color:#22d3ee}
-.btn{border:0;border-radius:12px;padding:10px 18px;background:#7c5cff;color:#fff;font-weight:800;font-size:16px}
-.overlay{position:fixed;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;gap:12px;background:rgba(8,10,24,.82);text-align:center;z-index:5}
-.overlay.on{display:flex}.overlay h2{margin:0;font-size:30px}.overlay p{margin:0;color:#b8bfee}
+html,body,button,input,select,textarea{font-family:var(--font)}
+html,body{margin:0;height:100%;overflow:hidden;color:var(--ink);font-size:16px;font-weight:700;touch-action:none;
+  background:var(--facets) center/cover no-repeat,var(--pg)}
+.wrap{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:10px}
+/* score chips */
+.hud{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
+.hud span{padding:7px 15px;border-radius:999px;background:#fff;color:var(--ink2);font-weight:800;font-size:14px;box-shadow:0 3px 0 rgba(13,33,71,.12)}
+.hud span b{color:var(--ink);font-weight:900;font-size:16px;margin-left:3px}
+.hint{color:var(--ink);opacity:.7;font-size:13px;font-weight:800}
+/* boards */
+.board{background:#fff;border-radius:24px;box-shadow:0 8px 0 rgba(13,33,71,.12),0 18px 36px rgba(13,33,71,.18)}
+/* buttons */
+.btn{border:0;border-radius:999px;padding:13px 32px;background:var(--acc);color:#fff;font-weight:900;font-size:17px;letter-spacing:.2px;
+  box-shadow:0 5px 0 var(--acc-d),0 12px 22px rgba(31,139,255,.32);transition:transform .08s,box-shadow .08s}
+.btn:active{transform:translateY(4px);box-shadow:0 1px 0 var(--acc-d),0 4px 10px rgba(31,139,255,.3)}
+.btn.alt{background:#fff;color:var(--ink);box-shadow:0 5px 0 rgba(13,33,71,.16),0 12px 22px rgba(13,33,71,.12)}
+.btn.alt.on{background:var(--ink);color:#fff;box-shadow:0 5px 0 #000}
+.btn.sm{padding:9px 20px;font-size:15px}
+/* menu / game-over card (scrim is the card's own huge shadow, so existing markup works unchanged) */
+.overlay{position:fixed;inset:auto;left:50%;top:50%;transform:translate(-50%,-50%);width:min(88vw,400px);max-height:92vh;overflow:auto;display:none;flex-direction:column;align-items:center;justify-content:center;gap:12px;
+  padding:26px 24px 22px;border-radius:32px;background:#fff;text-align:center;z-index:5;
+  box-shadow:0 0 0 100vmax rgba(13,33,71,.52),0 24px 50px rgba(13,33,71,.35)}
+.overlay.on{display:flex;animation:ghpop .32s cubic-bezier(.34,1.56,.64,1) both}
+.overlay::before{content:"";width:58px;height:58px;background:var(--logo) center/contain no-repeat;filter:drop-shadow(0 4px 6px rgba(255,61,129,.3));margin-bottom:2px}
+.overlay::after{content:"GAMINGHUB";order:99;margin-top:4px;font-size:10.5px;font-weight:900;letter-spacing:3px;color:var(--ink2);opacity:.55}
+.overlay h2{margin:0;font-size:34px;line-height:1.05;font-weight:900;letter-spacing:-.5px;color:var(--ink);background:none;-webkit-text-fill-color:currentColor}
+.overlay p{margin:0;color:var(--ink2);font-weight:700;line-height:1.4}
+@keyframes ghpop{from{opacity:0;transform:translate(-50%,-46%) scale(.92)}to{opacity:1;transform:translate(-50%,-50%) scale(1)}}
+@media(prefers-reduced-motion:reduce){.overlay.on{animation:none}}

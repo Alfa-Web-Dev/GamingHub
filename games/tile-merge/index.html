@@ -1,14 +1,14 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<!doctype html><html lang="en" class="t-mint"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
 <title>Tile Merge</title><link rel="stylesheet" href="../_shared/base.css">
 <style>
-#g{display:grid;grid-template-columns:repeat(4,1fr);gap:9px;width:min(92vw,62vh,440px);aspect-ratio:1;padding:9px;background:#1b2147;border-radius:16px}
-.t{border-radius:10px;display:flex;align-items:center;justify-content:center;font-weight:900;font-size:min(8vw,34px);background:#272e5e;color:#fff;transition:background .12s}
-.v2{background:#3b82f6}.v4{background:#06b6d4}.v8{background:#10b981}.v16{background:#84cc16;color:#102}.v32{background:#eab308;color:#102}
-.v64{background:#f97316}.v128{background:#ef4444;font-size:min(7vw,28px)}.v256{background:#ec4899;font-size:min(7vw,28px)}
-.v512{background:#a855f7;font-size:min(7vw,28px)}.v1024,.v2048,.vbig{background:#7c5cff;font-size:min(6vw,24px)}
+#g{display:grid;grid-template-columns:repeat(4,1fr);gap:9px;width:min(92vw,62vh,440px);aspect-ratio:1;padding:9px;background:#fff;border-radius:26px;box-shadow:0 8px 0 rgba(13,33,71,.12),0 18px 36px rgba(13,33,71,.18)}
+.t{border-radius:10px;display:flex;align-items:center;justify-content:center;font-weight:900;font-size:min(8vw,34px);background:#eef3ff;color:var(--ink);transition:background .12s}
+.v2{background:#cfe6ff}.v4{background:#a6d2ff}.v8{background:#ffc23d}.v16{background:#ff9f1c;color:#fff}.v32{background:#ff7a3c;color:#fff}
+.v64{background:#ff5a3c;color:#fff}.v128{background:#2fc98e;color:#fff;font-size:min(7vw,28px)}.v256{background:#1fa56f;color:#fff;font-size:min(7vw,28px)}
+.v512{background:#8a63ff;color:#fff;font-size:min(7vw,28px)}.v1024,.v2048,.vbig{background:#ff6fa5;color:#fff;font-size:min(6vw,24px)}
 </style></head>
 <body><div class="wrap"><div class="hud"><span>Score <b id="s">0</b></span><span>Best <b id="b">0</b></span></div><div id="g"></div>
-<div style="color:#9aa2d0;font-size:13px">Swipe or use arrow keys. Match numbers to merge.</div><button class="btn" id="re">New game</button></div>
+<div class="hint">Swipe or use arrow keys. Match numbers to merge.</div><button class="btn" id="re">New game</button></div>
 <div class="overlay" id="ov"><h2>No moves left</h2><p id="op"></p><button class="btn" id="go">Try again</button></div>
 <script src="../_shared/gh.js"></script>
 <script>

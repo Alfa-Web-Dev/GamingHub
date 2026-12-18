@@ -1,10 +1,9 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
 <title>Neon Runner</title><link rel="stylesheet" href="../_shared/base.css">
 <style>
-#hud{position:fixed;top:12px;left:0;right:0;display:flex;justify-content:space-between;padding:0 16px;z-index:3;pointer-events:none;font-weight:900;font-size:20px;text-shadow:0 2px 8px #000}
-#hud b{color:#22d3ee}#hud .c b{color:#fbbf24}
-.btn{background:linear-gradient(135deg,#ec4899,#8b5cf6);box-shadow:0 6px 24px rgba(236,72,153,.45)}
-.overlay h2{font-size:34px;letter-spacing:1px;background:linear-gradient(90deg,#22d3ee,#ec4899);-webkit-background-clip:text;background-clip:text;color:transparent}
+#hud{position:fixed;top:12px;left:0;right:0;display:flex;justify-content:space-between;padding:0 16px;z-index:3;pointer-events:none;font-weight:900;font-size:17px}
+#hud>div{padding:7px 15px;border-radius:999px;background:#fff;color:var(--ink2);box-shadow:0 3px 0 rgba(13,33,71,.15)}
+#hud b{color:var(--ink);font-size:19px}
 </style></head><body>
 <div id="hud"><div>Score <b id="sc">0</b></div><div class="c">Coins <b id="co">0</b></div></div>
 <div class="overlay on" id="ov"><h2 id="oh">NEON RUNNER</h2><p id="op">Swipe left / right to change lane<br>Swipe up or tap to jump</p><button class="btn" id="go">▶ Play</button></div>

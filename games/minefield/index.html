@@ -1,15 +1,15 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<!doctype html><html lang="en" class="t-sun"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
 <title>Minefield</title><link rel="stylesheet" href="../_shared/base.css">
 <style>
-#g{display:grid;grid-template-columns:repeat(9,1fr);gap:3px;width:min(94vw,58vh,460px);aspect-ratio:1}
-.c{border:0;border-radius:6px;background:#2d3566;font-weight:900;font-size:min(5vw,22px);padding:0;color:#fff;display:flex;align-items:center;justify-content:center}
-.c.o{background:#161b3d}.c.m{background:#ef4444}
-.n1{color:#60a5fa}.n2{color:#4ade80}.n3{color:#f87171}.n4{color:#a78bfa}.n5{color:#fb923c}.n6{color:#22d3ee}.n7,.n8{color:#fff}
-.modes{display:flex;gap:8px}.modes .btn{background:#252b57}.modes .btn.on{background:#7c5cff}
+#g{display:grid;grid-template-columns:repeat(9,1fr);gap:4px;width:min(94vw,58vh,460px);aspect-ratio:1;padding:8px;border-radius:24px;background:#fff;box-shadow:0 8px 0 rgba(13,33,71,.12),0 18px 36px rgba(13,33,71,.18)}
+.c{border:0;border-radius:8px;background:#9db4ff;box-shadow:inset 0 -3px 0 rgba(13,33,71,.15);font-weight:900;font-size:min(5vw,22px);padding:0;color:var(--ink);display:flex;align-items:center;justify-content:center}
+.c.o{background:#eef3ff;box-shadow:none}.c.m{background:#ff5a3c}
+.n1{color:#1f8bff}.n2{color:#1fa56f}.n3{color:#ff5a3c}.n4{color:#8a63ff}.n5{color:#e8860c}.n6{color:#12a5b8}.n7,.n8{color:#0d2147}
+.modes{display:flex;gap:10px}.modes .btn{background:#fff;color:var(--ink);box-shadow:0 5px 0 rgba(13,33,71,.16);padding:11px 22px;font-size:16px}.modes .btn.on{background:var(--ink);color:#fff;box-shadow:0 5px 0 #000}
 </style></head>
 <body><div class="wrap"><div class="hud"><span>Mines <b id="mc">10</b></span><span>Time <b id="t">0</b></span></div><div id="g"></div>
 <div class="modes"><button class="btn on" id="mDig">⛏ Dig</button><button class="btn" id="mFlag">🚩 Flag</button><button class="btn" id="re">↻</button></div>
-<div style="color:#9aa2d0;font-size:13px">Long-press a tile to flag it</div></div>
+<div class="hint">Long-press a tile to flag it</div></div>
 <div class="overlay" id="ov"><h2 id="ot"></h2><p id="op"></p><button class="btn" id="go">Play again</button></div>
 <script src="../_shared/gh.js"></script>
 <script>

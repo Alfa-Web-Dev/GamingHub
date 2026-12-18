@@ -1,8 +1,8 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<!doctype html><html lang="en" class="t-mint"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
 <title>Neon Snake</title><link rel="stylesheet" href="../_shared/base.css">
-<style>canvas{width:min(92vw,62vh,520px);aspect-ratio:1;border-radius:14px;background:#0f1330;border:2px solid #2a3059}</style></head>
+<style>canvas{width:min(92vw,62vh,520px);aspect-ratio:1;border-radius:26px;background:#fff;box-shadow:0 8px 0 rgba(13,33,71,.12),0 18px 36px rgba(13,33,71,.18)}</style></head>
 <body><div class="wrap"><div class="hud"><span>Score <b id="s">0</b></span><span>Best <b id="b">0</b></span></div><canvas id="c"></canvas>
-<div style="color:#9aa2d0;font-size:13px">Swipe or use arrow keys / WASD</div></div>
+<div class="hint">Swipe or use arrow keys / WASD</div></div>
 <div class="overlay on" id="ov"><h2 id="ot">Neon Snake</h2><p id="op">Tap to start</p><button class="btn" id="go">Play</button></div>
 <script src="../_shared/gh.js"></script>
 <script>
@@ -34,12 +34,14 @@
   }
   function draw(){
     ctx=cv.getContext("2d");if(!W||!snake)return;var c=W/N;ctx.clearRect(0,0,W,W);
-    ctx.fillStyle="#ff4d8d";ctx.shadowColor="#ff4d8d";ctx.shadowBlur=14;
-    ctx.beginPath();ctx.arc(food.x*c+c/2,food.y*c+c/2,c*.34,0,7);ctx.fill();
-    ctx.shadowColor="#22d3ee";
-    snake.forEach(function(p,i){ctx.fillStyle=i?"#22d3ee":"#a5f3fc";ctx.beginPath();
-      if(ctx.roundRect)ctx.roundRect(p.x*c+1.5,p.y*c+1.5,c-3,c-3,5);else ctx.rect(p.x*c+1.5,p.y*c+1.5,c-3,c-3);ctx.fill();});
-    ctx.shadowBlur=0;
+    for(var gx=0;gx<N;gx++)for(var gy=0;gy<N;gy++){ctx.fillStyle=(gx+gy)%2?"#d9f2e5":"#ecf9f2";ctx.fillRect(gx*c,gy*c,c,c);}
+    ctx.fillStyle="#ff5a3c";ctx.beginPath();ctx.arc(food.x*c+c/2,food.y*c+c/2+1,c*.34,0,7);ctx.fill();
+    ctx.strokeStyle="#2fc98e";ctx.lineWidth=2.4;ctx.lineCap="round";ctx.beginPath();ctx.moveTo(food.x*c+c/2,food.y*c+c*.28);ctx.lineTo(food.x*c+c*.62,food.y*c+c*.12);ctx.stroke();
+    ctx.fillStyle="rgba(255,255,255,.55)";ctx.beginPath();ctx.arc(food.x*c+c*.4,food.y*c+c*.45,c*.08,0,7);ctx.fill();
+    snake.forEach(function(p,i){ctx.fillStyle=i?(i%2?"#2fc98e":"#27b57f"):"#1fa56f";ctx.beginPath();
+      if(ctx.roundRect)ctx.roundRect(p.x*c+1,p.y*c+1,c-2,c-2,i?7:9);else ctx.rect(p.x*c+1,p.y*c+1,c-2,c-2);ctx.fill();});
+    var h=snake[0];ctx.fillStyle="#fff";ctx.beginPath();ctx.arc(h.x*c+c*.34,h.y*c+c*.4,c*.13,0,7);ctx.arc(h.x*c+c*.66,h.y*c+c*.4,c*.13,0,7);ctx.fill();
+    ctx.fillStyle="#0d2147";ctx.beginPath();ctx.arc(h.x*c+c*.36+dir.x*c*.04,h.y*c+c*.4+dir.y*c*.04,c*.06,0,7);ctx.arc(h.x*c+c*.68+dir.x*c*.04,h.y*c+c*.4+dir.y*c*.04,c*.06,0,7);ctx.fill();
   }
   function turn(x,y){if(x===-dir.x&&y===-dir.y)return;next={x:x,y:y};}
   addEventListener("keydown",function(e){var k=e.key.toLowerCase();
