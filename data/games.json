@@ -48,6 +48,30 @@
   ],
   "games": [
     {
+      "id": "chonk-launch",
+      "title": "Chonk Launch",
+      "category": "casual",
+      "desc": "Fire one extremely round cat across the farm. Bounce off trampolines, cows and balloons, belly flop for bigger bounces and see how far the chonk can fly.",
+      "thumb": {
+        "emoji": "",
+        "c1": "#6fb8ff",
+        "c2": "#ff9a2e",
+        "img": "thumbs/chonk-launch.jpg"
+      },
+      "tags": [
+        "funny",
+        "cat",
+        "launch",
+        "physics",
+        "2d",
+        "casual"
+      ],
+      "author": "GamingHub",
+      "license": "Original work © GamingHub (all rights reserved)",
+      "source": "",
+      "orientation": "any"
+    },
+    {
       "id": "relic-run",
       "title": "Relic Run",
       "category": "action",

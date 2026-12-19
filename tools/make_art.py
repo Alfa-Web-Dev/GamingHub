@@ -299,8 +299,26 @@ def highway():
     b += f'<g {A("gh-bob",.6)}><path d="M150 326 L168 292 H232 L250 326Z" fill="#e8302c"/><rect x="136" y="322" width="128" height="40" rx="12" fill="#e8302c"/><rect x="152" y="296" width="96" height="22" rx="6" fill="#1d2433"/><rect x="146" y="338" width="30" height="12" rx="4" fill="#ffb3a8"/><rect x="224" y="338" width="30" height="12" rx="4" fill="#ffb3a8"/><rect x="130" y="354" width="26" height="22" rx="6" fill="#16161c"/><rect x="244" y="354" width="26" height="22" rx="6" fill="#16161c"/></g>'
     return svg(b, d)
 
-BUILD = dict(zip(["relic-run","metro-sprint","drop-zone","voxel-valley","last-outpost","neon-snake","brick-smash","space-dodger","tile-merge","memory-match","minefield","tic-tac-toe","reflex-tap","astray","hexgl","neon-runner","sky-rings","tower-stack","highway-rush"],
-    [relic,metro,dropzone,voxel,outpost,snake,bricks,space,tiles,memory,mines,ttt,reflex,astray,hexgl,nrunner,rings,tower,highway]))
+# ───────────── Chonk Launch ─────────────
+def chonk():
+    d = lg("a", [(0, "#6fb8ff"), (1, "#e6f6ff")]) + lg("o", [(0, "#ffb347"), (1, "#ff8a1f")])
+    b = '<rect width="400" height="400" fill="url(#a)"/>' + cloud(90, 70, 1.3, d=11) + cloud(320, 120, 1, d=8, delay=2)
+    b += '<path d="M0 300 Q90 240 200 285 T400 270 V400 H0Z" fill="#b6ecd0"/><rect y="320" width="400" height="80" fill="#52c98f"/><rect y="372" width="400" height="28" fill="#9a6a3c"/>'
+    b += '<g stroke="#fff" stroke-width="7" stroke-linecap="round" opacity=".8"><path d="M40 150 H110"/><path d="M30 190 H100"/><path d="M60 230 H120"/></g>'
+    b += f'<g {A("gh-bob",1.4)}><ellipse cx="300" cy="352" rx="50" ry="9" fill="#ff5a3c" stroke="#0d2147" stroke-width="5"/></g>'
+    b += f'<g {A("gh-flip",2.4)}><g transform="translate(205 190)">'
+    b += '<path d="M-52 10 Q-86 -4 -78 -34" fill="none" stroke="#0d2147" stroke-width="22" stroke-linecap="round"/><path d="M-52 10 Q-86 -4 -78 -34" fill="none" stroke="#ff9a2e" stroke-width="13" stroke-linecap="round"/>'
+    b += '<path d="M-48 -34 L-40 -88 L-6 -56Z M48 -34 L40 -88 L6 -56Z" fill="#ff9a2e" stroke="#0d2147" stroke-width="6" stroke-linejoin="round"/><path d="M-38 -48 L-36 -74 L-18 -58Z M38 -48 L36 -74 L18 -58Z" fill="#ff8fb1"/>'
+    b += '<ellipse cx="0" cy="0" rx="76" ry="68" fill="url(#o)" stroke="#0d2147" stroke-width="6"/><ellipse cx="4" cy="24" rx="46" ry="34" fill="#ffe2b8"/>'
+    b += '<path d="M-26 -64 L-22 -42 M2 -68 L2 -44 M30 -64 L26 -42" stroke="#e07b12" stroke-width="9" stroke-linecap="round"/>'
+    b += '<g stroke="#0d2147" stroke-width="5"><ellipse cx="-26" cy="-6" rx="17" ry="21" fill="#fff"/><ellipse cx="26" cy="-6" rx="17" ry="21" fill="#fff"/></g><circle cx="-26" cy="-4" r="6" fill="#0d2147"/><circle cx="26" cy="-4" r="6" fill="#0d2147"/>'
+    b += '<path d="M-9 18 L9 18 L0 28Z" fill="#ff6fa5"/><ellipse cx="0" cy="48" rx="17" ry="20" fill="#b3233b" stroke="#0d2147" stroke-width="5"/>'
+    b += '<path d="M-46 24 L-86 16 M-46 34 L-84 42 M46 24 L86 16 M46 34 L84 42" stroke="#0d2147" stroke-width="4" stroke-linecap="round"/></g></g>'
+    b += f'<g {A("gh-twinkle",1.2)}><path d="M330 60 l7 16 17 2 -13 11 4 17 -15 -9 -15 9 4 -17 -13 -11 17 -2z" fill="#ffc23d" stroke="#0d2147" stroke-width="3"/></g>'
+    return svg(b, d)
+
+BUILD = dict(zip(["relic-run","metro-sprint","drop-zone","voxel-valley","last-outpost","neon-snake","brick-smash","space-dodger","tile-merge","memory-match","minefield","tic-tac-toe","reflex-tap","astray","hexgl","neon-runner","sky-rings","tower-stack","highway-rush","chonk-launch"],
+    [relic,metro,dropzone,voxel,outpost,snake,bricks,space,tiles,memory,mines,ttt,reflex,astray,hexgl,nrunner,rings,tower,highway,chonk]))
 
 def uniq(gid, s):
     for i in set(re.findall(r'\bid="([^"]+)"', s)):
