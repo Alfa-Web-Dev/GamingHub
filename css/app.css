@@ -174,3 +174,27 @@ main>.in:last-child footer.site{margin-bottom:30px}
 main>.in:first-child{padding-bottom:48px}
 .band .grid{padding-bottom:14px}
 .band.last{padding-top:calc(var(--sl) + 18px)}
+
+/* game page (opens before play, like Poki) */
+.gp{max-width:760px;margin:0 auto}
+.ghero{position:relative;display:block;aspect-ratio:4/3.4;border-radius:30px;overflow:hidden;background:#0d2147;box-shadow:0 14px 30px rgba(13,33,71,.28)}
+@media(min-width:700px){.ghero{aspect-ratio:16/10}}
+.ghero .art{position:absolute;inset:0}
+.ghero .shade{position:absolute;inset:0;background:linear-gradient(0deg,rgba(13,33,71,.88),rgba(13,33,71,.1) 55%,transparent)}
+.bigplay{position:absolute;left:50%;top:44%;width:84px;height:84px;margin:-42px 0 0 -42px;border-radius:50%;background:rgba(255,255,255,.9);color:var(--acc);display:flex;align-items:center;justify-content:center;box-shadow:0 8px 22px rgba(13,33,71,.35);transition:transform .15s}
+.bigplay svg{width:42px;height:42px;margin-left:4px}
+.ghero:active .bigplay{transform:scale(.94)}
+@media(hover:hover){.ghero:hover .bigplay{transform:scale(1.08)}}
+.gtxt{position:absolute;left:22px;right:22px;bottom:18px;color:#fff;text-shadow:0 2px 8px rgba(13,33,71,.5)}
+.gtxt b{display:block;font-size:clamp(26px,7vw,40px);font-weight:1000;letter-spacing:-.5px;line-height:1.05}
+.gtxt small{display:block;margin-top:4px;font-size:15px;font-weight:700;opacity:.9}
+.gbar{display:flex;gap:12px;align-items:center;margin:16px 0}
+.btn.go{flex:1;display:flex;align-items:center;justify-content:center;gap:8px;font-size:21px;padding:15px 24px;background:var(--acc);box-shadow:0 5px 0 var(--acc-d),0 12px 22px rgba(13,33,71,.22)}
+.btn.go svg{width:26px;height:26px}
+.btn.go:active{transform:translateY(4px);box-shadow:0 1px 0 var(--acc-d)}
+.gfav{display:flex!important;position:static!important;width:56px;height:56px;border-radius:50%;background:#fff!important;color:var(--ink)!important;align-items:center;justify-content:center;box-shadow:0 4px 0 rgba(13,33,71,.15);filter:none!important;border:0;flex:none}
+.gfav svg{width:26px;height:26px;stroke-width:2.4}.gfav[aria-pressed=true] svg{fill:#ff3d6e;stroke:#ff3d6e}
+.gcard{background:#fff;border-radius:26px;padding:18px 20px;box-shadow:0 8px 20px rgba(13,33,71,.12);margin-bottom:26px;color:var(--ink)}
+.gcard p{margin:0 0 12px;font-size:16px;font-weight:700;line-height:1.5}
+.gmeta{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:13.5px;font-weight:800;color:var(--ink2)}
+.gmeta span+span::before{content:"";display:inline-block;width:5px;height:5px;border-radius:50%;background:currentColor;opacity:.5;margin-right:16px;vertical-align:middle}

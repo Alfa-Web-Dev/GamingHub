@@ -114,10 +114,10 @@
   // .card = tile in a mosaic grid (one per game, so counts stay checkable). Sizes: 1x1, 2x2 (big), 2x1 (wide banners)
   function card(g, i, mosaic) {
     const wide = isWide(g), big = !wide && mosaic && i % 6 === 0, right = big && (i / 6) % 2 === 1;
-    return `<a class="card${big ? " big" : ""}${wide ? " wide" : ""}${right ? " r" : ""}" href="#/play/${esc(g.id)}" aria-label="Play ${esc(g.title)}">${art(g)}${heart(g)}<span class="cap">${esc(g.title)}</span></a>`;
+    return `<a class="card${big ? " big" : ""}${wide ? " wide" : ""}${right ? " r" : ""}" href="#/game/${esc(g.id)}" aria-label="${esc(g.title)}">${art(g)}${heart(g)}<span class="cap">${esc(g.title)}</span></a>`;
   }
   const grid = (list, cls) => `<div class="grid ${cls || ""}">${list.map((g, i) => card(g, i, true)).join("")}</div>`;
-  const rowcard = (g) => `<a class="rowcard${isWide(g) ? " wide" : ""}" href="#/play/${esc(g.id)}" aria-label="Play ${esc(g.title)}">${art(g)}
+  const rowcard = (g) => `<a class="rowcard${isWide(g) ? " wide" : ""}" href="#/game/${esc(g.id)}" aria-label="${esc(g.title)}">${art(g)}
     <span class="cap">${esc(g.title)}</span></a>`;
   const sec = (title, link, subtitle, icon) => link
     ? `<a class="sec" href="${link}"><h2>${icon || ""}${title}</h2>${ICON.chev}</a>`
@@ -260,6 +260,26 @@
     const wasOn = fsOn, byApp = fsByApp; fsOn = false; fsByApp = false;
     if (wasOn && !byApp && document.body.classList.contains("playing")) { if (history.length > 1) history.back(); else location.hash = "#/"; }
   });
+  function pageGame(id) {
+    const g = byId[id];
+    if (!g) return pageNotFound();
+    setTab(""); setTheme("home"); setTitle(g.title);
+    const more = DB.games.filter((x) => x.id !== id && (x.kids ? g.kids : !g.kids) && (g.kids || x.category === g.category)).concat(hotList()).filter((x, i, a) => x.id !== id && a.indexOf(x) === i).slice(0, 12);
+    const orient = g.orientation === "landscape" ? "Best in landscape" : g.orientation === "portrait" ? "Best in portrait" : "Portrait or landscape";
+    const best = scores()[id];
+    const playico = '<svg viewBox="0 0 24 24" style="fill:currentColor;stroke:none"><path d="M8 5.5v13l11-6.5z"/></svg>';
+    view.innerHTML = inn(`<div class="gp">
+      <a class="ghero" href="#/play/${esc(id)}" aria-label="Play ${esc(g.title)}">
+        <span class="art">${art(g)}</span>
+        <span class="shade"></span>
+        <span class="bigplay">${playico}</span>
+        <span class="gtxt"><b>${esc(g.title)}</b><small>by ${esc(g.author || "GamingHub")}</small></span>
+      </a>
+      <div class="gbar"><a class="btn go" href="#/play/${esc(id)}">${playico}Play now</a>${heart(g).replace('class="fav"', 'class="fav gfav"')}</div>
+      <div class="gcard"><p>${esc(g.desc)}</p>
+        <div class="gmeta"><span>${esc(catName(g.category))}</span><span>${orient}</span>${best ? `<span>Best score ${esc(best)}</span>` : ""}</div></div>
+    </div>` + sec("More games", "", "", ICON.grid) + `<div class="hs">${more.map(rowcard).join("")}</div>` + footer());
+  }
   function pagePlay(id) {
     const g = byId[id];
     if (!g) return pageNotFound();
@@ -319,6 +339,7 @@
     else if (parts[0] === "hot") pageHot();
     else if (parts[0] === "new") pageNew();
     else if (parts[0] === "me" || parts[0] === "favorites" || parts[0] === "recent") pageMe();
+    else if (parts[0] === "game") pageGame(parts[1]);
     else if (parts[0] === "play") pagePlay(parts[1]);
     else if (parts[0] === "search") pageSearch(new URLSearchParams(qs || "").get("q") || "");
     else if (parts[0] === "page") await pageStatic(parts[1]);
