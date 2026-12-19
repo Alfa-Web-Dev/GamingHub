@@ -1,14 +1,14 @@
-<!doctype html><html lang="en" class="t-sun"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<!doctype html><html lang="en" class="t-sun s-mine"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
 <title>Minefield</title><link rel="stylesheet" href="../_shared/base.css">
 <style>
-#g{display:grid;grid-template-columns:repeat(9,1fr);gap:4px;width:min(94vw,58vh,460px);aspect-ratio:1;padding:8px;border-radius:24px;background:#fff;box-shadow:0 8px 0 rgba(13,33,71,.12),0 18px 36px rgba(13,33,71,.18)}
-.c{border:0;border-radius:8px;background:#9db4ff;box-shadow:inset 0 -3px 0 rgba(13,33,71,.15);font-weight:900;font-size:min(5vw,22px);padding:0;color:var(--ink);display:flex;align-items:center;justify-content:center}
-.c.o{background:#eef3ff;box-shadow:none}.c.m{background:#ff5a3c}
-.n1{color:#1f8bff}.n2{color:#1fa56f}.n3{color:#ff5a3c}.n4{color:#8a63ff}.n5{color:#e8860c}.n6{color:#12a5b8}.n7,.n8{color:#0d2147}
-.modes{display:flex;gap:10px}.modes .btn{background:#fff;color:var(--ink);box-shadow:0 5px 0 rgba(13,33,71,.16);padding:11px 22px;font-size:16px}.modes .btn.on{background:var(--ink);color:#fff;box-shadow:0 5px 0 #000}
-</style></head>
+#g{display:grid;grid-template-columns:repeat(9,1fr);gap:4px;width:min(94vw,58vh,460px);aspect-ratio:1;padding:8px;border-radius:10px;background:var(--card);border:4px solid #c9d27a;box-shadow:0 8px 0 rgba(0,0,0,.25),0 18px 36px rgba(0,0,0,.3)}
+.c{border:0;border-radius:3px;background:#7a9a2a;box-shadow:inset 0 -3px 0 rgba(0,0,0,.28),inset 0 2px 0 rgba(255,255,255,.2);font-weight:900;font-size:min(5vw,22px);padding:0;color:#fff;display:flex;align-items:center;justify-content:center}
+.c.o{background:#46563a;box-shadow:none}.c.m{background:#ff5a3c}
+.n1{color:#7cc4ff}.n2{color:#7dff9f}.n3{color:#ff8a7a}.n4{color:#c4a8ff}.n5{color:#ffc27a}.n6{color:#6af0ff}.n7,.n8{color:#fff}
+.modes{display:flex;gap:10px}.modes .btn{background:var(--alt);color:var(--alt-ink);box-shadow:0 5px 0 rgba(0,0,0,.3);padding:11px 22px;font-size:16px}.modes .btn.on{background:var(--btn);color:#fff;box-shadow:0 5px 0 var(--btn-d)}
+</style><link rel="stylesheet" href="../_shared/skins.css"></head>
 <body><div class="wrap"><div class="hud"><span>Mines <b id="mc">10</b></span><span>Time <b id="t">0</b></span></div><div id="g"></div>
-<div class="modes"><button class="btn on" id="mDig">⛏ Dig</button><button class="btn" id="mFlag">🚩 Flag</button><button class="btn" id="re">↻</button></div>
+<div class="modes"><button class="btn on" id="mDig">Dig</button><button class="btn" id="mFlag">Flag</button><button class="btn" id="re">↻</button></div>
 <div class="hint">Long-press a tile to flag it</div></div>
 <div class="overlay" id="ov"><h2 id="ot"></h2><p id="op"></p><button class="btn" id="go">Play again</button></div>
 <script src="../_shared/gh.js"></script>
@@ -42,7 +42,7 @@
     if(opened===N*N-M)end(true);
   }
   function flag(i){if(over||!started&&false)return;var c=cells[i];if(c.open)return;c.flag=!c.flag;flags+=c.flag?1:-1;
-    c.el.textContent=c.flag?"🚩":"";document.getElementById("mc").textContent=M-flags;}
+    c.el.textContent=c.flag?"F":"";document.getElementById("mc").textContent=M-flags;}
   function end(win){over=true;clearInterval(timer);
     if(!win)cells.forEach(function(c){if(c.mine&&!c.flag){c.el.className="c m";c.el.textContent="💣";}});
     var sc=win?Math.max(10,1000-secs*5):0;if(win)GH.score(sc);

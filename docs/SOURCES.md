@@ -79,3 +79,6 @@ Neon Runner, Sky Rings, Tower Stack, Highway Rush, Voxel Valley and Last Outpost
 
 ## Cover art (data/art.json)
 Illustrated, animated SVG covers. The 19 GamingHub games are drawn by `tools/make_art.py` (original work). The 75 Kids Zone banners are the original Kiddo Games scene illustrations (owner's own work), extracted from the old site; ids are namespaced per game.
+
+## In-game fonts (games/_shared/fonts)
+Latin subsets of SIL Open Font License 1.1 fonts: Erica One, Gloock, Bricolage Grotesque, Silkscreen, Pixelify Sans, Nothing You Could Do, Smooch Sans, Big Shoulders, Tektur, Lora, Outfit, Jura.

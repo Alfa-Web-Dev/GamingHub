@@ -1,6 +1,6 @@
-<!doctype html><html lang="en" class="t-sky"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<!doctype html><html lang="en" class="t-sky s-brick"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
 <title>Brick Smash</title><link rel="stylesheet" href="../_shared/base.css">
-<style>canvas{width:min(94vw,520px);height:min(74vh,720px);border-radius:26px;background:linear-gradient(#fff,#eef4ff);box-shadow:0 8px 0 rgba(13,33,71,.12),0 18px 36px rgba(13,33,71,.18);touch-action:none}</style></head>
+<style>canvas{width:min(94vw,520px);height:min(74vh,720px);border-radius:26px;background:linear-gradient(#1b2358,#0e1233);box-shadow:0 8px 0 rgba(13,33,71,.12),0 18px 36px rgba(13,33,71,.18);touch-action:none}</style><link rel="stylesheet" href="../_shared/skins.css"></head>
 <body><div class="wrap"><div class="hud"><span>Score <b id="s">0</b></span><span>Lives <b id="l">3</b></span><span>Level <b id="lv">1</b></span></div><canvas id="c"></canvas></div>
 <div class="overlay on" id="ov"><h2 id="ot">Brick Smash</h2><p id="op">Drag to move the paddle. Tap to launch.</p><button class="btn" id="go">Play</button></div>
 <script src="../_shared/gh.js"></script>
@@ -47,9 +47,9 @@
     if(!ctx||!bricks)return;ctx.clearRect(0,0,W,H);var bw=(W-16)/COLS,bh=20;
     bricks.forEach(function(b){if(!b.alive)return;ctx.fillStyle=colors[b.r%colors.length];
       ctx.beginPath();if(ctx.roundRect)ctx.roundRect(8+b.c*bw,46+b.r*(bh+4),bw-3,bh,5);else ctx.rect(8+b.c*bw,46+b.r*(bh+4),bw-3,bh);ctx.fill();});
-    ctx.fillStyle="#0d2147";ctx.beginPath();if(ctx.roundRect)ctx.roundRect(px-pw/2,H-34,pw,12,6);else ctx.rect(px-pw/2,H-34,pw,12);ctx.fill();
+    ctx.fillStyle="#5ff0ff";ctx.beginPath();if(ctx.roundRect)ctx.roundRect(px-pw/2,H-34,pw,12,6);else ctx.rect(px-pw/2,H-34,pw,12);ctx.fill();
     ctx.fillStyle="#ff5a3c";ctx.beginPath();ctx.arc(ball.x,ball.y,ball.r,0,7);ctx.fill();ctx.fillStyle="rgba(255,255,255,.6)";ctx.beginPath();ctx.arc(ball.x-2,ball.y-2,2.2,0,7);ctx.fill();
-    if(held&&run){ctx.fillStyle="#5b6b8c";ctx.font="800 14px Nunito,system-ui";ctx.textAlign="center";ctx.fillText("Tap to launch",W/2,H/2+60);}
+    if(held&&run){ctx.fillStyle="#9aa6d8";ctx.font="800 14px Nunito,system-ui";ctx.textAlign="center";ctx.fillText("Tap to launch",W/2,H/2+60);}
   }
   (function loop(){step();draw();requestAnimationFrame(loop);})();
   document.getElementById("go").onclick=start;GH.ready();

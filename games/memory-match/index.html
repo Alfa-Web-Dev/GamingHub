@@ -1,15 +1,15 @@
-<!doctype html><html lang="en" class="t-lav"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<!doctype html><html lang="en" class="t-lav s-memory"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
 <title>Memory Match</title><link rel="stylesheet" href="../_shared/base.css">
 <style>
 #board{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;width:min(92vw,62vh,460px);aspect-ratio:1}
 .cd{position:relative;border:0;border-radius:16px;background:transparent;font-size:min(10vw,48px);perspective:600px;padding:0;color:inherit}
 .cd i{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-style:normal;border-radius:14px;
   backface-visibility:hidden;transition:transform .3s}
-.cd .f{background:linear-gradient(145deg,#4aa3ff,#1f6fe0);box-shadow:0 5px 0 #1553b3;color:rgba(255,255,255,.55);font-weight:900;transform:rotateY(0)}
-.cd .b{background:#fff;box-shadow:0 5px 0 rgba(13,33,71,.15);transform:rotateY(180deg)}
+.cd .f{background:linear-gradient(145deg,#ff8fb8,var(--btn));box-shadow:0 5px 0 var(--btn-d);color:rgba(255,255,255,.55);font-weight:900;transform:rotateY(0)}
+.cd .b{background:var(--card);box-shadow:0 5px 0 rgba(13,33,71,.15);transform:rotateY(180deg)}
 .cd.up .f{transform:rotateY(180deg)}.cd.up .b{transform:rotateY(0)}
 .cd.ok .b{background:#c9f5df;box-shadow:0 5px 0 #7bd8aa}
-</style></head>
+</style><link rel="stylesheet" href="../_shared/skins.css"></head>
 <body><div class="wrap"><div class="hud"><span>Moves <b id="m">0</b></span><span>Pairs <b id="p">0/8</b></span></div><div id="board"></div>
 <button class="btn" id="re">New game</button></div>
 <div class="overlay" id="ov"><h2>You did it! 🎉</h2><p id="op"></p><button class="btn" id="go">Play again</button></div>
