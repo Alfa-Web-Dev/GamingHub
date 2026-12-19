@@ -48,6 +48,75 @@
   ],
   "games": [
     {
+      "id": "rubber-chicken-rescue",
+      "title": "Rubber Chicken Rescue",
+      "category": "puzzle",
+      "desc": "Draw bouncy rubber planks to bounce a squeaky chicken home. Dodge pitchforks, ride the fans and collect all three stars in 10 levels.",
+      "thumb": {
+        "emoji": "",
+        "c1": "#7cc0ff",
+        "c2": "#ffe066",
+        "img": "thumbs/rubber-chicken-rescue.jpg"
+      },
+      "tags": [
+        "funny",
+        "puzzle",
+        "physics",
+        "draw",
+        "2d"
+      ],
+      "author": "GamingHub",
+      "license": "Original work © GamingHub (all rights reserved)",
+      "source": "",
+      "orientation": "landscape"
+    },
+    {
+      "id": "toilet-paper-dash",
+      "title": "Toilet Paper Dash",
+      "category": "arcade",
+      "desc": "Waffles the puppy stole the last roll! Run through a messy house, jump clutter, slide under lamps, smash vases and stay ahead of angry Dad.",
+      "thumb": {
+        "emoji": "",
+        "c1": "#c9f2de",
+        "c2": "#f2b45a",
+        "img": "thumbs/toilet-paper-dash.jpg"
+      },
+      "tags": [
+        "funny",
+        "runner",
+        "dog",
+        "endless",
+        "2d"
+      ],
+      "author": "GamingHub",
+      "license": "Original work © GamingHub (all rights reserved)",
+      "source": "",
+      "orientation": "any"
+    },
+    {
+      "id": "pizza-panic",
+      "title": "Pizza Panic",
+      "category": "racing",
+      "desc": "Deliver a wobbly tower of pizzas through a bumpy town. Gas and brake keep the stack standing. Stop at each house for tips, dodge cats and potholes.",
+      "thumb": {
+        "emoji": "",
+        "c1": "#ffc2cf",
+        "c2": "#ff5a3c",
+        "img": "thumbs/pizza-panic.jpg"
+      },
+      "tags": [
+        "funny",
+        "delivery",
+        "scooter",
+        "balance",
+        "2d"
+      ],
+      "author": "GamingHub",
+      "license": "Original work © GamingHub (all rights reserved)",
+      "source": "",
+      "orientation": "landscape"
+    },
+    {
       "id": "chonk-launch",
       "title": "Chonk Launch",
       "category": "casual",

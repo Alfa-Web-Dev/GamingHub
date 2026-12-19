@@ -317,8 +317,59 @@ def chonk():
     b += f'<g {A("gh-twinkle",1.2)}><path d="M330 60 l7 16 17 2 -13 11 4 17 -15 -9 -15 9 4 -17 -13 -11 17 -2z" fill="#ffc23d" stroke="#0d2147" stroke-width="3"/></g>'
     return svg(b, d)
 
-BUILD = dict(zip(["relic-run","metro-sprint","drop-zone","voxel-valley","last-outpost","neon-snake","brick-smash","space-dodger","tile-merge","memory-match","minefield","tic-tac-toe","reflex-tap","astray","hexgl","neon-runner","sky-rings","tower-stack","highway-rush","chonk-launch"],
-    [relic,metro,dropzone,voxel,outpost,snake,bricks,space,tiles,memory,mines,ttt,reflex,astray,hexgl,nrunner,rings,tower,highway,chonk]))
+# ───────────── Pizza Panic ─────────────
+def pizza():
+    d = lg("a", [(0, "#ffd9c2"), (.6, "#ffc2cf"), (1, "#d9c5ff")])
+    b = '<rect width="400" height="400" fill="url(#a)"/><circle cx="310" cy="110" r="46" fill="#fff2b8"/>' + cloud(90, 70, 1.2, d=10)
+    b += '<path d="M0 250 h40 v-60 h50 v60 h30 v-90 h60 v90 h40 v-50 h50 v50 h50 v-80 h50 v80 h30 V400 H0Z" fill="#c8b3f0" opacity=".8"/>'
+    b += '<rect y="300" width="400" height="100" fill="#4a4f72"/><rect y="296" width="400" height="10" fill="#f3e7d8"/>'
+    b += f'<path d="M0 352 h60 M100 352 h60 M200 352 h60 M300 352 h60" stroke="#ffd84a" stroke-width="7" {A("gh-dash",.5,"linear")}/>'
+    b += f'<g {A("gh-sway",1.1)}>'
+    for i in range(7):
+        b += f'<g transform="translate({126+ (i*i*0.6)} {236-i*22}) rotate({-2+i*1.4})"><rect x="-44" y="-20" width="88" height="22" rx="6" fill="{"#ff5a3c" if i%2==0 else "#ff7a4d"}" stroke="#0d2147" stroke-width="5"/><circle cx="0" cy="-9" r="5" fill="#fff2d6"/></g>'
+    b += '</g>'
+    b += f'<g {A("gh-bob",.7)}><circle cx="150" cy="334" r="26" fill="#2b2f4a" stroke="#0d2147" stroke-width="5"/><circle cx="150" cy="334" r="10" fill="#e9eaf3"/><circle cx="276" cy="334" r="26" fill="#2b2f4a" stroke="#0d2147" stroke-width="5"/><circle cx="276" cy="334" r="10" fill="#e9eaf3"/>'
+    b += '<path d="M120 300 L132 266 H236 L252 300 L292 290 L300 300 L276 330 H156 Z" fill="#1f8bff" stroke="#0d2147" stroke-width="6" stroke-linejoin="round"/>'
+    b += '<rect x="160" y="252" width="62" height="16" rx="8" fill="#fff" stroke="#0d2147" stroke-width="5"/><rect x="278" y="236" width="8" height="56" fill="#ffc23d"/>'
+    b += '<rect x="186" y="170" width="46" height="70" rx="18" fill="#ff8fb1" stroke="#0d2147" stroke-width="5"/><circle cx="208" cy="150" r="26" fill="#ffd9b8" stroke="#0d2147" stroke-width="5"/><path d="M182 148 a26 26 0 0 1 52 0Z" fill="#ff5a3c" stroke="#0d2147" stroke-width="5"/>'
+    b += '<ellipse cx="200" cy="154" rx="8" ry="10" fill="#fff" stroke="#0d2147" stroke-width="3"/><ellipse cx="220" cy="154" rx="8" ry="10" fill="#fff" stroke="#0d2147" stroke-width="3"/><circle cx="202" cy="156" r="3.5" fill="#0d2147"/><circle cx="222" cy="156" r="3.5" fill="#0d2147"/><ellipse cx="211" cy="174" rx="8" ry="9" fill="#b3233b" stroke="#0d2147" stroke-width="3"/>'
+    b += '<path d="M178 130 q-12 14 0 22 q10 -8 0 -22z" fill="#9ed0ff" stroke="#0d2147" stroke-width="2.5"/></g>'
+    return svg(b, d)
+
+# ───────────── Toilet Paper Dash ─────────────
+def tpd():
+    d = lg("a", [(0, "#c9f2de"), (1, "#aee6c8")])
+    b = '<rect width="400" height="400" fill="url(#a)"/>'
+    for i in range(6): b += f'<rect x="{i*70-10}" y="0" width="30" height="300" fill="#98dcbb" opacity=".6"/>'
+    b += '<rect y="300" width="400" height="100" fill="#f6efe2"/><rect y="300" width="400" height="8" fill="#d8cdb8"/>'
+    b += '<rect x="40" y="60" width="110" height="100" rx="10" fill="#bfe3ff" stroke="#0d2147" stroke-width="5"/><path d="M95 62v96M42 110h106" stroke="#fff" stroke-width="5"/><rect x="24" y="50" width="28" height="120" rx="10" fill="#ff8fb1"/><rect x="140" y="50" width="28" height="120" rx="10" fill="#ff8fb1"/>'
+    b += f'<path d="M-20 330 C60 322 100 338 170 330 S250 326 300 330" fill="none" stroke="#0d2147" stroke-width="22" stroke-linecap="round"/><path d="M-20 330 C60 322 100 338 170 330 S250 326 300 330" fill="none" stroke="#fff" stroke-width="15" stroke-linecap="round"/>'
+    b += f'<g {A("gh-spin",1.2,"linear")}><circle cx="300" cy="320" r="30" fill="#fff" stroke="#0d2147" stroke-width="5"/><circle cx="300" cy="320" r="19" fill="none" stroke="#c9d3ea" stroke-width="3"/><circle cx="300" cy="320" r="9" fill="#b88a58" stroke="#0d2147" stroke-width="3"/><path d="M300 290 v8" stroke="#c9d3ea" stroke-width="3"/></g>'
+    b += f'<g {A("gh-bob",.5)}><g transform="translate(200 250)">'
+    b += '<rect x="-52" y="-12" width="16" height="40" rx="8" fill="#d69a43" stroke="#0d2147" stroke-width="5"/><rect x="26" y="-12" width="16" height="40" rx="8" fill="#d69a43" stroke="#0d2147" stroke-width="5"/>'
+    b += '<path d="M-60 -34 q-22 -36 -6 -60" fill="none" stroke="#0d2147" stroke-width="18" stroke-linecap="round"/><path d="M-60 -34 q-22 -36 -6 -60" fill="none" stroke="#f2b45a" stroke-width="10" stroke-linecap="round"/>'
+    b += '<ellipse cx="0" cy="-20" rx="68" ry="42" fill="#f2b45a" stroke="#0d2147" stroke-width="6"/><ellipse cx="10" cy="-6" rx="40" ry="20" fill="#fff2d6"/>'
+    b += '<rect x="-30" y="-8" width="16" height="38" rx="8" fill="#f2b45a" stroke="#0d2147" stroke-width="5"/><rect x="44" y="-8" width="16" height="38" rx="8" fill="#f2b45a" stroke="#0d2147" stroke-width="5"/>'
+    b += '<circle cx="56" cy="-62" r="40" fill="#f2b45a" stroke="#0d2147" stroke-width="6"/><ellipse cx="36" cy="-70" rx="16" ry="34" transform="rotate(20 36 -70)" fill="#b9722e" stroke="#0d2147" stroke-width="5"/>'
+    b += '<ellipse cx="82" cy="-50" rx="22" ry="17" fill="#fff2d6" stroke="#0d2147" stroke-width="5"/><ellipse cx="98" cy="-58" rx="9" ry="7" fill="#0d2147"/><circle cx="64" cy="-72" r="11" fill="#fff" stroke="#0d2147" stroke-width="4"/><circle cx="67" cy="-72" r="5" fill="#0d2147"/><path d="M82 -34 q4 20 12 8 q4 -10 -12 -8z" fill="#ff6fa5" stroke="#0d2147" stroke-width="3"/></g></g>'
+    b += f'<g {A("gh-twinkle",1.4)}><path d="M340 70 l6 14 15 2 -11 10 3 15 -13 -8 -13 8 3 -15 -11 -10 15 -2z" fill="#ffc23d" stroke="#0d2147" stroke-width="3"/></g>'
+    return svg(b, d)
+
+# ───────────── Rubber Chicken Rescue ─────────────
+def rchicken():
+    d = lg("a", [(0, "#7cc0ff"), (1, "#e9f7ff")]) + lg("p", [(0, "#ff6fa5"), (1, "#ff3d81")])
+    b = '<rect width="400" height="400" fill="url(#a)"/>' + cloud(90, 70, 1.3, d=11) + cloud(310, 130, 1, d=8, delay=1)
+    b += '<path d="M0 320 Q100 270 200 310 T400 300 V400 H0Z" fill="#b6ecd0"/><rect y="350" width="400" height="50" fill="#52c98f"/>'
+    b += f'<g {A("gh-bob",1.2)}><path d="M60 250 L320 300" stroke="#0d2147" stroke-width="30" stroke-linecap="round"/><path d="M60 250 L320 300" stroke="url(#p)" stroke-width="20" stroke-linecap="round"/><path d="M80 254 L300 296" stroke="#fff" stroke-width="4" stroke-linecap="round" opacity=".6"/></g>'
+    b += '<path d="M300 90 l9 20 22 3 -16 15 4 22 -19 -11 -19 11 4 -22 -16 -15 22 -3z" fill="#ffc23d" stroke="#0d2147" stroke-width="5" stroke-linejoin="round"/>'
+    b += f'<g {A("gh-arc",1.6)}><g transform="translate(190 170)"><path d="M-24 40 l-6 30 M24 40 l6 30" stroke="#ff9a2e" stroke-width="10" stroke-linecap="round"/><ellipse cx="0" cy="0" rx="62" ry="54" fill="#ffe066" stroke="#0d2147" stroke-width="7"/><ellipse cx="-30" cy="10" rx="26" ry="20" fill="#ffd23a" stroke="#0d2147" stroke-width="5"/>'
+    b += '<circle cx="-10" cy="-52" r="15" fill="#ff5a3c" stroke="#0d2147" stroke-width="5"/><circle cx="14" cy="-56" r="15" fill="#ff5a3c" stroke="#0d2147" stroke-width="5"/><circle cx="34" cy="-46" r="12" fill="#ff5a3c" stroke="#0d2147" stroke-width="5"/>'
+    b += '<circle cx="22" cy="-14" r="20" fill="#fff" stroke="#0d2147" stroke-width="5"/><circle cx="-6" cy="-14" r="20" fill="#fff" stroke="#0d2147" stroke-width="5"/><circle cx="28" cy="-12" r="8" fill="#0d2147"/><circle cx="0" cy="-12" r="8" fill="#0d2147"/><path d="M36 0 L86 14 L36 30Z" fill="#ff9a2e" stroke="#0d2147" stroke-width="6" stroke-linejoin="round"/><path d="M38 32 q14 28 -4 24" fill="#ff5a3c" stroke="#0d2147" stroke-width="4"/></g></g>'
+    b += f'<g {A("gh-twinkle",1.3)}><path d="M60 100 l6 14 15 2 -11 10 3 15 -13 -8 -13 8 3 -15 -11 -10 15 -2z" fill="#fff" stroke="#0d2147" stroke-width="3"/></g>'
+    return svg(b, d)
+
+BUILD = dict(zip(["relic-run","metro-sprint","drop-zone","voxel-valley","last-outpost","neon-snake","brick-smash","space-dodger","tile-merge","memory-match","minefield","tic-tac-toe","reflex-tap","astray","hexgl","neon-runner","sky-rings","tower-stack","highway-rush","chonk-launch","pizza-panic","toilet-paper-dash","rubber-chicken-rescue"],
+    [relic,metro,dropzone,voxel,outpost,snake,bricks,space,tiles,memory,mines,ttt,reflex,astray,hexgl,nrunner,rings,tower,highway,chonk,pizza,tpd,rchicken]))
 
 def uniq(gid, s):
     for i in set(re.findall(r'\bid="([^"]+)"', s)):
