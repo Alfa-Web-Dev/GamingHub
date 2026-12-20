@@ -92,3 +92,6 @@ All files are real recordings / composed tracks released as **CC0 1.0 / public d
 - **Lavender CC0 packs**: 80 CC0 creature SFX, 100 CC0 SFX, 25 CC0 bang SFX, 50 CC0 sci-fi SFX, "Micro Pack – Cat Meows", "bb – Slide Whistle", Retro Arcade vehicle loops — CC0.
 - **jinglescript** foley (coin drop) — CC0.
 No credit is required; the authors are thanked here anyway.
+
+## Crypt Horde (original game, third-party CC0 assets)
+- 3D models (heroes Knight/Mage/Barbarian/Rogue, Skeleton Warrior/Minion/Rogue, Dungeon Remastered pieces) by **Kay Lousberg (KayKit)**, **CC0 1.0** — reused from `games/relic-run/assets/`. Game code, merging of skinned meshes, weapons, UI and cover art are original.

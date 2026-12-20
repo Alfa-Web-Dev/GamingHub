@@ -2396,6 +2396,30 @@
       "license": "Original work © GamingHub (all rights reserved)",
       "source": "",
       "orientation": "any"
+    },
+    {
+      "id": "crypt-horde",
+      "title": "Crypt Horde",
+      "category": "action",
+      "desc": "Survive six minutes in a haunted crypt. Pick a hero, let your weapons fire on their own and cut through endless skeleton hordes, level up, beat the Bone Lord and the Crypt King.",
+      "thumb": {
+        "emoji": "",
+        "c1": "#0f2a18",
+        "c2": "#7cff6b",
+        "img": "thumbs/crypt-horde.jpg"
+      },
+      "tags": [
+        "survival",
+        "roguelike",
+        "3d",
+        "skeletons",
+        "action",
+        "horde"
+      ],
+      "author": "GamingHub",
+      "license": "Original work © GamingHub (all rights reserved); 3D models KayKit CC0",
+      "source": "",
+      "orientation": "any"
     }
   ]
 }
