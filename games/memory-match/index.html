@@ -13,7 +13,7 @@
 <body><div class="wrap"><div class="hud"><span>Moves <b id="m">0</b></span><span>Pairs <b id="p">0/8</b></span></div><div id="board"></div>
 <button class="btn" id="re">New game</button></div>
 <div class="overlay" id="ov"><h2>You did it! 🎉</h2><p id="op"></p><button class="btn" id="go">Play again</button></div>
-<script src="../_shared/gh.js"></script>
+<script src="../_shared/gh.js"></script><script src="../_shared/rs.js"></script><script>RS.preload(["click","coin","bump","win"]);RS.music("magic",.26);RS.button();function S(n,o){return window.RS&&RS.play(n,o)}</script>
 <script>
 (function(){
   var E=["🐶","🐱","🦊","🐼","🐸","🦄","🐙","🦋"],bd=document.getElementById("board"),first=null,lock=false,moves=0,pairs=0;
@@ -26,14 +26,14 @@
       b.innerHTML='<i class="f">?</i><i class="b">'+e+'</i>';b.onclick=function(){flip(b);};bd.appendChild(b);});
   }
   function flip(b){
-    if(lock||b.classList.contains("up"))return;b.classList.add("up");
+    if(lock||b.classList.contains("up"))return;b.classList.add("up");S("click",{v:.8,r:1.2});
     if(!first){first=b;return;}
     moves++;document.getElementById("m").textContent=moves;
-    if(first.dataset.e===b.dataset.e){first.classList.add("ok");b.classList.add("ok");first=null;pairs++;
+    if(first.dataset.e===b.dataset.e){S("coin",{v:.8});first.classList.add("ok");b.classList.add("ok");first=null;pairs++;
       document.getElementById("p").textContent=pairs+"/8";if(pairs===8)win();}
-    else{lock=true;var a=first;first=null;setTimeout(function(){a.classList.remove("up");b.classList.remove("up");lock=false;},750);}
+    else{S("bump",{v:.7,r:.8});lock=true;var a=first;first=null;setTimeout(function(){a.classList.remove("up");b.classList.remove("up");lock=false;},750);}
   }
-  function win(){var sc=Math.max(10,200-moves*8);GH.score(sc);
+  function win(){S("win",{v:.8});var sc=Math.max(10,200-moves*8);GH.score(sc);
     document.getElementById("op").textContent=moves+" moves · score "+sc;setTimeout(function(){document.getElementById("ov").classList.add("on");},500);}
   document.getElementById("re").onclick=init;document.getElementById("go").onclick=init;init();GH.ready();
 })();

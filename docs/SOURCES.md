@@ -82,3 +82,13 @@ Illustrated, animated SVG covers. The 19 GamingHub games are drawn by `tools/mak
 
 ## In-game fonts (games/_shared/fonts)
 Latin subsets of SIL Open Font License 1.1 fonts: Erica One, Gloock, Bricolage Grotesque, Silkscreen, Pixelify Sans, Nothing You Could Do, Smooch Sans, Big Shoulders, Tektur, Lora, Outfit, Jura.
+
+## Recorded sound effects and music (games/_shared/audio, built by tools/make_audio.py)
+All files are real recordings / composed tracks released as **CC0 1.0 / public domain**, taken from the curated collection `Robj1925/free-sfx-library` (each upstream license checked there) and re-encoded to small MP3s:
+- **Kenney** (kenney.nl) Interface Sounds, Impact Sounds, RPG Audio — CC0.
+- **Wyzowl sfx-kit** (whooshes, pops, bounces, impacts, money, celebration) — CC0.
+- **Soundza soundkit** (cartoon pops, squeaks, fanfares, fail horns; 25 music beds used as background music) — CC0 (LICENSE-AUDIO in upstream).
+- **Warfork CC0 sound set** (weapons, footsteps, pickups, player voices, plus the "fvi-" music tracks) — CC0 (Team Forbidden).
+- **Lavender CC0 packs**: 80 CC0 creature SFX, 100 CC0 SFX, 25 CC0 bang SFX, 50 CC0 sci-fi SFX, "Micro Pack – Cat Meows", "bb – Slide Whistle", Retro Arcade vehicle loops — CC0.
+- **jinglescript** foley (coin drop) — CC0.
+No credit is required; the authors are thanked here anyway.

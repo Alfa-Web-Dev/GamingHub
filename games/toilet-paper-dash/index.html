@@ -24,7 +24,7 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
 <div class="btns"><button class="btn" id="play">Run!</button><button class="btn alt" id="shop1">Upgrades</button></div></div>
 <div class="overlay" id="shop"><h2>Upgrades</h2><p class="sub">Bones in the bank: <b id="bank">0</b></p><div id="rows" style="display:flex;flex-direction:column;gap:8px;width:100%"></div><button class="btn" id="shopx">Back</button></div>
 <div class="overlay" id="over"><h2 id="ot">Busted!</h2><div class="big"><span id="od">0</span></div><p id="om"></p><div class="btns"><button class="btn" id="again">Run again</button><button class="btn alt" id="shop2">Upgrades</button></div></div>
-<script src="../_shared/gh.js"></script><script src="../_shared/f2d.js"></script>
+<script src="../_shared/gh.js"></script><script src="../_shared/rs.js"></script><script src="../_shared/f2d.js"></script>
 <script>
 (function(){
 var cv=document.getElementById("c"),ST=F.stage(cv,620,520),ctx=ST.ctx,$=function(i){return document.getElementById(i)},INK=F.INK,SFX=F.SFX,rr=F.rr,line=F.line,rnd=F.rnd,pick=F.pick;
@@ -254,6 +254,7 @@ function draw(){
 }
 window.__tp={g:function(){return{state:state,x:wx,score:score,gap:gap,roll:roll,hits:hits,y:dog&&dog.y,bones:bones,dx:dog.x,sp:speed,obs:obs.map(function(o){return[o.t,o.x,o.w,o.hit]})}},jump:jump,slide:slide};
 var last=0;function loop(ts){var dt=Math.min(.033,(ts-last)/1000||0);last=ts;if(window.__ai)window.__ai();update(dt);draw();requestAnimationFrame(loop);}
+if(window.RS){RS.music("hop",.3);RS.button();}
 GH.load(function(d){if(d&&typeof d==="object"){S.coins=d.coins|0;S.best=d.best|0;if(d.up&&d.up.length===3)S.up=d.up.map(function(n){return Math.max(0,Math.min(MAXL,n|0));});if(S.best||S.coins||S.up.some(Boolean))firstRun=false;}reset();state="menu";GH.ready();requestAnimationFrame(loop);});
 })();
 </script></body></html>

@@ -9,18 +9,18 @@
 </style><link rel="stylesheet" href="../_shared/skins.css"></head>
 <body><div id="pad" role="button" tabindex="0"><div id="big">Tap to start</div><div id="sm">Wait for green, then tap as fast as you can</div></div>
 <div id="hist"></div>
-<script src="../_shared/gh.js"></script>
+<script src="../_shared/gh.js"></script><script src="../_shared/rs.js"></script><script>RS.preload(["error","ok","win","coin"]);RS.button();function S(n,o){return window.RS&&RS.play(n,o)}</script>
 <script>
 (function(){
   var pad=document.getElementById("pad"),big=document.getElementById("big"),sm=document.getElementById("sm"),hist=document.getElementById("hist");
   var state="idle",t0,to,times=[],best=null;
   function arm(){state="wait";pad.className="wait";big.textContent="Wait…";sm.textContent="Don't tap yet";
-    to=setTimeout(function(){state="go";pad.className="go";big.textContent="TAP!";sm.textContent="";t0=performance.now();},1000+Math.random()*3000);}
+    to=setTimeout(function(){state="go";pad.className="go";big.textContent="TAP!";S("ok",{v:.9});sm.textContent="";t0=performance.now();},1000+Math.random()*3000);}
   function tap(){
     if(state==="idle"||state==="result"){arm();return;}
-    if(state==="wait"){clearTimeout(to);state="result";pad.className="";big.textContent="Too soon!";sm.textContent="Tap to try again";return;}
+    if(state==="wait"){clearTimeout(to);state="result";pad.className="";S("error",{v:.9});big.textContent="Too soon!";sm.textContent="Tap to try again";return;}
     if(state==="go"){var ms=Math.round(performance.now()-t0);times.push(ms);state="result";pad.className="";
-      big.textContent=ms+" ms";var sc=Math.max(0,1000-ms);if(best===null||sc>best){best=sc;}GH.score(sc);
+      S(ms<300?"win":"coin",{v:.8});big.textContent=ms+" ms";var sc=Math.max(0,1000-ms);if(best===null||sc>best){best=sc;}GH.score(sc);
       sm.textContent="Score "+sc+" · tap to go again";var avg=Math.round(times.reduce(function(a,b){return a+b;},0)/times.length);
       hist.textContent="Rounds "+times.length+" · average "+avg+" ms · best "+Math.min.apply(null,times)+" ms";}
   }

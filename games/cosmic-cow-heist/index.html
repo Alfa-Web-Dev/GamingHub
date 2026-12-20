@@ -5,7 +5,7 @@ html,body{margin:0;height:100%;overflow:hidden;touch-action:none;user-select:non
 canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
 .hud{position:fixed;left:0;right:0;top:calc(10px + env(safe-area-inset-top));pointer-events:none;z-index:3}
 .hud span{font-size:14px}
-#hint{position:fixed;left:0;right:0;top:calc(62px + env(safe-area-inset-top));text-align:center;z-index:3;pointer-events:none;color:#d6ff5c;font-weight:900;font-size:16px;font-family:var(--font-d);text-shadow:0 2px 0 #1a0b3b;transition:opacity .4s}
+#hint{position:fixed;left:0;right:0;top:calc(92px + env(safe-area-inset-top));text-align:center;z-index:3;pointer-events:none;color:#d6ff5c;font-weight:900;font-size:16px;font-family:var(--font-d);text-shadow:0 2px 0 #1a0b3b;transition:opacity .4s}
 #beam{position:fixed;right:calc(16px + env(safe-area-inset-right));bottom:calc(18px + env(safe-area-inset-bottom));width:104px;height:104px;border-radius:50%;border:0;z-index:4;touch-action:none;display:none;padding:0;
  background:conic-gradient(#d6ff5c calc(var(--e,100)*1%),#3a1d6e 0);box-shadow:0 6px 0 #0c0420,0 0 24px rgba(214,255,92,.35);cursor:pointer}
 #beam.on{display:block}
@@ -28,7 +28,7 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
 <div class="btns"><button class="btn" id="play">Abduct!</button><button class="btn alt" id="shop1">Upgrades</button></div></div>
 <div class="overlay" id="shop"><h2>Upgrades</h2><p class="sub">Space bucks: <b id="bank">0</b></p><div id="rows" style="display:flex;flex-direction:column;gap:8px;width:100%"></div><button class="btn" id="shopx">Back</button></div>
 <div class="overlay" id="over"><h2 id="ot">Heist over</h2><div class="big"><span id="od">0</span></div><p id="om"></p><div class="btns"><button class="btn" id="again">Again!</button><button class="btn alt" id="shop2">Upgrades</button></div></div>
-<script src="../_shared/gh.js"></script><script src="../_shared/f2d.js"></script>
+<script src="../_shared/gh.js"></script><script src="../_shared/rs.js"></script><script src="../_shared/f2d.js"></script>
 <script>
 (function(){
 var cv=document.getElementById("c"),$=function(i){return document.getElementById(i)};
@@ -76,18 +76,19 @@ function endRun(){
 }
 function say(s){bub=s;bubT=1.3;}
 function hit(){
-  if(inv>0)return;hearts--;inv=1.5;shake=14;SFX.thud();SFX.squeak();combo=0;fx.burst(ufo.x,ufo.y,14,"#ff4d6d",260,"star");fx.pop("OUCH!",ufo.x,ufo.y-40,"#ff4d6d");say(pick(["Not the paint!","My antenna!","Rude."]));
+  if(inv>0)return;hearts--;inv=1.5;shake=14;SFX.thud();if(window.RS)RS.play("alien",{r:1.3});else SFX.squeak();combo=0;fx.burst(ufo.x,ufo.y,14,"#ff4d6d",260,"star");fx.pop("OUCH!",ufo.x,ufo.y-40,"#ff4d6d");say(pick(["Not the paint!","My antenna!","Rude."]));
   if(hearts<=0)endRun();
 }
 function collect(e){
   e.got=true;combo++;comboT=4;var m=Math.min(5,1+Math.floor((combo-1)/3)),p=pts(e)*m;score+=p;
-  SFX[e.t==="gold"?"win":e.t==="hen"?"squeak":e.t==="farmer"?"honk":"moo"]();SFX.coin();
+  if(e.t==="hen"&&window.RS)RS.play("critter",{r:1.5});else SFX[e.t==="gold"?"win":e.t==="farmer"?"honk":"moo"]();SFX.coin();
   fx.burst(ufo.x,ufo.y+30,e.t==="gold"?18:10,e.t==="gold"?"#ffd23f":"#d6ff5c",240,"star",300);fx.pop("+"+p,ufo.x,ufo.y-30,e.t==="gold"?"#ffd23f":"#d6ff5c");
   if(e.t==="farmer"){forks.forEach(function(f){if(f.own===e)f.dead=true;});say("See ya, farmer!");}
   else if(Math.random()<.35)say(pick(["Moooo-ve over!","Fresh milk!","Steak night!","Take me home!"]));
 }
 /* ───────── input ───────── */
-function setBeam(v){if(state!=="play")v=false;if(v&&hot)v=false;beamOn=v;$("beam").classList.toggle("down",v);if(v)F.ac();}
+var beamSnd=null;
+function setBeam(v){if(state!=="play")v=false;if(v&&hot)v=false;if(v!==beamOn&&window.RS){if(v){beamSnd=RS.loop("beam",.5);}else if(beamSnd){beamSnd.stop();beamSnd=null;}}beamOn=v;$("beam").classList.toggle("down",v);if(v)F.ac();}
 var bt=$("beam");
 bt.addEventListener("pointerdown",function(e){e.preventDefault();e.stopPropagation();bt.setPointerCapture&&bt.setPointerCapture(e.pointerId);setBeam(true);});
 ["pointerup","pointercancel","lostpointercapture"].forEach(function(n){bt.addEventListener(n,function(){setBeam(false);});});
@@ -238,12 +239,13 @@ function draw(){
   forks.forEach(drawFork);
   if(state==="play"||state==="over"||state==="menu")drawUfo();
   fx.draw(ctx,function(x){return x},function(y){return y});
-  if(state==="play"){drawHearts();if(combo>1){ctx.font="1000 18px Nunito,sans-serif";ctx.textAlign="left";ctx.strokeStyle=INK;ctx.lineWidth=5;ctx.fillStyle="#ffd23f";var m="Combo x"+Math.min(5,1+Math.floor((combo-1)/3));ctx.strokeText(m,14,70);ctx.fillText(m,14,70);ctx.fillStyle="#d6ff5c";ctx.fillRect(14,78,70*Math.max(0,comboT/4),5);}}
+  if(state==="play"){drawHearts();if(combo>1){ctx.font="1000 18px Nunito,sans-serif";ctx.textAlign="left";ctx.strokeStyle=INK;ctx.lineWidth=5;ctx.fillStyle="#ffd23f";var m="Combo x"+Math.min(5,1+Math.floor((combo-1)/3));ctx.strokeText(m,50,70);ctx.fillText(m,50,70);ctx.fillStyle="#d6ff5c";ctx.fillRect(50,78,70*Math.max(0,comboT/4),5);}}
   ctx.restore();
   if(state==="play"){$("sc").textContent=score;var m2=Math.min(5,1+Math.floor((combo-1)/3));$("cb").textContent="x"+(combo>0?m2:1);}
 }
 var last=0;function loop(ts){var dt=Math.min(.033,(ts-last)/1000||0);last=ts;update(dt);draw();requestAnimationFrame(loop);}
 window.__cc={get s(){return{state:state,score:score,hearts:hearts,ents:ents,ufo:ufo,forks:forks,GY:GY,t:t}},beam:setBeam,go:startGame};
+if(window.RS){RS.music("prairie",.3);RS.preload(["alien","thud","hurt"]);RS.button();}
 GH.load(function(d){if(d&&typeof d==="object"){S.coins=d.coins|0;S.best=d.best|0;if(d.up&&d.up.length===3)S.up=d.up.map(function(n){return Math.max(0,Math.min(MAXL,n|0));});if(S.best||S.coins||S.up.some(Boolean))firstRun=false;}reset();GH.ready();requestAnimationFrame(loop);});
 })();
 </script></body></html>

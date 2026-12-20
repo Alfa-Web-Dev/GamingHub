@@ -24,7 +24,7 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
 <div class="overlay on" id="menu"><h2>Rubber Chicken Rescue</h2><p>Draw bouncy rubber planks with your finger to bounce the chicken home to the coop. Grab all 3 stars!</p><div class="btns"><button class="btn" id="play">Play</button></div></div>
 <div class="overlay" id="lvl"><h2>Choose a level</h2><div class="lv" id="lv"></div><button class="btn alt" id="lvx">Back</button></div>
 <div class="overlay" id="win"><h2 id="wt">Egg-cellent!</h2><div class="stars" id="ws"></div><p id="wm"></p><div class="btns"><button class="btn" id="next">Next level</button><button class="btn alt" id="redo">Replay</button></div></div>
-<script src="../_shared/gh.js"></script><script src="../_shared/f2d.js"></script>
+<script src="../_shared/gh.js"></script><script src="../_shared/rs.js"></script><script src="../_shared/f2d.js"></script>
 <script>
 (function(){
 var cv=document.getElementById("c"),ST=F.stage(cv,800,500),ctx=ST.ctx,$=function(i){return document.getElementById(i)},INK=F.INK,SFX=F.SFX,rr=F.rr,line=F.line,rnd=F.rnd,pick=F.pick,fx=F.FX();
@@ -195,6 +195,7 @@ window.__rc={LV:LV,load:function(i){loadLevel(i);},sim:function(pl,mt){lines=pl;
   for(var k=0;k<n;k++){var m=1+Math.floor(Math.random()*3),pl=[],used=0;for(var j=0;j<m;j++){var x=rnd(40,760),y=rnd(80,450),a=rnd(-1.2,1.2)+(Math.random()<.5?0:3.14),ll=rnd(60,200);if(used+ll>ink)break;used+=ll;var p=[];for(var s=0;s<=ll;s+=10)p.push([x+Math.cos(a)*s,y+Math.sin(a)*s]);pl.push(p);}
     var r=simulate(pl,10);if(r.r==="win"&&r.stars>best.stars){best={stars:r.stars,n:pl.length};sol=pl;if(r.stars===3)break;}}
   return {best:best,sol:sol};}};
+if(window.RS){RS.music("summer",.3);RS.button();}
 GH.load(function(d){if(d&&typeof d==="object"&&d.stars)S.stars=d.stars.map(function(n){return n|0;});S.best=(d&&d.best)|0;L=LV[0];buildStatics();chick={x:L.drop[0],y:L.drop[1],vx:0,vy:0,rot:0,live:false};lines=[];gotStars=[false,false,false];inkUsed=0;GH.ready();requestAnimationFrame(loop);});
 })();
 </script></body></html>

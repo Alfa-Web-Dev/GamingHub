@@ -10,7 +10,7 @@
 </style><link rel="stylesheet" href="../_shared/skins.css"></head>
 <body><div class="wrap"><div class="hud"><span>Wins <b id="w">0</b></span><span>Draws <b id="d">0</b></span><span>Losses <b id="l">0</b></span></div>
 <div id="g"></div><div class="sub" id="m">Your move — you are X</div><button class="btn" id="re">New round</button></div>
-<script src="../_shared/gh.js"></script>
+<script src="../_shared/gh.js"></script><script src="../_shared/rs.js"></script><script>RS.preload(["wood","win","fail","bump"]);RS.music("peaceful",.26);RS.button();function S(n,o){return window.RS&&RS.play(n,o)}</script>
 <script>
 (function(){
   var L=[[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]],B,done,w=0,d=0,l=0,g=document.getElementById("g");
@@ -24,15 +24,15 @@
   function paint(){B.forEach(function(v,i){var e=g.children[i];e.textContent=v||"";e.className="c"+(v?" "+v.toLowerCase():"");});
     var r=win(B);if(r)r.line.forEach(function(i){g.children[i].classList.add("w");});}
   function finish(){var r=win(B),m=document.getElementById("m");done=true;
-    if(r&&r.p==="X"){w++;m.textContent="You win! 🎉";}else if(r){l++;m.textContent="I win this one 😄";}else{d++;m.textContent="It's a draw";}
+    if(r&&r.p==="X"){w++;S("win",{v:.8});m.textContent="You win!";}else if(r){l++;S("fail",{v:.7});m.textContent="I win this one";}else{d++;S("bump");m.textContent="It's a draw";}
     document.getElementById("w").textContent=w;document.getElementById("d").textContent=d;document.getElementById("l").textContent=l;GH.score(w);}
   function play(i){
-    if(done||B[i])return;B[i]="X";paint();if(win(B)||B.every(Boolean))return finish();
+    if(done||B[i])return;B[i]="X";S("wood",{v:.8,r:1.1});paint();if(win(B)||B.every(Boolean))return finish();
     document.getElementById("m").textContent="Thinking…";
     setTimeout(function(){
       var e=[];B.forEach(function(v,k){if(!v)e.push(k);});
       var mv=(Math.random()<.22)?e[Math.floor(Math.random()*e.length)]:minimax(B.slice(),"O").i; // beatable on purpose
-      B[mv]="O";paint();if(win(B)||B.every(Boolean))return finish();
+      B[mv]="O";S("wood",{v:.8,r:.85});paint();if(win(B)||B.every(Boolean))return finish();
       document.getElementById("m").textContent="Your move — you are X";},350);
   }
   document.getElementById("re").onclick=init;init();GH.ready();

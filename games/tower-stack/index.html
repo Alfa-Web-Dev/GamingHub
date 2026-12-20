@@ -8,8 +8,10 @@
 <div id="sc">0</div><div id="msg"></div><div id="hint">Tap to drop the block</div>
 <div class="overlay on" id="ov"><h2 id="oh">TOWER STACK</h2><p id="op">Tap (or press Space) to drop the sliding block.<br>Line it up perfectly to keep the tower wide!</p><button class="btn" id="go">▶ Play</button></div>
 <script src="../_shared/gh.js"></script>
+<script src="../_shared/rs.js"></script><script>RS.music("field",.28);RS.button();RS.preload(["coin","click","bump","thud","hurt","boom","fail","whoosh","explosion","skid","pistol","rifle","shotgun","reload","empty","hitmark","jump","wood","ok","engine"])</script>
 <script type="module">
-import { createStage, THREE, input, tone, makeBurst } from "../_shared/gh3d.js";
+import { createStage, THREE, input, makeBurst } from "../_shared/gh3d.js";
+const tone = RS.tone, noise = RS.noise;
 const S = createStage({ background: 0x1e293b, fov: 45, near: .5 });
 if (S) {
 const { scene, camera, renderer } = S;
@@ -53,8 +55,8 @@ function drop() {
     const sg = Math.sign(delta), cen = top[ax] + delta / 2 + sg * size / 2;
     const piece = block(dir ? over : c.w, dir ? c.d : over, dir ? cen : c.m.position.x, dir ? c.m.position.z : cen, level);
     pieces.push({ m: piece, v: new THREE.Vector3(0, 0, 0), s: Math.sign(delta), ax });
-    tone(240, .12, "square", .05, -80);
-  } else { tone(700 + Math.min(level, 20) * 25, .2, "triangle", .07); say("PERFECT!"); burst.emit(new THREE.Vector3(top.x, level * H, top.z), 0xfde047, 24, 6); }
+    RS.play("wood", { v: .8 });
+  } else { RS.play("ok", { r: 1 + Math.min(level, 20) * .02 }); say("PERFECT!"); burst.emit(new THREE.Vector3(top.x, level * H, top.z), 0xfde047, 24, 6); }
   scene.remove(c.m);
   const nb = { w: dir ? nsize : top.w, d: dir ? top.d : nsize, x: dir ? pos : top.x, z: dir ? top.z : pos };
   nb.m = block(nb.w, nb.d, nb.x, nb.z, level); stack.push(nb);
@@ -65,7 +67,7 @@ function say(t) { const m = $("msg"); m.textContent = t; m.style.opacity = 1; cl
 function start() { reset(); st = "play"; $("ov").classList.remove("on"); $("hint").style.opacity = 1; }
 function gameOver() {
   st = "over"; const s = level - 1; best = Math.max(best, s); GH.score(s);
-  pieces.push({ m: cur.m, v: new THREE.Vector3(0, 0, 0), s: 1, ax: dir ? "x" : "z" }); tone(150, .5, "sawtooth", .08, -100);
+  pieces.push({ m: cur.m, v: new THREE.Vector3(0, 0, 0), s: 1, ax: dir ? "x" : "z" }); RS.play("fail", { v: .8 });
   $("oh").textContent = "TOWER FELL!"; $("op").innerHTML = "Height <b>" + s + "</b> · Best " + best; $("go").textContent = "↻ Play again";
   setTimeout(() => $("ov").classList.add("on"), 700);
 }

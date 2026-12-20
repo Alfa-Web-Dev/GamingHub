@@ -10,7 +10,7 @@
 <body><div class="wrap"><div class="hud"><span>Score <b id="s">0</b></span><span>Best <b id="b">0</b></span></div><div id="g"></div>
 <div class="hint">Swipe or use arrow keys. Match numbers to merge.</div><button class="btn" id="re">New game</button></div>
 <div class="overlay" id="ov"><h2>No moves left</h2><p id="op"></p><button class="btn" id="go">Try again</button></div>
-<script src="../_shared/gh.js"></script>
+<script src="../_shared/gh.js"></script><script src="../_shared/rs.js"></script><script>RS.preload(["pop","swish","coin","fail","whoosh"]);RS.music("flower",.26);RS.button();function S(n,o){return window.RS&&RS.play(n,o)}</script>
 <script>
 (function(){
   var B,score=0,best=0,gEl=document.getElementById("g");
@@ -34,11 +34,11 @@
       var s=slide(line);gained+=s.gain;if(d===1||d===3)s.row.reverse();
       for(var k=0;k<4;k++){var v=s.row[k];if(d<2)nb[i][k]=v;else nb[k][i]=v;if(v!==line[(d===1||d===3)?3-k:k])moved=true;}
     }
-    if(!moved)return;B=nb;score+=gained;spawn();render();GH.score(score);if(stuck())over();
+    if(!moved)return;B=nb;S(gained?"pop":"swish",{v:gained?.9:.5,r:gained?.8+Math.min(gained,512)/1200:1});if(gained)S("coin",{v:.35,r:.8});score+=gained;spawn();render();GH.score(score);if(stuck())over();
   }
   function stuck(){for(var y=0;y<4;y++)for(var x=0;x<4;x++){if(!B[y][x])return false;
     if(x<3&&B[y][x]===B[y][x+1])return false;if(y<3&&B[y][x]===B[y+1][x])return false;}return true;}
-  function over(){document.getElementById("op").textContent="Score "+score;setTimeout(function(){document.getElementById("ov").classList.add("on");},300);}
+  function over(){S("fail",{v:.8});document.getElementById("op").textContent="Score "+score;setTimeout(function(){document.getElementById("ov").classList.add("on");},300);}
   addEventListener("keydown",function(e){var m={ArrowLeft:0,ArrowRight:1,ArrowUp:2,ArrowDown:3,a:0,d:1,w:2,s:3}[e.key];
     if(m!==undefined){move(m);e.preventDefault();}});
   var t0;addEventListener("touchstart",function(e){t0={x:e.touches[0].clientX,y:e.touches[0].clientY};},{passive:true});

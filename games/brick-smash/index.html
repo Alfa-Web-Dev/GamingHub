@@ -3,7 +3,7 @@
 <style>canvas{width:min(94vw,520px);height:min(74vh,720px);border-radius:26px;background:linear-gradient(#1b2358,#0e1233);box-shadow:0 8px 0 rgba(13,33,71,.12),0 18px 36px rgba(13,33,71,.18);touch-action:none}</style><link rel="stylesheet" href="../_shared/skins.css"></head>
 <body><div class="wrap"><div class="hud"><span>Score <b id="s">0</b></span><span>Lives <b id="l">3</b></span><span>Level <b id="lv">1</b></span></div><canvas id="c"></canvas></div>
 <div class="overlay on" id="ov"><h2 id="ot">Brick Smash</h2><p id="op">Drag to move the paddle. Tap to launch.</p><button class="btn" id="go">Play</button></div>
-<script src="../_shared/gh.js"></script>
+<script src="../_shared/gh.js"></script><script src="../_shared/rs.js"></script><script>RS.preload(["bump","wood","pop","glass","powerup","hurt","whoosh","fail"]);RS.music("insist",.26);RS.button();function S(n,o){return window.RS&&RS.play(n,o)}</script>
 <script>
 (function(){
   var cv=document.getElementById("c"),W=300,H=400,ctx;
@@ -18,7 +18,7 @@
   }
   function hud(){document.getElementById("s").textContent=score;document.getElementById("l").textContent=lives;document.getElementById("lv").textContent=level;}
   function start(){document.getElementById("ov").classList.remove("on");reset(true);run=true;}
-  function launch(){if(!held)return;held=false;var sp=Math.min(5+level*.5,9);ball.vx=(Math.random()<.5?-1:1)*sp*.5;ball.vy=-sp;}
+  function launch(){if(!held)return;held=false;S("whoosh",{v:.6});var sp=Math.min(5+level*.5,9);ball.vx=(Math.random()<.5?-1:1)*sp*.5;ball.vy=-sp;}
   function move(clientX){var r=cv.getBoundingClientRect();px=Math.max(pw/2,Math.min(W-pw/2,clientX-r.left));}
   cv.addEventListener("pointermove",function(e){move(e.clientX);});
   cv.addEventListener("pointerdown",function(e){move(e.clientX);launch();});
@@ -28,18 +28,18 @@
     if(!run)return;
     if(held){ball.x=px;ball.y=H-48;return;}
     ball.x+=ball.vx;ball.y+=ball.vy;
-    if(ball.x<ball.r){ball.x=ball.r;ball.vx*=-1;}if(ball.x>W-ball.r){ball.x=W-ball.r;ball.vx*=-1;}
-    if(ball.y<ball.r){ball.y=ball.r;ball.vy*=-1;}
+    if(ball.x<ball.r){ball.x=ball.r;ball.vx*=-1;S("bump",{v:.5});}if(ball.x>W-ball.r){ball.x=W-ball.r;ball.vx*=-1;S("bump",{v:.5});}
+    if(ball.y<ball.r){ball.y=ball.r;ball.vy*=-1;S("bump",{v:.5});}
     var py=H-34;
     if(ball.vy>0&&ball.y+ball.r>=py&&ball.y+ball.r<=py+14&&Math.abs(ball.x-px)<=pw/2+ball.r){
-      var off=(ball.x-px)/(pw/2),sp=Math.hypot(ball.vx,ball.vy);ball.vx=off*sp*.85;ball.vy=-Math.sqrt(Math.max(sp*sp-ball.vx*ball.vx,4));}
+      S("wood",{v:.7});var off=(ball.x-px)/(pw/2),sp=Math.hypot(ball.vx,ball.vy);ball.vx=off*sp*.85;ball.vy=-Math.sqrt(Math.max(sp*sp-ball.vx*ball.vx,4));}
     var bw=(W-16)/COLS,bh=20;
     for(var i=0;i<bricks.length;i++){var b=bricks[i];if(!b.alive)continue;
       var bx=8+b.c*bw,by=46+b.r*(bh+4);
       if(ball.x+ball.r>bx&&ball.x-ball.r<bx+bw-3&&ball.y+ball.r>by&&ball.y-ball.r<by+bh){
-        b.alive=false;score+=10*level;ball.vy*=-1;hud();GH.score(score);break;}}
-    if(!bricks.some(function(b){return b.alive;})){level++;reset(false);}
-    if(ball.y>H+10){lives--;hud();if(lives<=0){run=false;document.getElementById("ot").textContent="Game over";
+        b.alive=false;S("pop",{r:.75+b.r*.12});S("glass",{v:.35,r:1+b.c*.04});score+=10*level;ball.vy*=-1;hud();GH.score(score);break;}}
+    if(!bricks.some(function(b){return b.alive;})){level++;S("powerup",{v:.8});reset(false);}
+    if(ball.y>H+10){lives--;S("hurt",{v:.8});hud();if(lives<=0){run=false;document.getElementById("ot").textContent="Game over";
       document.getElementById("op").textContent="Score "+score;document.getElementById("go").textContent="Play again";
       document.getElementById("ov").classList.add("on");GH.score(score);}else{held=true;}}
   }

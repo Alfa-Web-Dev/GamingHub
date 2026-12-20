@@ -232,3 +232,33 @@ export const SFX = {
     }
   }
 };
+
+/* ── Recorded-sample layer: when games/_shared/rs.js is loaded, the main sounds are real CC0 recordings (positioned with spatial());
+      the synthesized versions above stay as the fallback until the samples have loaded. ── */
+(function () {
+  const R = () => window.RS;
+  const pos = (x, z, base, ref) => spatial(x, z, base, ref);
+  const GN = { pistol: "pistol", smg: "rifle", rifle: "rifle", shotgun: "shotgun" };
+  const at = (name, x, z, base, ref, o = {}) => { const s = pos(x, z, base, ref); if (s.g < 0.01) return true; return R().play(name, Object.assign({ v: Math.min(1, s.g), pan: s.pan }, o)); };
+  const own = (name, v, o = {}) => R().play(name, Object.assign({ v }, o));
+  const MAP = {
+    shot: (type, x, z, ownS = false, vol = 1) => { const n = GN[type] || "pistol"; return ownS ? own(n, 0.95 * vol) : at(n, x, z, 1.0, 22); },
+    empty: (x, z, o) => own("empty", 0.5), reload: () => own("reload", 0.7), swap: () => own("reload", 0.6, { r: 1.2 }),
+    whiz: (x, z) => at("ricochet", x, z, 0.7, 6),
+    impact: (surf, x, z) => at(surf === "flesh" ? "thud" : surf === "metal" ? "metal" : surf === "wood" ? "wood" : "bump", x, z, 0.9, 10),
+    step: (surf, x, z, o = false, run = false) => { const n = surf === "grass" || surf === "dirt" ? "step_grass" : surf === "sand" ? "step_snow" : surf === "wood" ? "step_wood" : "step_concrete"; return o ? own(n, run ? 0.6 : 0.4) : at(n, x, z, run ? 0.6 : 0.4, 5); },
+    jump: () => own("jump", 0.35), land: (surf, x, z, o = true) => (o ? own("land", 0.5) : at("land", x, z, 0.6, 6)),
+    hurt: (big) => own("hurt", big ? 1 : 0.8), death: (x, z, o) => (o ? own("die", 1) : at("die", x, z, 0.8, 10)),
+    pickup: (kind) => own("pickup", 0.7), heal: () => own("powerup", 0.7), click: () => own("click", 0.7),
+    tick: (kind) => own("hitmark", 0.8, { r: kind === "head" ? 1.35 : 1 }),
+    music: (on) => { if (on) R().music("chronos", 0.28); else R().stopMusic(); return true; },
+    win: () => own("win", 0.8), lose: () => own("fail", 0.8),
+    boom: (x, z, o) => (o ? own("explosion", 1) : at("explosion", x, z, 1.6, 40)), crash: (v = 1) => own("explosion", Math.min(1, v)),
+  };
+  Object.keys(MAP).forEach((k) => {
+    const orig = SFX[k], f = MAP[k];
+    SFX[k] = function (...a) { if (R()) { try { if (f(...a)) return; } catch (e) {} } return orig.apply(SFX, a); };
+  });
+  const oInit = SFX.init;
+  SFX.init = function () { if (R()) R().preload(["pistol", "rifle", "shotgun", "empty", "reload", "ricochet", "thud", "metal", "wood", "bump", "step_grass", "step_snow", "step_wood", "step_concrete", "jump", "land", "hurt", "die", "pickup", "powerup", "click", "hitmark", "win", "fail", "explosion"]); return oInit.apply(SFX, arguments); };
+})();

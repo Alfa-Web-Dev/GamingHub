@@ -10,8 +10,10 @@
 <div id="combo"></div>
 <div class="overlay on" id="ov"><h2 id="oh">SKY RINGS</h2><p id="op">Drag to steer (or use arrow keys / WASD)<br>Fly through the glowing rings. Missing 3 ends the flight.</p><button class="btn" id="go">▶ Take off</button></div>
 <script src="../_shared/gh.js"></script>
+<script src="../_shared/rs.js"></script><script>RS.music("star",.28);RS.button();RS.preload(["coin","click","bump","thud","hurt","boom","fail","whoosh","explosion","skid","pistol","rifle","shotgun","reload","empty","hitmark","jump","wood","ok","engine"])</script>
 <script type="module">
-import { createStage, THREE, input, tone, makeBurst } from "../_shared/gh3d.js";
+import { createStage, THREE, input, makeBurst } from "../_shared/gh3d.js";
+const tone = RS.tone, noise = RS.noise;
 const S = createStage({ background: 0x7dd3fc, fog: [0x9bdcff, 40, 170], fov: 70 });
 if (S) {
 const { scene, camera } = S;
@@ -70,7 +72,7 @@ function hud() { $("sc").textContent = rings; $("lv").textContent = "❤️".rep
 function say(t) { const c = $("combo"); c.textContent = t; c.style.opacity = 1; clearTimeout(say.t); say.t = setTimeout(() => (c.style.opacity = 0), 600); }
 function start() { reset(); st = "fly"; $("ov").classList.remove("on"); }
 function over() {
-  st = "over"; best = Math.max(best, rings); GH.score(rings); tone(200, .6, "sawtooth", .08, -140);
+  st = "over"; best = Math.max(best, rings); GH.score(rings); RS.play("fail");
   $("oh").textContent = "LANDED!"; $("op").innerHTML = "Rings <b>" + rings + "</b> · Best " + best; $("go").textContent = "↻ Fly again";
   setTimeout(() => $("ov").classList.add("on"), 400);
 }
@@ -107,9 +109,9 @@ S.onFrame((dt, t) => {
       if (!r.done && z > -.4) {
         r.done = true;
         const d = Math.hypot(px - r.x, py - r.y);
-        if (d < 2.45) { rings++; streak++; tone(660 + Math.min(streak, 10) * 60, .18, "triangle", .07); burst.emit(r.m.position, r.m.material.color, 26, 7);
+        if (d < 2.45) { rings++; streak++; RS.play("coin", { r: 1 + Math.min(streak, 10) * .05 }); burst.emit(r.m.position, r.m.material.color, 26, 7);
           say(streak >= 3 ? "x" + streak + " streak!" : ""); hud(); r.m.material.emissiveIntensity = 2; }
-        else { lives--; streak = 0; tone(150, .3, "sawtooth", .08, -80); say("Missed!"); hud(); r.m.material.color.set(0x555555); r.m.material.emissive.set(0x222222); if (lives <= 0) over(); }
+        else { lives--; streak = 0; RS.play("bump", { r: .7 }); say("Missed!"); hud(); r.m.material.color.set(0x555555); r.m.material.emissive.set(0x222222); if (lives <= 0) over(); }
       }
       if (z > 12) { scene.remove(r.m); list.splice(i, 1); }
     }

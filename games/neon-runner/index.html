@@ -8,8 +8,10 @@
 <div id="hud"><div>Score <b id="sc">0</b></div><div class="c">Coins <b id="co">0</b></div></div>
 <div class="overlay on" id="ov"><h2 id="oh">NEON RUNNER</h2><p id="op">Swipe left / right to change lane<br>Swipe up or tap to jump</p><button class="btn" id="go">▶ Play</button></div>
 <script src="../_shared/gh.js"></script>
+<script src="../_shared/rs.js"></script><script>RS.music("techno",.28);RS.button();RS.preload(["coin","click","bump","thud","hurt","boom","fail","whoosh","explosion","skid","pistol","rifle","shotgun","reload","empty","hitmark","jump","wood","ok","engine"])</script>
 <script type="module">
-import { createStage, THREE, input, tone, makeBurst } from "../_shared/gh3d.js";
+import { createStage, THREE, input, makeBurst } from "../_shared/gh3d.js";
+const tone = RS.tone, noise = RS.noise;
 const S = createStage({ background: 0x07031a, fog: [0x07031a, 25, 95], fov: 65 });
 if (S) {
 const { scene, camera } = S;
@@ -80,12 +82,12 @@ function reset() {
 }
 function start() { reset(); st = "run"; $("ov").classList.remove("on"); }
 function over() {
-  st = "over"; tone(160, .5, "sawtooth", .1, -110); burst.emit(me.position.clone().setY(1), 0xff2d55, 40, 9); shake = .5;
+  st = "over"; RS.play("explosion", { v: .8 }); burst.emit(me.position.clone().setY(1), 0xff2d55, 40, 9); shake = .5;
   const s = Math.floor(dist) + coins * 10; best = Math.max(best, s); GH.score(s);
   $("oh").textContent = "CRASHED!"; $("op").innerHTML = "Score <b>" + s + "</b> · Best " + best + "<br>Coins " + coins;
   $("go").textContent = "↻ Play again"; setTimeout(() => $("ov").classList.add("on"), 600);
 }
-function jump() { if (st === "run" && y <= .01) { vy = 9.5; tone(520, .15, "square", .04, 300); } }
+function jump() { if (st === "run" && y <= .01) { vy = 9.5; RS.play("jump", { v: .5, r: 1.2 }); } }
 input({
   left() { if (st === "run" && lane > -1) { lane--; tone(330, .06, "triangle", .05); } },
   right() { if (st === "run" && lane < 1) { lane++; tone(330, .06, "triangle", .05); } },

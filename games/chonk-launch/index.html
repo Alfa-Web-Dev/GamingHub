@@ -21,7 +21,7 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
 <div class="btns"><button class="btn" id="play">Launch!</button><button class="btn alt" id="shop1">Upgrades</button></div></div>
 <div class="overlay" id="shop"><h2>Upgrades</h2><p class="sub">Fish in the bank: <b id="bank">0</b></p><div id="rows" style="display:flex;flex-direction:column;gap:8px;width:100%"></div><button class="btn" id="shopx">Back</button></div>
 <div class="overlay" id="over"><h2 id="ot">Certified yeet</h2><div class="big"><span id="od">0</span> m</div><p id="om"></p><div class="btns"><button class="btn" id="again">Again!</button><button class="btn alt" id="shop2">Upgrades</button></div></div>
-<script src="../_shared/gh.js"></script>
+<script src="../_shared/gh.js"></script><script src="../_shared/rs.js"></script>
 <script>
 (function(){
 var cv=document.getElementById("c"),ctx=cv.getContext("2d"),W=0,H=0,K=1,VW=800,VH=520,GY=0;
@@ -41,6 +41,7 @@ function noise(d,f,v){var a=ac();if(!a)return;var n=a.sampleRate*d,b=a.createBuf
 var SFX={boing:function(){tone(180,620,.22,"sine",.25);tone(360,1100,.18,"triangle",.1)},thud:function(){noise(.18,500,.5);tone(120,50,.15,"sine",.3)},coin:function(){tone(880,1320,.09,"square",.08);setTimeout(function(){tone(1320,1760,.12,"square",.07)},70)},
  launch:function(){noise(.35,1800,.5);tone(300,60,.3,"sawtooth",.15)},pop:function(){noise(.08,5000,.4);tone(900,300,.06,"square",.08)},moo:function(){tone(150,110,.5,"sawtooth",.12);tone(152,100,.5,"square",.04)},squawk:function(){tone(900,500,.2,"sawtooth",.1);tone(700,420,.2,"square",.05)},
  whoosh:function(){noise(.3,2500,.3)},rocket:function(){noise(.5,900,.4);tone(200,500,.5,"sawtooth",.1)},flop:function(){tone(500,120,.25,"triangle",.2)},click:function(){tone(700,900,.05,"square",.06)}};
+if(window.RS)RS.wrap(SFX,{boing:"boing",thud:"thud",coin:"coin",launch:"whoosh",pop:"pop",moo:{n:"moo",r:.6},squawk:{n:"critter",r:1.5},whoosh:"whoosh",rocket:"rocket",flop:"thud",click:"click"});
 /* ───────── state ───────── */
 var state="menu",t=0,cat,items,nextX,parts,pops,bubble,shake=0,lift=0,camX=0,aimT=0,angle=45,power=0,stage=0,rockets=0,fish=0,dist=0,bubT=0,endT=0,firstRun=true,hintT=0;
 var LINES={launch:["WHY AM I LIKE THIS","I HAVE REGRETS","TELL MY FISH I LOVE HIM","MEOWWWWWW!","I CAN SEE MY HOUSE","SO. MUCH. AIR."],bounce:["OOF","NOT AGAIN","I'M FINE","BOING?","MY BELLY!"],cow:["MOO?!","SORRY MADAM","EXCUSE ME!"],bird:["SQUAWK!","FEATHERS!","BIRD?!"],cactus:["OUCH!","WHY THE SPIKES","MY BUTT!"],end:["I REGRET NOTHING","10/10 WOULD YEET","GOOD ENOUGH","SEND SNACKS"],hay:["SOFT.","COZY!"],tramp:["WHEEEE","BOOOING!"],rocket:["ZOOOOM!","MY TAIL IS ON FIRE"]};
@@ -287,6 +288,7 @@ function draw(){
   drawCannon();drawParts();drawCat();drawText();ctx.restore();
 }
 var last=0;function loop(ts){var dt=Math.min(.033,(ts-last)/1000||0);last=ts;update(dt);draw();requestAnimationFrame(loop);}
+if(window.RS){RS.music("happy",.3);RS.button();}
 GH.load(function(d){if(d&&typeof d==="object"){S.coins=d.coins|0;S.best=d.best|0;if(d.up&&d.up.length===3)S.up=d.up.map(function(n){return Math.max(0,Math.min(MAXL,n|0));});if(S.best||S.coins||S.up.some(Boolean))firstRun=false;}reset();GH.ready();requestAnimationFrame(loop);});
 })();
 </script></body></html>

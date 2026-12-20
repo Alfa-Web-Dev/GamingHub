@@ -11,7 +11,7 @@
 <div class="modes"><button class="btn on" id="mDig">Dig</button><button class="btn" id="mFlag">Flag</button><button class="btn" id="re">↻</button></div>
 <div class="hint">Long-press a tile to flag it</div></div>
 <div class="overlay" id="ov"><h2 id="ot"></h2><p id="op"></p><button class="btn" id="go">Play again</button></div>
-<script src="../_shared/gh.js"></script>
+<script src="../_shared/gh.js"></script><script src="../_shared/rs.js"></script><script>RS.preload(["click","thud","explosion","win","fail"]);RS.music("orch",.26);RS.button();function S(n,o){return window.RS&&RS.play(n,o)}</script>
 <script>
 (function(){
   var N=9,M=10,cells,over,started,flags,secs,timer,flagMode=false,opened;
@@ -36,17 +36,17 @@
   function dig(i){
     if(over)return;var c=cells[i];if(c.flag||c.open)return;
     if(!started){started=true;seed(i);timer=setInterval(function(){secs++;document.getElementById("t").textContent=secs;},1000);}
-    if(c.mine){c.el.className="c m";c.el.textContent="💣";return end(false);}
-    var q=[i];while(q.length){var k=q.pop(),d=cells[k];if(d.open||d.flag)continue;d.open=true;opened++;d.el.className="c o"+(d.n?" n"+d.n:"");d.el.textContent=d.n||"";
+    if(c.mine){c.el.className="c m";c.el.textContent="✹";S("explosion",{v:.9});return end(false);}
+    S("click",{v:.8,r:1.1});var q=[i];while(q.length){var k=q.pop(),d=cells[k];if(d.open||d.flag)continue;d.open=true;opened++;d.el.className="c o"+(d.n?" n"+d.n:"");d.el.textContent=d.n||"";
       if(!d.n)nb(k).forEach(function(z){if(!cells[z].open)q.push(z);});}
     if(opened===N*N-M)end(true);
   }
   function flag(i){if(over||!started&&false)return;var c=cells[i];if(c.open)return;c.flag=!c.flag;flags+=c.flag?1:-1;
-    c.el.textContent=c.flag?"F":"";document.getElementById("mc").textContent=M-flags;}
-  function end(win){over=true;clearInterval(timer);
-    if(!win)cells.forEach(function(c){if(c.mine&&!c.flag){c.el.className="c m";c.el.textContent="💣";}});
+    S("thud",{v:.6,r:1.3});c.el.textContent=c.flag?"⚑":"";document.getElementById("mc").textContent=M-flags;}
+  function end(win){S(win?"win":"fail",{v:.8});over=true;clearInterval(timer);
+    if(!win)cells.forEach(function(c){if(c.mine&&!c.flag){c.el.className="c m";c.el.textContent="✹";}});
     var sc=win?Math.max(10,1000-secs*5):0;if(win)GH.score(sc);
-    document.getElementById("ot").textContent=win?"Cleared! 🎉":"Boom! 💥";
+    document.getElementById("ot").textContent=win?"Cleared!":"Boom!";
     document.getElementById("op").textContent=win?("Time "+secs+"s · score "+sc):"Try again";
     setTimeout(function(){document.getElementById("ov").classList.add("on");},700);}
   function mode(f){flagMode=f;document.getElementById("mDig").classList.toggle("on",!f);document.getElementById("mFlag").classList.toggle("on",f);}

@@ -21,7 +21,7 @@ export function unlock() {
   jetG = ctx.createGain(); jetG.gain.value = 0; jetF = ctx.createBiquadFilter(); jetF.type = "lowpass"; jetF.frequency.value = 1200;
   const js = ctx.createBufferSource(); js.buffer = noiseBuf; js.loop = true; js.connect(jetF); jetF.connect(jetG); jetG.connect(sfxBus); js.start();
 }
-export function setMuted(m) { muted = m; if (master) master.gain.setTargetAtTime(m ? 0 : 0.9, ctx.currentTime, 0.05); }
+export function setMuted(m) { muted = m; if (window.RS) RS.mute(m); if (master) master.gain.setTargetAtTime(m ? 0 : 0.9, ctx.currentTime, 0.05); }
 export function isMuted() { return muted; }
 
 function osc(type, f, t, dur, vol, slideTo, dest = sfxBus, lp) {
@@ -72,8 +72,8 @@ export function update(dt, speed, running, jet, airborne) {
 /* ── music: 16-step loop, Am–F–C–G, kick/hat/clap, saw bass and square arpeggio ── */
 const CH = [[57, 60, 64], [53, 57, 60], [48, 52, 55], [55, 59, 62]], ROOT = [33, 29, 36, 31];
 const mf = (n) => 440 * Math.pow(2, (n - 69) / 12);
-export function music(on) { musicOn = on; if (on && ctx) { nextT = ctx.currentTime + 0.1; step = 0; } }
-export function musicTick() {
+export let music = function (on) { musicOn = on; if (on && ctx) { nextT = ctx.currentTime + 0.1; step = 0; } };
+export let musicTick = function () {
   if (!ctx || !musicOn || muted) return;
   const spb = 60 / bpm / 4;
   while (nextT < ctx.currentTime + 0.15) {
@@ -86,4 +86,21 @@ export function musicTick() {
     if (s === 0 && step % 64 < 16) osc("triangle", mf(c[0] + 12), t, spb * 14, 0.06, 0, d, 1600);
     nextT += spb; step++;
   }
-}
+};
+
+/* ── Recorded-sample layer (games/_shared/rs.js): real CC0 recordings replace the synthesized effects and music ── */
+(function () {
+  const R = () => window.RS, P = (n, v, o) => R() && R().play(n, Object.assign({ v }, o || {}));
+  const M = {
+    coin: (c = 0) => P("coin", 0.8, { r: 1 + (c % 8) * 0.06 }), jump: () => P("jump", 0.4), land: () => P("land", 0.45), roll: () => P("whoosh", 0.7, { r: 0.8 }),
+    swish: () => P("whoosh", 0.45, { r: 1.3 }), bump: () => P("thud", 0.9), stumble: () => P("hurt", 0.8), crash: () => P("explosion", 0.9),
+    power: () => P("powerup", 0.8), shield: () => P("powerup", 0.7, { r: 1.25 }), pass: (n = 1) => P("whoosh", Math.min(0.7, 0.2 + 0.5 * n), { r: 0.7 }),
+    click: () => P("click", 0.7), buy: () => P("coin", 0.9, { r: 0.9 }), fail: () => P("fail", 0.8), revive: () => P("powerup", 0.8, { r: 1.1 }), mission: () => P("ok", 0.8),
+    count: (go) => P("countdown", 0.8, { r: go ? 1.5 : 1 }),
+  };
+  Object.keys(M).forEach((k) => { const o = sfx[k]; sfx[k] = function (...a) { if (R()) { try { if (M[k](...a)) return; } catch (e) {} } return o && o.apply(sfx, a); }; });
+  const TRACK = /relic/.test(location.pathname) ? "fireworks" : "beatone";
+  const om = music; music = function (on) { if (R()) { if (on) R().music(TRACK, 0.28); else R().stopMusic(); return; } return om(on); };
+  const mt = musicTick; musicTick = function () { if (!R()) return mt(); };
+  if (R()) R().preload(["coin", "jump", "land", "whoosh", "thud", "hurt", "explosion", "powerup", "click", "fail", "ok", "countdown"]);
+})();

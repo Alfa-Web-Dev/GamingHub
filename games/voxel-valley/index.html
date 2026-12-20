@@ -38,8 +38,10 @@ body.desk .tb,body.desk #stick{display:none}
 <button class="btn alt" id="vd">View distance: Normal</button>
 <p id="help" style="max-width:340px;font-size:13px;line-height:1.5"></p></div>
 <script src="../_shared/gh.js"></script>
+<script src="../_shared/rs.js"></script><script>RS.music("peaceful",.28);RS.button();document.head.insertAdjacentHTML("beforeend","<style>#rsBtn{top:calc(100px + env(safe-area-inset-top))!important}</style>");RS.preload(["coin","click","bump","thud","hurt","boom","fail","whoosh","explosion","skid","pistol","rifle","shotgun","reload","empty","hitmark","jump","wood","ok","engine"])</script>
 <script type="module">
-import { createStage, THREE, tone, makeBurst, glowTexture } from "../_shared/gh3d.js";
+import { createStage, THREE, makeBurst, glowTexture } from "../_shared/gh3d.js";
+const tone = RS.tone, noise = RS.noise;
 const touch = matchMedia("(pointer:coarse)").matches;
 document.body.classList.toggle("desk", !touch);
 const $ = (id) => document.getElementById(id);
@@ -222,7 +224,7 @@ function physics(dt) {
   }
   if (hx) P.vx = 0; if (hz) P.vz = 0;
   const hy = step("y", P.vy * dt);
-  if (hy) { if (P.vy < 0) { if (P.vy < -14 && !P.water) tone(120, .1, "square", .05); P.ground = true; if (P.fly) P.fly = false; } P.vy = 0; } else P.ground = false;
+  if (hy) { if (P.vy < 0) { if (P.vy < -14 && !P.water) RS.play("thud", { v: .6 }); P.ground = true; if (P.fly) P.fly = false; } P.vy = 0; } else P.ground = false;
   if (!P.ground && P.vy <= 0 && hit(P.x, P.y - .06, P.z)) P.ground = true;
   if (P.y < -20) { P.x = spawn[0]; P.y = spawn[1]; P.z = spawn[2]; P.vx = P.vy = P.vz = 0; }
 }
@@ -248,14 +250,14 @@ function breakUpdate(dt) {
   brkT += dt; const need = BT[target.id].hard, f = brkT / need; $("crack").style.opacity = 1; $("crack").style.setProperty("--p", Math.round(f * 100));
   if (f >= 1) {
     const col = BT[target.id].top; burst.emit(new THREE.Vector3(target.x + .5, target.y + .5, target.z + .5), new THREE.Color(col[0], col[1], col[2]), 14, 5);
-    setBlock(target.x, target.y, target.z, 0); tone(180 + Math.random() * 60, .08, "square", .05); brkT = 0; brkKey = "";
+    setBlock(target.x, target.y, target.z, 0); RS.play("wood", { v: .7 }); brkT = 0; brkKey = "";
   }
 }
 function place() {
   if (!target) return; const x = target.x + target.n[0], y = target.y + target.n[1], z = target.z + target.n[2];
   const cur = getBlock(x, y, z); if (cur && cur !== B.WATER) return;
   const r = .3; if (x + 1 > P.x - r && x < P.x + r && z + 1 > P.z - r && z < P.z + r && y + 1 > P.y && y < P.y + 1.8) return; // not inside the player
-  setBlock(x, y, z, HOT[sel]); tone(300, .07, "triangle", .06);
+  setBlock(x, y, z, HOT[sel]); RS.play("bump", { v: .8 });
 }
 
 /* ───────── input ───────── */

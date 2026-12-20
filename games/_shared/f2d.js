@@ -14,6 +14,7 @@ var SFX={
  ding:function(){tone(1568,1568,.35,"sine",.12);tone(2093,2093,.4,"sine",.08,.05)},moo:function(){tone(150,110,.5,"sawtooth",.12)},
  win:function(){[523,659,784,1047].forEach(function(f,i){tone(f,f,.16,"triangle",.14,i*.1)})}};
 function rr(c,x,y,w,h,r){c.beginPath();c.moveTo(x+r,y);c.arcTo(x+w,y,x+w,y+h,r);c.arcTo(x+w,y+h,x,y+h,r);c.arcTo(x,y+h,x,y,r);c.arcTo(x,y,x+w,y,r);c.closePath();}
+if(window.RS)RS.wrap(SFX,{boing:"boing",thud:"thud",coin:"coin",pop:"pop",whoosh:"whoosh",click:"click",squeak:"squeak",yay:"yay",sad:"fail",bark:"bark",splash:"splash",honk:{n:"grunt",r:.8},ding:"ok",moo:{n:"moo",r:.55},win:"win",slip:"slide_down"});
 var INK="#0d2147";
 function line(c,w){c.lineWidth=w||3.5;c.strokeStyle=INK;c.lineJoin="round";c.lineCap="round";c.stroke();}
 function pick(a){return a[Math.floor(Math.random()*a.length)];}
