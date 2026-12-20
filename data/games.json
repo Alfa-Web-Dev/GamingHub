@@ -2372,6 +2372,30 @@
       "attribution": "Original kids game by GamingHub (formerly Kiddo Games).",
       "orientation": "any",
       "kids": true
+    },
+    {
+      "id": "cosmic-cow-heist",
+      "title": "Cosmic Cow Heist",
+      "category": "casual",
+      "desc": "Fly a tiny alien saucer over the farm and beam up every cow. Dodge pitchforks from angry farmers, chain combos, grab golden cows and upgrade your beam.",
+      "thumb": {
+        "emoji": "",
+        "c1": "#4a1d8c",
+        "c2": "#d6ff5c",
+        "img": "thumbs/cosmic-cow-heist.jpg"
+      },
+      "tags": [
+        "funny",
+        "alien",
+        "cow",
+        "arcade",
+        "2d",
+        "casual"
+      ],
+      "author": "GamingHub",
+      "license": "Original work © GamingHub (all rights reserved)",
+      "source": "",
+      "orientation": "any"
     }
   ]
 }

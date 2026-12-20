@@ -54,3 +54,6 @@ html.s-relic .overlay,html.s-relic #over{background-image:radial-gradient(circle
 html.s-tiles .overlay{background-image:repeating-linear-gradient(90deg,rgba(139,90,43,.07) 0 3px,transparent 3px 14px)}
 /* the little brand mark stays, but the tag adapts to the card colour */
 html.s-brick .overlay::after,html.s-snake .overlay::after,html.s-reflex .overlay::after,html.s-space .overlay::after,html.s-neon .overlay::after,html.s-mine .overlay::after,html.s-drop .overlay::after,html.s-outpost .overlay::after,html.s-relic .overlay::after,html.s-metro .overlay::after,html.s-highway .overlay::after,html.s-voxel .overlay::after{color:var(--card-sub);opacity:.8}
+@font-face{font-family:"Boldonse";src:url(fonts/Boldonse.woff) format("woff");font-display:swap}
+html.s-cow{--ink:#f2eaff;--ink2:#f2eaff;--facets:linear-gradient(transparent,transparent);--font-d:"Boldonse",sans-serif;--pg:#1a0b3b;--card:#2a1458;--card-ink:#f2eaff;--card-sub:#c9b6f5;--card-r:30px;--card-bd:4px solid #d6ff5c;--title:#d6ff5c;--title-ls:0;--title-sh:0 3px 0 #0c0420;--btn:#d6ff5c;--btn-d:#8aa81c;--btn-ink:#2a1458;--btn-r:999px;--btn-bd:0 solid transparent;--alt:#4a2a8c;--alt-ink:#f2eaff;--chip:#2a1458;--chip-ink:#d6ff5c;--scrim:rgba(14,4,36,.6)}
+html.s-cow .overlay h2{font-size:24px;line-height:1.25}html.s-cow .btn{font-size:14px}
