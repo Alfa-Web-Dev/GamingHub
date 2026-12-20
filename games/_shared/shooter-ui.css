@@ -41,13 +41,13 @@ body{font-family:var(--font);font-weight:800}
 #loading .stats,#loading #ltxt{color:var(--ink);text-shadow:none}
 #lbar{background:rgba(255,255,255,.75);height:14px;border-radius:9px}#lbar i{background:linear-gradient(90deg,var(--acc),var(--hot));border-radius:9px}
 #loading h1,#menu h1{font-weight:1000;letter-spacing:-1px;color:#fff;background:none;-webkit-text-fill-color:#fff;-webkit-text-stroke:9px var(--ink);paint-order:stroke fill;filter:drop-shadow(0 7px 0 rgba(13,33,71,.28))}
-#loading h1::before,#menu h1::before{content:"";display:block;width:62px;height:62px;margin:0 auto 8px;background:var(--logo) center/contain no-repeat;-webkit-text-stroke:0}
+#loading h1::before,#menu h1::before{content:none}
 #menu{background:linear-gradient(180deg,rgba(13,33,71,.05),rgba(13,33,71,.72))}
 #menu .sub{color:#fff;font-weight:900}
 /* result / pause as brand cards */
 #result,.ov#pause{inset:auto;left:50%;top:50%;transform:translate(-50%,-50%);width:min(92vw,420px);height:auto;max-height:94vh;background:var(--card);border:var(--card-bd);border-radius:var(--card-r);padding:24px 20px 22px;color:var(--card-ink);
   box-shadow:0 0 0 100vmax rgba(13,33,71,.55),0 24px 50px rgba(13,33,71,.4)}
-#result::before,.ov#pause::before{content:"";width:56px;height:56px;background:var(--logo) center/contain no-repeat}
+#result::before,.ov#pause::before{content:none}
 #result h2{color:var(--title2,var(--hot));font-family:var(--font-d);font-weight:1000;letter-spacing:var(--title-ls)}
 .ov#pause h2{color:var(--title);font-family:var(--font-d);font-weight:1000;margin:0}
 #result .big{color:var(--card-ink);font-weight:1000}
