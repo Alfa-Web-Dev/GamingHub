@@ -402,7 +402,7 @@ def crypt():
     b += f'<g {A("gh-bob",1.2)}><g transform="translate(200 300)"><rect x="-26" y="-4" width="18" height="40" rx="8" fill="#3a4654" stroke="#0a120e" stroke-width="5"/><rect x="8" y="-4" width="18" height="40" rx="8" fill="#3a4654" stroke="#0a120e" stroke-width="5"/>'
     b += '<path d="M-44 -90 q-10 70 6 96 h76 q16 -26 6 -96z" fill="#b8c4d2" stroke="#0a120e" stroke-width="6"/><path d="M-30 -80 q-30 40 -20 90 h20z" fill="#c83a4a" stroke="#0a120e" stroke-width="5"/>'
     b += '<path d="M-34 -122 a34 34 0 0 1 68 0 v26 h-68z" fill="#cdd6e0" stroke="#0a120e" stroke-width="6"/><rect x="-22" y="-112" width="44" height="14" rx="4" fill="#0a1218"/><path d="M0 -156 v-14" stroke="#c83a4a" stroke-width="10" stroke-linecap="round"/>'
-    b += '<g transform="rotate(30 50 -60)"><rect x="46" y="-150" width="10" height="100" rx="3" fill="#eef3f8" stroke="#0a120e" stroke-width="5"/><rect x="36" y="-56" width="30" height="9" rx="3" fill="#d9a441" stroke="#0a120e" stroke-width="4"/></g></g></g>'
+    b += f'<g {A("gh-sway",.6)}><g transform="rotate(30 50 -60)"><rect x="46" y="-150" width="10" height="100" rx="3" fill="#eef3f8" stroke="#0a120e" stroke-width="5"/><rect x="36" y="-56" width="30" height="9" rx="3" fill="#d9a441" stroke="#0a120e" stroke-width="4"/></g></g></g></g>'
     b += f'<g {A("gh-spin",2.2,"linear")}><g transform="translate(200 290)"><path d="M130 0 l-18 -6 18 -6 z M-130 0 l18 -6 -18 -6z M0 60 l-6 -18 12 0z" fill="#eaf3ff" stroke="#0a120e" stroke-width="3"/></g></g>'
     return svg(b, d)
 
