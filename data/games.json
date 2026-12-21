@@ -2420,6 +2420,30 @@
       "license": "Original work © GamingHub (all rights reserved); 3D models KayKit CC0",
       "source": "",
       "orientation": "any"
+    },
+    {
+      "id": "bonegate-defense",
+      "title": "Bonegate Defense",
+      "category": "action",
+      "desc": "Hold the gate against 20 waves of skeletons. Build Archer, Mage, Slammer and Frost Guard towers on the dungeon floor, upgrade them, call down lightning and frost, and bring down the bosses.",
+      "thumb": {
+        "emoji": "",
+        "c1": "#141c30",
+        "c2": "#b48cff",
+        "img": "thumbs/bonegate-defense.jpg"
+      },
+      "tags": [
+        "tower defense",
+        "strategy",
+        "3d",
+        "skeletons",
+        "waves",
+        "bosses"
+      ],
+      "author": "GamingHub",
+      "license": "Original work © GamingHub (all rights reserved); 3D models KayKit CC0",
+      "source": "",
+      "orientation": "any"
     }
   ]
 }

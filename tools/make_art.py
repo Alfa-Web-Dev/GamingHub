@@ -406,8 +406,26 @@ def crypt():
     b += f'<g {A("gh-spin",2.2,"linear")}><g transform="translate(200 290)"><path d="M130 0 l-18 -6 18 -6 z M-130 0 l18 -6 -18 -6z M0 60 l-6 -18 12 0z" fill="#eaf3ff" stroke="#0a120e" stroke-width="3"/></g></g>'
     return svg(b, d)
 
-BUILD = dict(zip(["relic-run","metro-sprint","drop-zone","voxel-valley","last-outpost","neon-snake","brick-smash","space-dodger","tile-merge","memory-match","minefield","tic-tac-toe","reflex-tap","astray","hexgl","neon-runner","sky-rings","tower-stack","highway-rush","chonk-launch","pizza-panic","toilet-paper-dash","rubber-chicken-rescue","cosmic-cow-heist","crypt-horde"],
-    [relic,metro,dropzone,voxel,outpost,snake,bricks,space,tiles,memory,mines,ttt,reflex,astray,hexgl,nrunner,rings,tower,highway,chonk,pizza,tpd,rchicken,cowheist,crypt]))
+# ───────────── Bonegate Defense ─────────────
+def bonegate():
+    d = lg("a", [(0, "#0a0f1c"), (1, "#26324a")]) + '<radialGradient id="f"><stop offset="0" stop-color="#ffd27a"/><stop offset="1" stop-color="#ff7a1a" stop-opacity="0"/></radialGradient>'
+    b = '<rect width="400" height="400" fill="url(#a)"/><path d="M0 250 H400 V400 H0Z" fill="#303b50"/><path d="M150 250 L250 250 L330 400 L70 400Z" fill="#6b5a46"/>'
+    b += '<path d="M0 250 H400" stroke="#0a0f1c" stroke-width="6"/>'
+    for x in (30, 370): b += f'<g {A("gh-twinkle",.8)}><circle cx="{x}" cy="205" r="30" fill="url(#f)"/></g><rect x="{x-5}" y="205" width="10" height="45" fill="#4a3a28"/>'
+    b += '<rect x="110" y="70" width="180" height="180" fill="#3b475e" stroke="#0a0f1c" stroke-width="6"/><path d="M140 250 V150 a60 60 0 0 1 120 0 V250" fill="#0a0f1c"/><path d="M160 250 V152 M185 250 V120 M215 250 V120 M240 250 V152" stroke="#8a93a6" stroke-width="7"/>'
+    b += '<path d="M90 70 h40 v-26 h-14 v14 h-12 v-14 h-14z M270 70 h40 v-26 h-14 v14 h-12 v-14 h-14z" fill="#3b475e" stroke="#0a0f1c" stroke-width="5"/>'
+    def sk(x, y, s=1, dl=0): return f'<g {A("gh-bob",.55+dl*.07,delay=dl*.15)}><g transform="translate({x} {y}) scale({s})"><rect x="-14" y="-6" width="28" height="30" rx="9" fill="#e9e1c8" stroke="#0a0f1c" stroke-width="4"/><circle cx="0" cy="-24" r="17" fill="#f3ecd6" stroke="#0a0f1c" stroke-width="4"/><circle cx="-6" cy="-26" r="4" fill="#7cff6b"/><circle cx="7" cy="-26" r="4" fill="#7cff6b"/></g></g>'
+    b += f'<g {A("gh-drift",2.4)}>' + sk(200, 330, 1.0, 0) + sk(240, 365, 1.1, 2) + sk(160, 300, .8, 1) + '</g>'
+    def tw(x, y, col, hat): return f'<g {A("gh-bob",1.1)}><rect x="{x-24}" y="{y+30}" width="48" height="16" rx="6" fill="#6b7480" stroke="#0a0f1c" stroke-width="4"/><path d="M{x-20} {y+32} q-4 -50 20 -56 q24 6 20 56z" fill="{col}" stroke="#0a0f1c" stroke-width="5"/>{hat.format(x=x,y=y)}</g>'
+    b += tw(70, 280, "#7a5cff", '<path d="M{x} {y}-80 l-26 30 h52z" fill="#5a3fc0" stroke="#0a0f1c" stroke-width="4"/>')
+    b += tw(330, 300, "#4a8a5a", '<path d="M{x}-22 {y}-50 q22 -20 44 0 v14 h-44z" fill="#2f6a3e" stroke="#0a0f1c" stroke-width="4"/>')
+    b += f'<g {A("gh-pulse",1.5)}><circle cx="70" cy="300" r="70" fill="none" stroke="#b48cff" stroke-width="4" stroke-dasharray="10 8" opacity=".7"/></g>'
+    b += f'<g {A("gh-fall",1.1,"linear")}><path d="M330 120 v-24" stroke="#fff" stroke-width="5" stroke-linecap="round"/></g><g {A("gh-fall",1.1,"linear",delay=.5)}><path d="M290 130 v-24" stroke="#fff" stroke-width="5" stroke-linecap="round"/></g>'
+    b += f'<g {A("gh-twinkle",.7)}><circle cx="70" cy="215" r="8" fill="#e6d2ff"/></g>'
+    return svg(b, d)
+
+BUILD = dict(zip(["relic-run","metro-sprint","drop-zone","voxel-valley","last-outpost","neon-snake","brick-smash","space-dodger","tile-merge","memory-match","minefield","tic-tac-toe","reflex-tap","astray","hexgl","neon-runner","sky-rings","tower-stack","highway-rush","chonk-launch","pizza-panic","toilet-paper-dash","rubber-chicken-rescue","cosmic-cow-heist","crypt-horde","bonegate-defense"],
+    [relic,metro,dropzone,voxel,outpost,snake,bricks,space,tiles,memory,mines,ttt,reflex,astray,hexgl,nrunner,rings,tower,highway,chonk,pizza,tpd,rchicken,cowheist,crypt,bonegate]))
 
 def uniq(gid, s):
     for i in set(re.findall(r'\bid="([^"]+)"', s)):
