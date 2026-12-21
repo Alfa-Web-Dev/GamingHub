@@ -424,8 +424,23 @@ def bonegate():
     b += f'<g {A("gh-twinkle",.7)}><circle cx="70" cy="215" r="8" fill="#e6d2ff"/></g>'
     return svg(b, d)
 
-BUILD = dict(zip(["relic-run","metro-sprint","drop-zone","voxel-valley","last-outpost","neon-snake","brick-smash","space-dodger","tile-merge","memory-match","minefield","tic-tac-toe","reflex-tap","astray","hexgl","neon-runner","sky-rings","tower-stack","highway-rush","chonk-launch","pizza-panic","toilet-paper-dash","rubber-chicken-rescue","cosmic-cow-heist","crypt-horde","bonegate-defense"],
-    [relic,metro,dropzone,voxel,outpost,snake,bricks,space,tiles,memory,mines,ttt,reflex,astray,hexgl,nrunner,rings,tower,highway,chonk,pizza,tpd,rchicken,cowheist,crypt,bonegate]))
+# ───────────── Scrap Derby ─────────────
+def derby():
+    d = lg("a", [(0, "#3a1e2c"), (1, "#7a3a24")]) + '<radialGradient id="f"><stop offset="0" stop-color="#fff3b0"/><stop offset=".4" stop-color="#ff9a2a"/><stop offset="1" stop-color="#ff4a00" stop-opacity="0"/></radialGradient>'
+    b = '<rect width="400" height="400" fill="url(#a)"/><rect y="230" width="400" height="170" fill="#3b3a40"/>'
+    for i in range(0, 400, 50): b += f'<circle cx="{i+20}" cy="226" r="26" fill="#1a1a1e" stroke="#0a0a0c" stroke-width="4"/><circle cx="{i+20}" cy="226" r="11" fill="#3b3a40"/>'
+    b += '<path d="M0 300 H400" stroke="#ffb21e" stroke-width="8" stroke-dasharray="40 30"/>'
+    def car(x, y, col, s=1, rot=0): return f'<g transform="translate({x} {y}) rotate({rot}) scale({s})"><rect x="-70" y="-30" width="140" height="60" rx="14" fill="{col}" stroke="#14080a" stroke-width="6"/><rect x="-18" y="-24" width="52" height="48" rx="8" fill="#1c2430" stroke="#14080a" stroke-width="4"/><rect x="-58" y="-34" width="22" height="10" rx="4" fill="#14080a"/><rect x="-58" y="24" width="22" height="10" rx="4" fill="#14080a"/><rect x="36" y="-34" width="22" height="10" rx="4" fill="#14080a"/><rect x="36" y="24" width="22" height="10" rx="4" fill="#14080a"/></g>'
+    b += f'<g {A("gh-slide",1.3)}>' + car(120, 320, "#e8a23a", 1, 8) + '</g>'
+    b += f'<g {A("gh-slide",1.3,delay=.65)}>' + car(300, 290, "#3b7bd1", 1.05, -10) + '</g>'
+    b += f'<g {A("gh-pulse",.6)}><circle cx="205" cy="305" r="70" fill="url(#f)"/></g>'
+    b += f'<g {A("gh-spin",3,"linear")}><path d="M205 270 l10 24 24 4 -20 14 6 26 -20 -14 -20 14 6 -26 -20 -14 24 -4z" fill="#ffe36a" stroke="#c4400a" stroke-width="4" opacity=".9"/></g>'
+    b += f'<g {A("gh-bob",.5)}><rect x="40" y="150" width="46" height="60" rx="6" fill="#d9362f" stroke="#14080a" stroke-width="5"/><rect x="52" y="140" width="22" height="12" fill="#8a8a8a" stroke="#14080a" stroke-width="3"/></g>'
+    b += f'<g {A("gh-twinkle",.4)}><circle cx="330" cy="150" r="10" fill="#fff3b0"/><circle cx="85" cy="110" r="7" fill="#ffb21e"/></g>'
+    return svg(b, d)
+
+BUILD = dict(zip(["relic-run","metro-sprint","drop-zone","voxel-valley","last-outpost","neon-snake","brick-smash","space-dodger","tile-merge","memory-match","minefield","tic-tac-toe","reflex-tap","astray","hexgl","neon-runner","sky-rings","tower-stack","highway-rush","chonk-launch","pizza-panic","toilet-paper-dash","rubber-chicken-rescue","cosmic-cow-heist","crypt-horde","bonegate-defense","scrap-derby"],
+    [relic,metro,dropzone,voxel,outpost,snake,bricks,space,tiles,memory,mines,ttt,reflex,astray,hexgl,nrunner,rings,tower,highway,chonk,pizza,tpd,rchicken,cowheist,crypt,bonegate,derby]))
 
 def uniq(gid, s):
     for i in set(re.findall(r'\bid="([^"]+)"', s)):

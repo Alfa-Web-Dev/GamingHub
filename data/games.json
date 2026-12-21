@@ -2444,6 +2444,30 @@
       "license": "Original work © GamingHub (all rights reserved); 3D models KayKit CC0",
       "source": "",
       "orientation": "any"
+    },
+    {
+      "id": "scrap-derby",
+      "title": "Scrap Derby",
+      "category": "racing",
+      "desc": "Demolition derby in a junkyard arena. Drive real trucks and sports cars, ram your rivals from the side, blow up barrels and survive five rounds ending with the Warlord.",
+      "thumb": {
+        "emoji": "",
+        "c1": "#3a1e2c",
+        "c2": "#ffb21e",
+        "img": "thumbs/scrap-derby.jpg"
+      },
+      "tags": [
+        "derby",
+        "cars",
+        "3d",
+        "crash",
+        "arcade",
+        "action"
+      ],
+      "author": "GamingHub",
+      "license": "Original work © GamingHub (all rights reserved); 3D models Quaternius CC0",
+      "source": "",
+      "orientation": "any"
     }
   ]
 }
