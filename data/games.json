@@ -2468,6 +2468,30 @@
       "license": "Original work © GamingHub (all rights reserved); 3D models Quaternius CC0",
       "source": "",
       "orientation": "any"
+    },
+    {
+      "id": "courier-rush",
+      "title": "Courier Rush",
+      "category": "racing",
+      "desc": "Open-city delivery rush in third person. Grab packages, race through traffic and deliver before the clock runs out. Chain deliveries for combos, unlock new vehicles in the garage.",
+      "thumb": {
+        "emoji": "",
+        "c1": "#4a8fd8",
+        "c2": "#3dd1ff",
+        "img": "thumbs/courier-rush.jpg"
+      },
+      "tags": [
+        "driving",
+        "open city",
+        "3d",
+        "delivery",
+        "arcade",
+        "third person"
+      ],
+      "author": "GamingHub",
+      "license": "Original work © GamingHub (all rights reserved); 3D models Quaternius and Kenney CC0",
+      "source": "",
+      "orientation": "any"
     }
   ]
 }
