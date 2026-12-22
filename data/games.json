@@ -2492,6 +2492,30 @@
       "license": "Original work © GamingHub (all rights reserved); 3D models Quaternius and Kenney CC0",
       "source": "",
       "orientation": "any"
+    },
+    {
+      "id": "bladewarden",
+      "title": "Bladewarden",
+      "category": "action",
+      "desc": "Third-person dungeon hack-and-slash. Chain sword combos, dash through danger and unleash Whirlwind against waves of skeletons. Pick perks, beat the Bone Lord and the Crypt King, and upgrade your hero at the Forge.",
+      "thumb": {
+        "emoji": "",
+        "c1": "#2a1a30",
+        "c2": "#ff6b3d",
+        "img": "thumbs/bladewarden.jpg"
+      },
+      "tags": [
+        "sword",
+        "dungeon",
+        "3d",
+        "action",
+        "third person",
+        "combo"
+      ],
+      "author": "GamingHub",
+      "license": "Original work © GamingHub (all rights reserved); 3D models KayKit and Quaternius CC0",
+      "source": "",
+      "orientation": "any"
     }
   ]
 }
