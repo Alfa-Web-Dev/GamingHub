@@ -479,8 +479,18 @@ def herd():
     b += f'<g {A("gh-twinkle",1.1)}><path d="M60 60 l5 11 11 5 -11 5 -5 11 -5 -11 -11 -5 11 -5z" fill="#fff"/></g>'
     return svg(b, d)
 
-BUILD = dict(zip(["relic-run","metro-sprint","drop-zone","voxel-valley","last-outpost","neon-snake","brick-smash","space-dodger","tile-merge","memory-match","minefield","tic-tac-toe","reflex-tap","astray","hexgl","neon-runner","sky-rings","tower-stack","highway-rush","chonk-launch","pizza-panic","toilet-paper-dash","rubber-chicken-rescue","cosmic-cow-heist","crypt-horde","bonegate-defense","scrap-derby","courier-rush","bladewarden","herd-hero"],
-    [relic,metro,dropzone,voxel,outpost,snake,bricks,space,tiles,memory,mines,ttt,reflex,astray,hexgl,nrunner,rings,tower,highway,chonk,pizza,tpd,rchicken,cowheist,crypt,bonegate,derby,courier,blade,herd]))
+def tide():
+    d = lg("a", [(0, "#8fd0ee"), (1, "#e8f7ff")]) + lg("w", [(0, "#2aa7c9"), (1, "#14688f")])
+    b = '<rect width="400" height="400" fill="url(#a)"/><circle cx="70" cy="70" r="30" fill="#ffe27a"/>'
+    b += '<rect y="230" width="400" height="170" fill="url(#w)"/>'
+    b += f'<g {A("gh-drift",5)}><path d="M0 260 q25 -14 50 0 t50 0 t50 0 t50 0 t50 0 t50 0 t50 0 t50 0" fill="none" stroke="#fff" stroke-width="5" opacity=".6"/></g>'
+    b += f'<g {A("gh-bob",1.3)}><g transform="translate(150 250)"><path d="M-80 0 L80 0 L58 40 L-62 40z" fill="#8a4b24" stroke="#1a1208" stroke-width="6"/><rect x="-4" y="-130" width="8" height="132" fill="#5a3418" stroke="#1a1208" stroke-width="4"/><path d="M-2 -125 Q70 -90 58 -20 L-2 -20z" fill="#f6efe0" stroke="#1a1208" stroke-width="5"/><path d="M-4 -110 Q-50 -80 -48 -22 L-4 -22z" fill="#fff" stroke="#1a1208" stroke-width="5"/><circle cx="-40" cy="14" r="6" fill="#1a1208"/><circle cx="0" cy="14" r="6" fill="#1a1208"/><circle cx="40" cy="14" r="6" fill="#1a1208"/></g></g>'
+    b += f'<g {A("gh-bob",1.7,"ease-in-out",None,.4)}><g transform="translate(300 290) scale(.7)"><path d="M-80 0 L80 0 L58 40 L-62 40z" fill="#2b2b3a" stroke="#1a1208" stroke-width="6"/><rect x="-4" y="-130" width="8" height="132" fill="#2a1a10" stroke="#1a1208" stroke-width="4"/><path d="M-2 -125 Q70 -90 58 -20 L-2 -20z" fill="#3a3a4a" stroke="#1a1208" stroke-width="5"/><circle cx="26" cy="-72" r="11" fill="#fff"/><circle cx="23" cy="-74" r="2.5" fill="#1a1208"/><circle cx="30" cy="-74" r="2.5" fill="#1a1208"/></g></g>'
+    b += f'<g {A("gh-pulse",.5)}><circle cx="236" cy="258" r="12" fill="#ffb040" opacity=".9"/><circle cx="236" cy="258" r="6" fill="#fff6c0"/></g>'
+    return svg(b, d)
+
+BUILD = dict(zip(["relic-run","metro-sprint","drop-zone","voxel-valley","last-outpost","neon-snake","brick-smash","space-dodger","tile-merge","memory-match","minefield","tic-tac-toe","reflex-tap","astray","hexgl","neon-runner","sky-rings","tower-stack","highway-rush","chonk-launch","pizza-panic","toilet-paper-dash","rubber-chicken-rescue","cosmic-cow-heist","crypt-horde","bonegate-defense","scrap-derby","courier-rush","bladewarden","herd-hero","tidebreaker"],
+    [relic,metro,dropzone,voxel,outpost,snake,bricks,space,tiles,memory,mines,ttt,reflex,astray,hexgl,nrunner,rings,tower,highway,chonk,pizza,tpd,rchicken,cowheist,crypt,bonegate,derby,courier,blade,herd,tide]))
 
 def uniq(gid, s):
     for i in set(re.findall(r'\bid="([^"]+)"', s)):

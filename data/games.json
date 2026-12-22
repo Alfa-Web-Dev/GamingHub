@@ -2540,6 +2540,30 @@
       "license": "Original work © GamingHub (all rights reserved); 3D models Quaternius, Kenney and Styloo CC0",
       "source": "",
       "orientation": "any"
+    },
+    {
+      "id": "tidebreaker",
+      "title": "Tidebreaker",
+      "category": "action",
+      "desc": "Command a pirate ship in a 3D open sea. Line up your side and fire broadsides, outrun storms, sail round islands for treasure chests and sink the Ghost Galleon. 8 voyages, ship upgrades and a Shipyard.",
+      "thumb": {
+        "emoji": "",
+        "c1": "#8fd0ee",
+        "c2": "#14688f",
+        "img": "thumbs/tidebreaker.jpg"
+      },
+      "tags": [
+        "pirate",
+        "ship",
+        "naval",
+        "3d",
+        "third person",
+        "cannons"
+      ],
+      "author": "GamingHub",
+      "license": "Original work © GamingHub (all rights reserved); 3D models Kenney Pirate Kit CC0",
+      "source": "",
+      "orientation": "any"
     }
   ]
 }
