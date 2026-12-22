@@ -2516,6 +2516,30 @@
       "license": "Original work © GamingHub (all rights reserved); 3D models KayKit and Quaternius CC0",
       "source": "",
       "orientation": "any"
+    },
+    {
+      "id": "herd-hero",
+      "title": "Herd Hero",
+      "category": "action",
+      "desc": "Be a sheepdog in a third-person 3D meadow. Chase alpacas toward the barn pen, bite wolves and foxes to rescue stolen ones, sprint and howl your way through 8 days and two Alpha Wolf bosses. Unlock new dogs at the Kennel.",
+      "thumb": {
+        "emoji": "",
+        "c1": "#8fd3ff",
+        "c2": "#5fbf4a",
+        "img": "thumbs/herd-hero.jpg"
+      },
+      "tags": [
+        "dog",
+        "farm",
+        "herding",
+        "3d",
+        "third person",
+        "animals"
+      ],
+      "author": "GamingHub",
+      "license": "Original work © GamingHub (all rights reserved); 3D models Quaternius, Kenney and Styloo CC0",
+      "source": "",
+      "orientation": "any"
     }
   ]
 }
