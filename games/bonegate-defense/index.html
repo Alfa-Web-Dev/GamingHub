@@ -181,7 +181,7 @@ const hpMul = (w) => 1 + 0.18 * (w - 1) + 0.012 * (w - 1) * (w - 1);
 /* ───────── three setup ───────── */
 const canvas = $("gl");
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: "high-performance" });
-let PR = Math.min(devicePixelRatio || 1, 1.6); renderer.setPixelRatio(PR); renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.35;
+let PR = Math.min(devicePixelRatio || 1, 2.5); renderer.setPixelRatio(PR); renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.35;
 const scene = new THREE.Scene(); scene.background = new THREE.Color(0x0a0d14); scene.fog = new THREE.FogExp2(0x0a0d14, 0.006);
 const camera = new THREE.PerspectiveCamera(40, 1, 0.5, 300);
 scene.add(new THREE.HemisphereLight(0xa9b8f0, 0x3a2a40, 1.25));
@@ -479,7 +479,7 @@ function updCamera() { camera.position.x += rnd(-1, 1) * G.shake * 0.25; camera.
 let last = performance.now(), fpsAcc = 0, fpsN = 0; const camBase = new THREE.Vector3();
 function tick(now) {
   requestAnimationFrame(tick); let dt = Math.min(0.05, (now - last) / 1000); last = now; frame++;
-  fpsAcc += dt; fpsN++; if (fpsAcc > 2.5) { const f = fpsN / fpsAcc; fpsAcc = fpsN = 0; if (f < 40 && PR > 1) { PR = Math.max(1, PR - 0.25); renderer.setPixelRatio(PR); resize(); } }
+  fpsAcc += dt; fpsN++; if (fpsAcc > 2.5) { const f = fpsN / fpsAcc; fpsAcc = fpsN = 0; if (f < 45 && PR > 1.25) { PR = Math.max(1.25, PR - 0.25); renderer.setPixelRatio(PR); resize(); } }
   if (state === "load") return; camBase.copy(camera.position);
   if (state === "play") {
     for (let k = 0; k < speed; k++) sim(dt); G.shake = Math.max(0, G.shake - dt * 2.5); if (frame % 6 === 0) { hudUpdate(); }

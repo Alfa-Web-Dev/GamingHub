@@ -128,18 +128,18 @@ const TAU = Math.PI * 2, ARENA = 17.5;
 const P = (n, o) => window.RS && RS.play(n, o);
 const canvas = $("gl");
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: "high-performance" });
-let PR = Math.min(devicePixelRatio || 1, 1.6); renderer.setPixelRatio(PR); renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.15;
+let PR = Math.min(devicePixelRatio || 1, 2.5); renderer.setPixelRatio(PR); renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.15;
 const scene = new THREE.Scene(); scene.background = new THREE.Color(0x07090d); scene.fog = new THREE.FogExp2(0x0a0d14, 0.03);
 const camera = new THREE.PerspectiveCamera(58, 1, 0.3, 200);
 const hemi = new THREE.HemisphereLight(0x9fb2e6, 0x2a1d33, 1.05); scene.add(hemi);
 const sun = new THREE.DirectionalLight(0xcfd8ff, 1.35); sun.position.set(-14, 28, 12); scene.add(sun);
 
 function resize() { const w = innerWidth, h = innerHeight; renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix(); }
-const A = { char: {}, skel: {}, dun: {} }, DUN = ["floor_tile_large", "floor_tile_large_rocks", "wall", "wall_corner", "pillar", "torch_mounted", "barrel_large", "crates_stacked", "rubble_large", "column", "banner_triple_red", "chest", "box_stacked", "wall_gated", "stairs"];
-const SK = ["Skeleton_Minion", "Skeleton_Warrior", "Skeleton_Rogue"], QH = ["Lis", "Sam", "Shaun", "Matt"];
+const A = { char: {}, skel: {}, dun: {}, mon: {} }, DUN = ["floor_tile_large", "floor_tile_large_rocks", "wall", "wall_corner", "pillar", "torch_mounted", "barrel_large", "crates_stacked", "rubble_large", "column", "banner_triple_red", "chest", "box_stacked", "wall_gated", "stairs"];
+const MON = ["Big_Ninja", "Big_Orc", "Big_Tribal", "Big_Demon", "Big_BlueDemon", "Big_Orc_Skull", "Big_Yeti", "Big_MushroomKing", "Blob_GreenSpikyBlob", "Blob_Mushnub", "Blob_PinkBlob", "Blob_Wizard", "Blob_Ninja"];
 async function loadAssets() {
   const loader = new GLTFLoader(), jobs = [];
-  DUN.forEach((n) => jobs.push(["dun", n, `../relic-run/assets/dun/${n}.glb`])); QH.forEach((n) => jobs.push(["char", n, `../drop-zone/assets/char/${n}.gltf`])); jobs.push(["char", "Knight", "../relic-run/assets/char/Knight.glb"]); SK.forEach((n) => jobs.push(["skel", n, `../relic-run/assets/skel/${n}.glb`]));
+  DUN.forEach((n) => jobs.push(["dun", n, `../relic-run/assets/dun/${n}.glb`])); MON.forEach((n) => jobs.push(["mon", n, `assets/mon/${n}.gltf`])); jobs.push(["char", "Knight", "../relic-run/assets/char/Knight.glb"]); 
   let done = 0, next = 0;
   const worker = async () => { while (next < jobs.length) { const [g, n, u] = jobs[next++]; A[g][n] = await loader.loadAsync(u); $("lbar").firstChild.style.width = Math.round(++done / jobs.length * 100) + "%"; } };
   await Promise.all([worker(), worker(), worker(), worker()]);
@@ -194,7 +194,10 @@ function makeActor(src, hgt) {
 }
 const play = (a, n, ts = 1, fade = 0.15) => { const ac = a.acts[n]; if (!ac) return; if (a.name === n) { ac.timeScale = ts; return; } ac.reset().fadeIn(fade).play(); ac.timeScale = ts; if (a.cur) a.cur.fadeOut(fade); a.cur = ac; a.name = n; };
 const skelProto = {};
-function prepSkeletons() { SK.forEach((n) => { mergeSkinned(A.skel[n].scene); skelProto[n] = heightOf(A.skel[n].scene); }); }
+function prepSkeletons() { MON.forEach((n) => { skelProto[n] = heightOf(A.mon[n].scene); }); }
+const flashMat = new THREE.MeshBasicMaterial({ color: 0xffffff, toneMapped: false });
+const skins = (root) => { const l = []; root.traverse((o) => { if (o.isSkinnedMesh) l.push(o); }); return l; };
+const setFl = (e, on) => { e.meshes.forEach((m, i) => { m.material = on ? flashMat : e.orig[i]; }); };
 const blobMesh = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: blobTex, transparent: true, depthWrite: false, toneMapped: false }), 150); blobMesh.frustumCulled = false; blobMesh.renderOrder = 1; blobMesh.count = 0; scene.add(blobMesh);
 const NPART = 700, pPos = new Float32Array(NPART * 3), pCol = new Float32Array(NPART * 3), pVel = new Float32Array(NPART * 3), pLife = new Float32Array(NPART), pBase = new Float32Array(NPART * 3); let pHead = 0;
 const pGeo = new THREE.BufferGeometry(); pGeo.setAttribute("position", new THREE.BufferAttribute(pPos, 3)); pGeo.setAttribute("color", new THREE.BufferAttribute(pCol, 3));
@@ -219,10 +222,10 @@ const save = () => GH.save(SAVE);
 const META = [["Vitality", "+10% max health"], ["Power", "+6% damage"], ["Fury", "-8% special cooldown"]];
 const MCOST = [60, 130, 240, 420, 700];
 const HEROES = [
-  { id: "Lis", n: "Lis", hp: 100, dmg: 1, spd: 6.4, d: "Balanced", col: "#ff8fb1" },
-  { id: "Sam", n: "Sam", hp: 120, dmg: 0.95, spd: 6.0, d: "Sturdy", col: "#6ad0ff" },
-  { id: "Shaun", n: "Shaun", hp: 90, dmg: 1.15, spd: 6.2, d: "Hard hitter", col: "#ffcf5a" },
-  { id: "Matt", n: "Matt", hp: 85, dmg: 1, spd: 7.2, d: "Fast", col: "#9dff7a" },
+  { id: "Big_Tribal", n: "Tribal", hp: 100, dmg: 1, spd: 6.4, d: "Balanced", col: "#ffb35a" },
+  { id: "Big_Orc", n: "Orc", hp: 125, dmg: 0.95, spd: 6.0, d: "Sturdy", col: "#8fd16a" },
+  { id: "Big_Demon", n: "Demon", hp: 90, dmg: 1.15, spd: 6.2, d: "Hard hitter", col: "#ff6a6a" },
+  { id: "Big_Ninja", n: "Ninja", hp: 85, dmg: 1, spd: 7.2, d: "Fast", col: "#b48aff" },
 ];
 const PERKS = [
   { id: "dmg", n: "Sharpened blade", d: "+15% sword damage", c: "#ff6b4d" },
@@ -235,18 +238,18 @@ const PERKS = [
   { id: "dash", n: "Ghost step", d: "Dash recharges 30% faster", c: "#9fe6ff" },
 ];
 const ET = {
-  minion: { m: "Skeleton_Minion", h: 1.65, hp: 38, spd: 3.0, dmg: 9, r: 0.5, anim: "Running_B", gold: 3, wind: 0.5 },
-  warrior: { m: "Skeleton_Warrior", h: 2.05, hp: 85, spd: 2.5, dmg: 15, r: 0.6, anim: "Running_A", gold: 6, wind: 0.6 },
-  rogue: { m: "Skeleton_Rogue", h: 1.9, hp: 52, spd: 4.2, dmg: 11, r: 0.55, anim: "Running_C", gold: 5, wind: 0.4 },
-  brute: { m: "Skeleton_Warrior", h: 3.5, hp: 420, spd: 2.0, dmg: 26, r: 1.1, anim: "Running_A", gold: 30, wind: 0.9, slam: 1 },
-  boss: { m: "Skeleton_Warrior", h: 5.6, hp: 1500, spd: 2.2, dmg: 32, r: 1.7, anim: "Running_A", gold: 120, wind: 1.0, slam: 1, boss: 1 },
+  minion: { ms: ["Blob_GreenSpikyBlob", "Blob_Mushnub", "Blob_PinkBlob"], h: 1.3, hp: 38, spd: 3.0, dmg: 9, r: 0.5, anim: "Walk", atk: "Bite_Front", gold: 3, wind: 0.5, ts: 1.5 },
+  warrior: { ms: ["Big_Orc_Skull", "Blob_Wizard"], h: 2.0, hp: 85, spd: 2.5, dmg: 15, r: 0.6, anim: "Walk", atk: "Punch", gold: 6, wind: 0.6, ts: 1.3 },
+  rogue: { ms: ["Blob_Ninja"], h: 1.4, hp: 52, spd: 4.2, dmg: 11, r: 0.55, anim: "Walk", atk: "Bite_Front", gold: 5, wind: 0.4, ts: 2.1 },
+  brute: { ms: ["Big_Yeti"], h: 3.4, hp: 420, spd: 2.0, dmg: 26, r: 1.1, anim: "Walk", atk: "Punch", gold: 30, wind: 0.9, slam: 1, ts: 1.1 },
+  boss: { ms: ["Big_MushroomKing"], h: 5.4, hp: 1500, spd: 2.2, dmg: 32, r: 1.7, anim: "Walk", atk: "Punch", gold: 120, wind: 1.0, slam: 1, boss: 1, ts: 1.0 },
 };
 const NWAVE = 10;
 function waveDef(w) { const q = []; const add = (t, n) => { for (let i = 0; i < n; i++) q.push(t); }; add("minion", 4 + w * 2); if (w >= 2) add("warrior", Math.floor(w * 0.7)); if (w >= 3) add("rogue", Math.floor(w * 0.6)); if (w >= 6) add("brute", Math.floor((w - 4) / 2)); q.sort(() => Math.random() - 0.5); if (w === 5 || w === 10) q.unshift("boss"); return q; }
 const hpMul = (w) => 1 + 0.12 * (w - 1);
 
 /* ───────── state ───────── */
-let state = "load", frame = 0, godMode = false, hitStop = 0, enemies = [], dying = [], drops = [], player = null, bossRef = null, camYaw = 0, camPitch = 0.34, camLast = 0, eng = null;
+let state = "load", frame = 0, godMode = false, hitStop = 0, enemies = [], dying = [], drops = [], player = null, bossRef = null, camYaw = 0, camPitch = 0.42, camLast = 0, eng = null;
 const flashMats = {}, moveIn = { x: 0, z: 0 }, keys = {}, P3 = new THREE.Vector3();
 const G = { hp: 100, maxhp: 100, wave: 0, kills: 0, gold: 0, dmgM: 1, spdM: 1, rateM: 1, arcM: 1, specM: 1, dashM: 1, leech: 0, queue: [], spawnT: 0, shake: 0, cleared: false, ended: false, time: 0, tokens: 3 };
 const pl = { x: 0, z: 0, a: 0, vx: 0, vz: 0, atk: 0, atkT: 0, combo: 0, comboT: 0, queued: false, dash: 0, dashCd: 0, specCd: 0, spec: 0, inv: 0, hurt: 0, hitDone: false, kind: 0, lx: 0, lz: 0 };
@@ -254,11 +257,13 @@ let heroAct = null, swordMesh = null; const heroCache = {};
 const mu = (i) => SAVE.up[i] | 0;
 
 function makeHero(id) {
-  const src = A.char[id], a = makeActor(src); a.model.traverse((o) => { if (o.isMesh) { o.frustumCulled = false; } });
+  const src = A.mon[id], a = makeActor(src); a.model.traverse((o) => { if (o.isMesh) { o.frustumCulled = false; } });
   const h = heightOf(a.model); a.k = 1.85 / h; a.model.scale.setScalar(a.k);
   // attach a KayKit sword to the right hand
   const bone = a.model.getObjectByName("LowerArm.R"), ks = A.char.Knight.scene.getObjectByName("1H_Sword");
-  if (bone && ks) { const sw = ks.clone(true); sw.traverse((o) => { if (o.isMesh) o.frustumCulled = false; }); sw.position.set(0, 0.2, 0); sw.rotation.set(0, 0, 0); sw.scale.setScalar(1 / a.k * 1.05); sw.userData.sw = 1; const holder = new THREE.Group(); holder.add(sw); holder.rotation.set(Math.PI / 2, 0, 0); bone.add(holder); a.sword = sw; a.holder = holder; }
+  if (bone && ks) { const sw = ks.clone(true); sw.traverse((o) => { if (o.isMesh) o.frustumCulled = false; }); sw.userData.sw = 1; const holder = new THREE.Group(); holder.add(sw); bone.add(holder);
+    const bb = new THREE.Box3().setFromObject(ks), L = Math.max(bb.max.x - bb.min.x, bb.max.y - bb.min.y, bb.max.z - bb.min.z) || 1; sw.position.set(0, 0, 0);
+    a.root.updateMatrixWorld(true); const ws = new THREE.Vector3(); bone.getWorldScale(ws); const k = (1.25 / L) / (ws.x || 1); holder.scale.setScalar(k); holder.rotation.set(Math.PI / 2, 0, 0); holder.position.set(0, 0.1 / (ws.x || 1), 0); a.sword = sw; a.holder = holder; }
   play(a, "Idle", 1, 0); return a;
 }
 function startRun() {
@@ -276,11 +281,11 @@ function banner(s) { const b = $("ban"); b.textContent = s; b.classList.add("on"
 
 /* ───────── enemies ───────── */
 function spawnEnemy(type, w) {
-  const T = ET[type], proto = A.skel[T.m], a = makeActor(proto); a.model.scale.setScalar(T.h / skelProto[T.m]);
-  const mesh = a.model.getObjectByName("merged"), orig = mesh.material, nm = orig.length; flashMats[nm] = flashMats[nm] || Array.from({ length: nm }, () => new THREE.MeshBasicMaterial({ color: 0xffffff, toneMapped: false }));
+  const T = ET[type], mk = T.boss && w >= 10 ? "Big_BlueDemon" : T.ms[(Math.random() * T.ms.length) | 0], a = makeActor(A.mon[mk]); a.model.scale.setScalar(T.h / skelProto[mk]);
+  const meshes = skins(a.model), orig = meshes.map((m) => m.material);
   const ang = rnd(0, TAU), r = ARENA + 1, x = Math.cos(ang) * r * 0.9, z = Math.sin(ang) * r * 0.9, hp = T.hp * hpMul(w) * (T.boss ? 1 + (w - 5) * 0.4 : 1);
-  const e = { t: type, T, a, mesh, orig, flash: 0, x, z, vx: 0, vz: 0, hp, maxhp: hp, face: 0, kx: 0, kz: 0, st: "chase", stT: 0, cd: rnd(0.5, 1.6), side: Math.random() < 0.5 ? 1 : -1, hasTok: false, did: false, ang: rnd(0, TAU), stun: 0 };
-  const clip = a.acts[T.anim]; if (clip) { clip.play(); clip.time = Math.random() * clip.getClip().duration; clip.timeScale = 0.5 + T.spd * 0.25; } a.name = T.anim; a.cur = clip; a.root.position.set(x, 0, z); scene.add(a.root); enemies.push(e); if (T.boss) { bossRef = e; $("boss").style.display = "block"; $("bname").textContent = w >= 10 ? "THE CRYPT KING" : "THE BONE LORD"; } return e;
+  const e = { t: type, T, a, meshes, orig, flash: 0, x, z, vx: 0, vz: 0, hp, maxhp: hp, face: 0, kx: 0, kz: 0, st: "chase", stT: 0, cd: rnd(0.5, 1.6), side: Math.random() < 0.5 ? 1 : -1, hasTok: false, did: false, ang: rnd(0, TAU), stun: 0 };
+  const clip = a.acts[T.anim]; if (clip) { clip.play(); clip.time = Math.random() * clip.getClip().duration; clip.timeScale = 0.4 + T.spd * 0.3; } a.name = T.anim; a.cur = clip; a.root.position.set(x, 0, z); scene.add(a.root); enemies.push(e); if (T.boss) { bossRef = e; $("boss").style.display = "block"; $("bname").textContent = w >= 10 ? "THE CRYPT KING" : "THE BONE LORD"; } return e;
 }
 function dmgPlayer(d) {
   if (pl.inv > 0 || G.hp <= 0 || godMode) return; G.hp -= d; pl.inv = 0.5; pl.hurt = 0.3; G.shake = Math.max(G.shake, 0.5); hitStop = 0.05; $("hurt").style.opacity = 1; setTimeout(() => ($("hurt").style.opacity = 0), 220); P("hurt", { v: 0.7 }); P("punch", { v: 0.5 }); burst(pl.x, 1.2, pl.z, 10, 0xff4d5e, 4, 3, 0.5); if (pl.atk <= 0 && pl.spec <= 0) play(heroAct, "HitReact", 1.2, 0.05);
@@ -288,7 +293,7 @@ function dmgPlayer(d) {
   hudUpdate();
 }
 function hitEnemy(e, dmg, kb, fx) {
-  if (e.hp <= 0) return; const crit = Math.random() < 0.12; dmg *= G.dmgM * (crit ? 1.8 : 1); e.hp -= dmg; e.flash = 0.07; e.mesh.material = flashMats[e.orig.length];
+  if (e.hp <= 0) return; const crit = Math.random() < 0.12; dmg *= G.dmgM * (crit ? 1.8 : 1); e.hp -= dmg; e.flash = 0.07; setFl(e, true);
   const dx = e.x - pl.x, dz = e.z - pl.z, l = Math.hypot(dx, dz) || 1, kbm = e.T.boss ? 0.15 : e.T.slam ? 0.4 : 1; e.kx += dx / l * kb * kbm; e.kz += dz / l * kb * kbm; if (!e.T.boss && kb > 0 && e.st === "wind") { e.st = "stagger"; e.stT = 0.35; e.hasTok = false; }
   dmgNum(e.x, e.T.h + 0.2, e.z, dmg, crit); burst(e.x, 1.1, e.z, crit ? 12 : 6, crit ? 0xffd23f : 0xefe6cc, 5, 4, 0.4); if (fx !== false) { P(crit ? "metal" : "punch", { v: 0.5, r: rnd(0.9, 1.3) }); }
   if (e.hp <= 0) killEnemy(e);
@@ -297,7 +302,7 @@ function killEnemy(e) {
   const i = enemies.indexOf(e); if (i >= 0) enemies.splice(i, 1); G.kills++; if (G.leech) { G.hp = Math.min(G.maxhp, G.hp + G.leech); }
   burst(e.x, 1, e.z, e.T.boss ? 60 : 14, 0xefe6cc, 7, 6, 0.9); burst(e.x, 0.8, e.z, e.T.boss ? 40 : 6, 0x7cff6b, 3, 6, 1); drop(e.x, e.z, e.T.gold, 0); if (Math.random() < (e.T.slam ? 1 : 0.07)) drop(e.x + 0.6, e.z, 25, 1);
   if (e === bossRef) { bossRef = null; $("boss").style.display = "none"; G.shake = 1.2; P("explosion", { v: 1 }); P("win", { v: 0.4 }); hitStop = 0.15; } else P("bump", { v: 0.25, r: rnd(0.9, 1.4) });
-  if (dying.length < 10) { const a = e.a; e.mesh.material = e.orig; const dn = a.acts.Death_A; a.mixer.stopAllAction(); if (dn) { dn.reset().setLoop(THREE.LoopOnce, 1); dn.clampWhenFinished = true; dn.play(); } e.dt = 0; dying.push(e); } else scene.remove(e.a.root); hudUpdate();
+  if (dying.length < 10) { const a = e.a; setFl(e, false); const dn = a.acts.Death; a.mixer.stopAllAction(); if (dn) { dn.reset().setLoop(THREE.LoopOnce, 1); dn.clampWhenFinished = true; dn.play(); } e.dt = 0; dying.push(e); } else scene.remove(e.a.root); hudUpdate();
 }
 const dropGeo = new THREE.OctahedronGeometry(0.28), heartGeo = new THREE.SphereGeometry(0.32, 10, 8);
 function drop(x, z, v, k) { const m = new THREE.Mesh(k ? heartGeo : dropGeo, new THREE.MeshBasicMaterial({ color: k ? 0xff4d6a : 0xffc83d, toneMapped: false })); m.position.set(x, 0.6, z); scene.add(m); drops.push({ m, x, z, v, k, ph: Math.random() * 6, t: 0 }); if (drops.length > 80) { const d = drops.shift(); scene.remove(d.m); } }
@@ -305,14 +310,14 @@ function updDrops(dt) { for (let i = drops.length - 1; i >= 0; i--) { const d = 
 function popText(s) { dmgNum(pl.x, 2.4, pl.z, s, 0); }
 
 /* ───────── player ───────── */
-const ATK = [{ anim: "Slash", d: 20, reach: 3.0, arc: 1.25, dur: 0.46, hit: 0.2, lunge: 1.6, kb: 3 }, { anim: "Stab", d: 22, reach: 3.2, arc: 0.9, dur: 0.46, hit: 0.2, lunge: 2.0, kb: 4 }, { anim: "Slash", d: 34, reach: 3.6, arc: 3.1, dur: 0.62, hit: 0.28, lunge: 1.2, kb: 8, fin: 1 }];
+const ATK = [{ anim: "Weapon", d: 20, reach: 3.0, arc: 1.25, dur: 0.46, hit: 0.2, lunge: 1.6, kb: 3 }, { anim: "Punch", d: 22, reach: 3.2, arc: 0.9, dur: 0.46, hit: 0.2, lunge: 2.0, kb: 4 }, { anim: "Weapon", d: 34, reach: 3.6, arc: 3.1, dur: 0.62, hit: 0.28, lunge: 1.2, kb: 8, fin: 1 }];
 function nearestEnemy(maxd, fx, fz, cone) { let b = null, bd = maxd * maxd; for (const e of enemies) { const dx = e.x - pl.x, dz = e.z - pl.z, d = dx * dx + dz * dz; if (d > bd) continue; if (cone) { const l = Math.sqrt(d) || 1, dot = (dx * fx + dz * fz) / l; if (dot < cone) continue; } bd = d; b = e; } return b; }
 function startAttack() {
   if (pl.atk > 0 || pl.dash > 0 || pl.spec > 0 || G.hp <= 0) { pl.queued = true; return; } pl.queued = false;
   const idx = pl.comboT > 0 ? pl.combo % 3 : 0; pl.combo = idx + 1; pl.kind = idx; const A_ = ATK[idx]; pl.atk = A_.dur / G.rateM; pl.atkT = 0; pl.hitDone = false;
   let tx = Math.sin(pl.a), tz = Math.cos(pl.a); const mvl = Math.hypot(moveIn.x, moveIn.z); if (mvl > 0.3) { const d = moveDir(); tx = d.x; tz = d.z; }
   const t = nearestEnemy(8, tx, tz, 0.2) || nearestEnemy(4); if (t) { const dx = t.x - pl.x, dz = t.z - pl.z, l = Math.hypot(dx, dz) || 1; tx = dx / l; tz = dz / l; pl.lunge = Math.min(A_.lunge, Math.max(0, l - 1.3)); } else pl.lunge = A_.lunge * 0.6;
-  pl.a = Math.atan2(tx, tz); pl.lx = tx; pl.lz = tz; play(heroAct, A_.anim, A_.dur / (A_.dur / G.rateM) * 1.0 * (idx === 2 ? 1.1 : 1.2) * G.rateM, 0.04); P("swish", { v: 0.5, r: 0.9 + idx * 0.15 });
+  pl.a = Math.atan2(tx, tz); pl.lx = tx; pl.lz = tz; play(heroAct, A_.anim, (heroAct.acts[A_.anim].getClip().duration / A_.dur) * G.rateM * 0.95, 0.04); P("swish", { v: 0.5, r: 0.9 + idx * 0.15 });
 }
 function doHit(A_) {
   const fx = Math.sin(pl.a), fz = Math.cos(pl.a), reach = A_.reach * G.arcM; let n = 0;
@@ -320,7 +325,7 @@ function doHit(A_) {
   burst(pl.x + fx * 1.6, 1.2, pl.z + fz * 1.6, 8, 0xdfe8ff, 6, 2, 0.25); ring(pl.x, pl.z, A_.fin ? reach : reach * 0.6, A_.fin ? 0xffd23f : 0xdfe8ff, 0.25); if (n) { hitStop = Math.min(0.09, 0.03 + n * 0.015); G.shake = Math.max(G.shake, A_.fin ? 0.7 : 0.25); } else P("swish", { v: 0.2 });
 }
 function doDash() { if (pl.dashCd > 0 || pl.dash > 0 || G.hp <= 0 || pl.spec > 0) return; let dx = moveIn.x, dz = moveIn.z; if (Math.hypot(dx, dz) > 0.2) { const d = moveDir(); dx = d.x; dz = d.z; } else { dx = -Math.sin(pl.a); dz = -Math.cos(pl.a); } pl.dash = 0.22; pl.dashCd = 1.3 * G.dashM; pl.inv = Math.max(pl.inv, 0.4); pl.lx = dx; pl.lz = dz; pl.a = Math.atan2(dx, dz); pl.atk = 0; play(heroAct, "Jump", 1.8, 0.03); P("whoosh", { v: 0.5 }); P("teleport", { v: 0.2 }); burst(pl.x, 0.4, pl.z, 10, 0xbfe8ff, 4, 2, 0.4); }
-function doSpecial() { if (pl.specCd > 0 || pl.spec > 0 || G.hp <= 0) return; pl.spec = 0.7; pl.specTick = 0; pl.specCd = 9 * G.specM; pl.atk = 0; pl.inv = Math.max(pl.inv, 0.7); play(heroAct, "Run_Slash", 2.6, 0.04); P("whoosh", { v: 0.7 }); P("explosion", { v: 0.3 }); ring(pl.x, pl.z, 5, 0xffd23f, 0.6); G.shake = 0.5; }
+function doSpecial() { if (pl.specCd > 0 || pl.spec > 0 || G.hp <= 0) return; pl.spec = 0.7; pl.specTick = 0; pl.specCd = 9 * G.specM; pl.atk = 0; pl.inv = Math.max(pl.inv, 0.7); play(heroAct, "Weapon", 3.4, 0.04); P("whoosh", { v: 0.7 }); P("explosion", { v: 0.3 }); ring(pl.x, pl.z, 5, 0xffd23f, 0.6); G.shake = 0.5; }
 function moveDir() { const c = Math.cos(camYaw), s = Math.sin(camYaw); return { x: moveIn.x * c + moveIn.z * s, z: -moveIn.x * s + moveIn.z * c }; }
 function updPlayer(dt) {
   if (pl.inv > 0) pl.inv -= dt; if (pl.hurt > 0) pl.hurt -= dt; if (pl.dashCd > 0) pl.dashCd -= dt; if (pl.specCd > 0) pl.specCd -= dt; if (pl.comboT > 0) pl.comboT -= dt;
@@ -345,7 +350,7 @@ function updPlayer(dt) {
 function updEnemies(dt) {
   let tokens = 0; for (const e of enemies) if (e.hasTok) tokens++; const maxTok = 3 + (G.wave > 6 ? 1 : 0);
   for (const e of enemies) {
-    e.a.mixer.update(dt); if (e.flash > 0) { e.flash -= dt; if (e.flash <= 0) e.mesh.material = e.orig; }
+    e.a.mixer.update(dt); if (e.flash > 0) { e.flash -= dt; if (e.flash <= 0) setFl(e, false); }
     e.x += e.kx * dt * 6; e.z += e.kz * dt * 6; e.kx *= Math.exp(-7 * dt); e.kz *= Math.exp(-7 * dt);
     const dx = pl.x - e.x, dz = pl.z - e.z, dist = Math.hypot(dx, dz), T = e.T, reach = T.r + 1.15;
     if (e.st === "stagger") { e.stT -= dt; if (e.stT <= 0) { e.st = "chase"; e.cd = 0.5; } }
@@ -354,7 +359,7 @@ function updEnemies(dt) {
     else {
       // chase: ring around the player, attack when holding a token
       e.cd -= dt; const wantAtk = e.cd <= 0 && dist < reach + 0.4; if (wantAtk && !e.hasTok && tokens < maxTok) { e.hasTok = true; tokens++; }
-      if (e.hasTok && dist < reach + 0.25) { e.st = "wind"; e.stT = T.wind; e.did = false; const clip = e.a.acts["1H_Melee_Attack_Jump_Chop"]; if (clip) { e.a.mixer.stopAllAction(); clip.reset().play(); clip.timeScale = (clip.getClip().duration / (T.wind * 1.6)); e.a.name = "atk"; e.a.cur = clip; } if (T.slam) ring(e.x, e.z, T.boss ? 6 : 4, 0xff4d5e, T.wind); }
+      if (e.hasTok && dist < reach + 0.25) { e.st = "wind"; e.stT = T.wind; e.did = false; const clip = e.a.acts[T.atk]; if (clip) { e.a.mixer.stopAllAction(); clip.reset().play(); clip.timeScale = (clip.getClip().duration / (T.wind * 1.6)) * (T.ts || 1) * 0.6; e.a.name = "atk"; e.a.cur = clip; } if (T.slam) ring(e.x, e.z, T.boss ? 6 : 4, 0xff4d5e, T.wind); }
       else {
         let tx = pl.x, tz = pl.z; const hold = !e.hasTok && dist < 5.2; if (hold) { e.ang += dt * 0.6 * e.side; tx = pl.x + Math.cos(e.ang) * 4.6; tz = pl.z + Math.sin(e.ang) * 4.6; }
         let mx = tx - e.x, mz = tz - e.z; const ml = Math.hypot(mx, mz) || 1; const sp = T.spd * (hold ? 0.7 : 1) * (G.wave > 8 ? 1.12 : 1); if (dist > reach * 0.8 || hold) { e.x += mx / ml * sp * dt; e.z += mz / ml * sp * dt; }
@@ -408,16 +413,16 @@ document.addEventListener("visibilitychange", () => { if (document.hidden && sta
 /* ───────── loop ───────── */
 const camTarget = new THREE.Vector3(), camPos = new THREE.Vector3();
 function updCamera(dt) {
-  if (state === "menu") { const a = performance.now() * 0.0003; camera.position.set(Math.sin(a) * 1.5 + 0.5, 1.7, 5.3); camera.lookAt(0, 1.1, 0); return; }
+  if (state === "menu") { const a = performance.now() * 0.0003; camera.position.set(Math.sin(a) * 1.5 + 0.5, 1.4, 5.6); camera.lookAt(0, 0.35, 0); return; }
   // soft auto-follow when moving and camera idle
   if (performance.now() - camLast > 1500 && Math.hypot(moveIn.x, moveIn.z) > 0.3 && pl.atk <= 0) { let d = (pl.a + Math.PI) - camYaw; while (d > Math.PI) d -= TAU; while (d < -Math.PI) d += TAU; camYaw += d * Math.min(1, dt * 0.8) * 0.5; }
-  const dist = 8.2, h = 1.6; camTarget.set(pl.x, h, pl.z); const cp = Math.cos(camPitch), sp = Math.sin(camPitch); camPos.set(pl.x + Math.sin(camYaw) * cp * dist, h + sp * dist, pl.z + Math.cos(camYaw) * cp * dist); const lim = ARENA + 1.2; camPos.x = clamp(camPos.x, -lim, lim); camPos.z = clamp(camPos.z, -lim, lim);
+  const dist = 6.4, h = 1.5; camTarget.set(pl.x, h, pl.z); const cp = Math.cos(camPitch), sp = Math.sin(camPitch); camPos.set(pl.x + Math.sin(camYaw) * cp * dist, h + sp * dist, pl.z + Math.cos(camYaw) * cp * dist); const lim = ARENA + 1.2; camPos.x = clamp(camPos.x, -lim, lim); camPos.z = clamp(camPos.z, -lim, lim);
   camera.position.lerp(camPos, state === "play" ? Math.min(1, dt * 10) : 1); camera.position.x += rnd(-1, 1) * G.shake * 0.25; camera.position.y += rnd(-1, 1) * G.shake * 0.25; camera.lookAt(pl.x, 1.4, pl.z);
 }
 let last = performance.now(), fpsAcc = 0, fpsN = 0;
 function tick(now) {
   requestAnimationFrame(tick); let dt = Math.min(0.05, (now - last) / 1000); last = now; frame++;
-  fpsAcc += dt; fpsN++; if (fpsAcc > 2.5) { const f = fpsN / fpsAcc; fpsAcc = fpsN = 0; if (f < 40 && PR > 1) { PR = Math.max(1, PR - 0.25); renderer.setPixelRatio(PR); resize(); } }
+  fpsAcc += dt; fpsN++; if (fpsAcc > 2.5) { const f = fpsN / fpsAcc; fpsAcc = fpsN = 0; if (f < 45 && PR > 1.25) { PR = Math.max(1.25, PR - 0.25); renderer.setPixelRatio(PR); resize(); } }
   if (state === "load") return;
   if (state === "play" || state === "dead") {
     if (hitStop > 0) { hitStop -= dt; dt *= 0.08; } sim(dt); if (frame % 5 === 0) hudUpdate();
