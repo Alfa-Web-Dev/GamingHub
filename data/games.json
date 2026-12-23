@@ -2588,6 +2588,30 @@
    "license": "Original work © GamingHub (all rights reserved); 3D models Kenney Platformer Kit CC0",
    "source": "",
    "orientation": "any"
+  },
+  {
+   "id": "boundary-blitz",
+   "title": "Boundary Blitz",
+   "category": "arcade",
+   "desc": "A 3D cricket Super Over. Chase the target in six balls with two wickets in hand. Aim with the stick, time your drive or loft, find the gaps and clear the rope. Eight matches, six batters to unlock.",
+   "thumb": {
+    "emoji": "",
+    "c1": "#ff8a5a",
+    "c2": "#1c6a3a",
+    "img": "thumbs/boundary-blitz.jpg"
+   },
+   "tags": [
+    "cricket",
+    "sports",
+    "3d",
+    "batting",
+    "chase",
+    "super over"
+   ],
+   "author": "GamingHub",
+   "license": "Original work © GamingHub (all rights reserved); 3D models Kenney Blocky Characters CC0",
+   "source": "",
+   "orientation": "any"
   }
  ]
 }
