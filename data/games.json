@@ -2636,6 +2636,30 @@
    "license": "Original work © GamingHub (all rights reserved); 3D models Kenney Racing Kit and Car Kit CC0",
    "source": "",
    "orientation": "any"
+  },
+  {
+   "id": "pet-patrol",
+   "title": "Pet Patrol",
+   "category": "action",
+   "desc": "Cute 3D tower defense. UFOs march along the path while you build ballistas, turrets, cannons and catapults, each run by an animal gunner. Upgrade, survive 10 waves and beat the bosses on three maps.",
+   "thumb": {
+    "emoji": "",
+    "c1": "#4fb0ff",
+    "c2": "#3fae5a",
+    "img": "thumbs/pet-patrol.jpg"
+   },
+   "tags": [
+    "tower defense",
+    "strategy",
+    "3d",
+    "pets",
+    "ufo",
+    "waves"
+   ],
+   "author": "GamingHub",
+   "license": "Original work © GamingHub (all rights reserved); 3D models Kenney Tower Defense Kit and Cube Pets CC0",
+   "source": "",
+   "orientation": "any"
   }
  ]
 }
