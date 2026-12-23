@@ -2612,6 +2612,30 @@
    "license": "Original work © GamingHub (all rights reserved); 3D models Kenney Blocky Characters CC0",
    "source": "",
    "orientation": "any"
+  },
+  {
+   "id": "turbo-circuit",
+   "title": "Turbo Circuit",
+   "category": "racing",
+   "desc": "Circuit racing against five rivals in 3D. Drift through corners to charge your nitro, hit the boost pads and fight for a podium finish on four tracks. Unlock eight race cars with your winnings.",
+   "thumb": {
+    "emoji": "",
+    "c1": "#4fb0ff",
+    "c2": "#4a4c58",
+    "img": "thumbs/turbo-circuit.jpg"
+   },
+   "tags": [
+    "racing",
+    "cars",
+    "drift",
+    "nitro",
+    "3d",
+    "circuit"
+   ],
+   "author": "GamingHub",
+   "license": "Original work © GamingHub (all rights reserved); 3D models Kenney Racing Kit and Car Kit CC0",
+   "source": "",
+   "orientation": "any"
   }
  ]
 }
