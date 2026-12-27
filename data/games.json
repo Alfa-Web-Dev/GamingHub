@@ -2660,6 +2660,30 @@
       "license": "Original work © GamingHub (all rights reserved); 3D models Kenney Tower Defense Kit and Cube Pets CC0",
       "source": "",
       "orientation": "any"
+    },
+    {
+      "id": "bashlands",
+      "title": "Bashlands",
+      "category": "action",
+      "desc": "Third-person monster brawler on floating islands. Swing a 3 hit combo, roll through attacks, slam the crowd, pick perks and beat the bosses.",
+      "thumb": {
+        "emoji": "",
+        "c1": "#4aa8ff",
+        "c2": "#4f9a2c",
+        "img": "thumbs/bashlands.jpg"
+      },
+      "tags": [
+        "3d",
+        "third person",
+        "action",
+        "brawler",
+        "monsters",
+        "melee"
+      ],
+      "author": "GamingHub",
+      "license": "Original work © GamingHub (all rights reserved); 3D models Quaternius Ultimate Monsters and Stylized Nature CC0",
+      "source": "",
+      "orientation": "any"
     }
   ]
 }
