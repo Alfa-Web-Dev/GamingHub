@@ -2684,6 +2684,30 @@
       "license": "Original work © GamingHub (all rights reserved); 3D models Quaternius Ultimate Monsters and Stylized Nature CC0",
       "source": "",
       "orientation": "any"
+    },
+    {
+      "id": "sushi-rush",
+      "title": "Sushi Rush",
+      "category": "casual",
+      "desc": "Run a busy sushi kitchen in third person. Grab rice and fish, chop, cook, plate and serve hungry customers before they lose patience. Three restaurants, four chefs.",
+      "thumb": {
+        "emoji": "",
+        "c1": "#1d2b53",
+        "c2": "#ff6f61",
+        "img": "thumbs/sushi-rush.jpg"
+      },
+      "tags": [
+        "3d",
+        "third person",
+        "cooking",
+        "sushi",
+        "casual",
+        "time management"
+      ],
+      "author": "GamingHub",
+      "license": "Original work © GamingHub (all rights reserved); 3D models Quaternius Sushi Restaurant Kit CC0",
+      "source": "",
+      "orientation": "any"
     }
   ]
 }

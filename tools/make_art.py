@@ -542,8 +542,18 @@ def bashlands():
     b += f'<g {A("gh-pulse",.5)}><path d="M236 196 l8 -22 8 22 22 8 -22 8 -8 22 -8 -22 -22 -8z" fill="#ffcf4a" stroke="#2b2622" stroke-width="4" stroke-linejoin="round"/></g>'
     return svg(b, d)
 
-BUILD = dict(zip(["relic-run","metro-sprint","drop-zone","voxel-valley","last-outpost","neon-snake","brick-smash","space-dodger","tile-merge","memory-match","minefield","tic-tac-toe","reflex-tap","astray","hexgl","neon-runner","sky-rings","tower-stack","highway-rush","chonk-launch","pizza-panic","toilet-paper-dash","rubber-chicken-rescue","cosmic-cow-heist","crypt-horde","bonegate-defense","scrap-derby","courier-rush","bladewarden","herd-hero","tidebreaker","starhop","boundary-blitz","turbo-circuit","pet-patrol","bashlands"],
-    [relic,metro,dropzone,voxel,outpost,snake,bricks,space,tiles,memory,mines,ttt,reflex,astray,hexgl,nrunner,rings,tower,highway,chonk,pizza,tpd,rchicken,cowheist,crypt,bonegate,derby,courier,blade,herd,tide,starhop,cricket,circuit,petpatrol,bashlands]))
+def sushirush():
+    d = lg("a", [(0, "#1d2b53"), (1, "#4a5a9a")]) + lg("w", [(0, "#c8884e"), (1, "#8a5428")])
+    b = '<rect width="400" height="400" fill="url(#a)"/>'
+    b += '<rect y="250" width="400" height="150" fill="url(#w)"/><rect y="244" width="400" height="14" fill="#f6ecd8" stroke="#121c3a" stroke-width="5"/>'
+    b += f'<g {A("gh-bob",1.1,"ease-in-out")}><g transform="translate(110 222)"><ellipse rx="62" ry="16" fill="#fff" stroke="#121c3a" stroke-width="6"/><rect x="-44" y="-34" width="88" height="34" rx="16" fill="#f6f2e8" stroke="#121c3a" stroke-width="6"/><path d="M-50 -30 q50 -34 100 0 q-6 22 -50 22 q-44 0 -50 -22z" fill="#ff6f61" stroke="#121c3a" stroke-width="6" stroke-linejoin="round"/><path d="M-26 -42 q8 8 0 18M0 -46 q8 8 0 22M24 -42 q8 8 0 18" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" opacity=".7"/></g></g>'
+    b += f'<g {A("gh-sway",1.6,"ease-in-out")}><g transform="translate(272 200)"><circle cy="-6" r="62" fill="#f6f2e8" stroke="#121c3a" stroke-width="6"/><circle cx="-46" cy="-54" r="22" fill="#2a2f3d" stroke="#121c3a" stroke-width="6"/><circle cx="46" cy="-54" r="22" fill="#2a2f3d" stroke="#121c3a" stroke-width="6"/><ellipse cx="-24" cy="-8" rx="17" ry="21" fill="#2a2f3d"/><ellipse cx="24" cy="-8" rx="17" ry="21" fill="#2a2f3d"/><circle cx="-24" cy="-10" r="6" fill="#fff"/><circle cx="24" cy="-10" r="6" fill="#fff"/><ellipse cy="12" rx="9" ry="6" fill="#2a2f3d"/><path d="M-62 -34 q62 -40 124 0 l-6 18 q-56 -26 -112 0z" fill="#ff6f61" stroke="#121c3a" stroke-width="6" stroke-linejoin="round"/></g></g>'
+    b += f'<g {A("gh-twinkle",1.4)}><path d="M60 90 l7 -18 7 18 18 7 -18 7 -7 18 -7 -18 -18 -7z" fill="#ffcf4a" stroke="#121c3a" stroke-width="4" stroke-linejoin="round"/></g>'
+    b += f'<g {A("gh-drift",4)}><g transform="translate(330 80)"><ellipse rx="30" ry="22" fill="#f3ead7" stroke="#121c3a" stroke-width="5"/><text y="9" text-anchor="middle" font-size="26" font-family="Gloock,serif" fill="#ff6f61">!</text></g></g>'
+    return svg(b, d)
+
+BUILD = dict(zip(["relic-run","metro-sprint","drop-zone","voxel-valley","last-outpost","neon-snake","brick-smash","space-dodger","tile-merge","memory-match","minefield","tic-tac-toe","reflex-tap","astray","hexgl","neon-runner","sky-rings","tower-stack","highway-rush","chonk-launch","pizza-panic","toilet-paper-dash","rubber-chicken-rescue","cosmic-cow-heist","crypt-horde","bonegate-defense","scrap-derby","courier-rush","bladewarden","herd-hero","tidebreaker","starhop","boundary-blitz","turbo-circuit","pet-patrol","bashlands","sushi-rush"],
+    [relic,metro,dropzone,voxel,outpost,snake,bricks,space,tiles,memory,mines,ttt,reflex,astray,hexgl,nrunner,rings,tower,highway,chonk,pizza,tpd,rchicken,cowheist,crypt,bonegate,derby,courier,blade,herd,tide,starhop,cricket,circuit,petpatrol,bashlands,sushirush]))
 
 def uniq(gid, s):
     for i in set(re.findall(r'\bid="([^"]+)"', s)):
