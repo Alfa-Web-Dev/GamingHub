@@ -552,8 +552,19 @@ def sushirush():
     b += f'<g {A("gh-drift",4)}><g transform="translate(330 80)"><ellipse rx="30" ry="22" fill="#f3ead7" stroke="#121c3a" stroke-width="5"/><text y="9" text-anchor="middle" font-size="26" font-family="Gloock,serif" fill="#ff6f61">!</text></g></g>'
     return svg(b, d)
 
-BUILD = dict(zip(["relic-run","metro-sprint","drop-zone","voxel-valley","last-outpost","neon-snake","brick-smash","space-dodger","tile-merge","memory-match","minefield","tic-tac-toe","reflex-tap","astray","hexgl","neon-runner","sky-rings","tower-stack","highway-rush","chonk-launch","pizza-panic","toilet-paper-dash","rubber-chicken-rescue","cosmic-cow-heist","crypt-horde","bonegate-defense","scrap-derby","courier-rush","bladewarden","herd-hero","tidebreaker","starhop","boundary-blitz","turbo-circuit","pet-patrol","bashlands","sushi-rush"],
-    [relic,metro,dropzone,voxel,outpost,snake,bricks,space,tiles,memory,mines,ttt,reflex,astray,hexgl,nrunner,rings,tower,highway,chonk,pizza,tpd,rchicken,cowheist,crypt,bonegate,derby,courier,blade,herd,tide,starhop,cricket,circuit,petpatrol,bashlands,sushirush]))
+def derbydash():
+    d = lg("a", [(0, "#4aa8ff"), (1, "#ffe9c0")]) + lg("g", [(0, "#7cc84e"), (1, "#4a9a34")]) + lg("t", [(0, "#c8986a"), (1, "#9a6c40")])
+    b = '<rect width="400" height="400" fill="url(#a)"/>'
+    b += f'<g {A("gh-drift",6)}><ellipse cx="90" cy="70" rx="50" ry="15" fill="#fff" opacity=".9"/><ellipse cx="320" cy="110" rx="42" ry="12" fill="#fff" opacity=".85"/></g>'
+    b += '<rect y="210" width="400" height="190" fill="url(#g)"/><path d="M150 210 L250 210 L420 400 L-20 400Z" fill="url(#t)"/><path d="M-10 250 L400 250" stroke="#f7ecd0" stroke-width="7"/><g stroke="#f7ecd0" stroke-width="7" stroke-linecap="round"><path d="M20 232 v-26M70 232 v-26M330 232 v-26M380 232 v-26"/></g>'
+    b += f'<g {A("gh-sway",1.4,"ease-in-out")}><g transform="translate(300 160)"><path d="M0 -40 L30 0 L-30 0Z" fill="#3f8a28" stroke="#24160b" stroke-width="5" stroke-linejoin="round"/><rect x="-5" y="0" width="10" height="24" fill="#6a4228" stroke="#24160b" stroke-width="4"/></g></g>'
+    b += '<g transform="translate(100 330)"><rect x="-60" y="-18" width="120" height="10" rx="5" fill="#d9572b" stroke="#24160b" stroke-width="4"/><rect x="-60" y="-2" width="120" height="10" rx="5" fill="#f7ecd0" stroke="#24160b" stroke-width="4"/></g>'
+    b += f'<g {A("gh-bob",0.45,"ease-in-out")}><g transform="translate(215 265)"><ellipse cx="0" cy="62" rx="70" ry="14" fill="#24160b" opacity=".25"/><path d="M-62 20 q4 -44 52 -46 l34 -30 q8 -20 24 -18 l8 24 q-4 10 -12 14 l-6 30 q8 34 2 60 l-14 0 l-2 -34 l-36 4 l-4 30 l-14 0 l-2 -30 l-12 0 l-2 30 l-14 0z" fill="#8a5a3a" stroke="#24160b" stroke-width="6" stroke-linejoin="round"/><path d="M34 -62 q-14 4 -22 16 q-4 -20 6 -28z" fill="#3a2616" stroke="#24160b" stroke-width="4"/><circle cx="56" cy="-46" r="4" fill="#24160b"/><path d="M-62 20 q-22 -6 -30 16 q16 -4 30 2z" fill="#3a2616" stroke="#24160b" stroke-width="5"/></g></g>'
+    b += f'<g {A("gh-twinkle",1.2)}><path d="M70 150 l6 -16 6 16 16 6 -16 6 -6 16 -6 -16 -16 -6z" fill="#f0c24a" stroke="#24160b" stroke-width="4" stroke-linejoin="round"/></g>'
+    return svg(b, d)
+
+BUILD = dict(zip(["relic-run","metro-sprint","drop-zone","voxel-valley","last-outpost","neon-snake","brick-smash","space-dodger","tile-merge","memory-match","minefield","tic-tac-toe","reflex-tap","astray","hexgl","neon-runner","sky-rings","tower-stack","highway-rush","chonk-launch","pizza-panic","toilet-paper-dash","rubber-chicken-rescue","cosmic-cow-heist","crypt-horde","bonegate-defense","scrap-derby","courier-rush","bladewarden","herd-hero","tidebreaker","starhop","boundary-blitz","turbo-circuit","pet-patrol","bashlands","sushi-rush","derby-dash"],
+    [relic,metro,dropzone,voxel,outpost,snake,bricks,space,tiles,memory,mines,ttt,reflex,astray,hexgl,nrunner,rings,tower,highway,chonk,pizza,tpd,rchicken,cowheist,crypt,bonegate,derby,courier,blade,herd,tide,starhop,cricket,circuit,petpatrol,bashlands,sushirush,derbydash]))
 
 def uniq(gid, s):
     for i in set(re.findall(r'\bid="([^"]+)"', s)):

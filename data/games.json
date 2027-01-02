@@ -2708,6 +2708,30 @@
       "license": "Original work © GamingHub (all rights reserved); 3D models Quaternius Sushi Restaurant Kit CC0",
       "source": "",
       "orientation": "any"
+    },
+    {
+      "id": "derby-dash",
+      "title": "Derby Dash",
+      "category": "racing",
+      "desc": "Third-person steeplechase with galloping animals. Steer, jump the hurdles, dodge the mud, sprint on carrots and beat five rivals over three cups.",
+      "thumb": {
+        "emoji": "",
+        "c1": "#4aa8ff",
+        "c2": "#4a9a34",
+        "img": "thumbs/derby-dash.jpg"
+      },
+      "tags": [
+        "3d",
+        "third person",
+        "racing",
+        "horse",
+        "animals",
+        "steeplechase"
+      ],
+      "author": "GamingHub",
+      "license": "Original work © GamingHub (all rights reserved); 3D models Quaternius Ultimate Animated Animals and Stylized Nature CC0",
+      "source": "",
+      "orientation": "any"
     }
   ]
 }
